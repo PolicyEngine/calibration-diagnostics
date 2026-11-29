@@ -234,6 +234,21 @@ was listed on 2026-10-26. The project also stores its own Production `HF_TOKEN` 
 provides `VERCEL=1` and the deployment's OIDC token itself; the Hugging Face webhook
 sends that token to the collector.
 
+Every other country's Cross-dataset page reads its own
+`CROSS_DATASET_ARTIFACT_BASE_URL_<CODE>` (or `CROSS_DATASET_ARTIFACT_DIR_<CODE>`),
+named from its registry key, at request time. The countries registered for
+cross-dataset results only, with no Microcosm build (Spain, France, Ireland,
+Lithuania and the Netherlands from `@policyengine/calibration-tree` 0.1.7), read
+`CROSS_DATASET_ARTIFACT_BASE_URL_ES`, `_FR`, `_IE`, `_LT` and `_NL`, each the
+`<code>/<run_id>/frontend/` URL that `scripts/publish_evaluation_bundle_to_hf.py`
+prints. Vercel binds project variables to a deployment when it is created, so set
+them in the Production (and Preview) environment before the deployment that raises
+the pinned package, or redeploy after; until then the page shows "Cross-dataset
+results unavailable" with the variable's name. Those countries' only page is
+Cross-dataset: the selector, the country switch and the Calibration fit and
+targets pages send them there, and the deployment smoke check skips them because
+they lack `calibration`.
+
 ## Reading the telemetry collector
 
 The Microcosm telemetry collector runs on Google Cloud Run. Its source, tests and

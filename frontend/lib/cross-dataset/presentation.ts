@@ -41,6 +41,12 @@ export interface SourceOverview {
   label: string;
   datasetVersion?: string;
   modelVersion?: string;
+  // The bundle's own description of the source's inputs (presentation block).
+  inputBasis?: string;
+  // "System year 2025 · Input period EU-SILC 2023, income reference year 2022".
+  periodsLabel?: string;
+  // "Model EUROMOD BE_2025 · Dataset eu_silc_be".
+  versionsLabel?: string;
   scoreLabel: string;
   coverageRateLabel: string;
   scoreScopeLabel: string;
@@ -101,6 +107,46 @@ export function crossDatasetUiState(input: {
 function titleCase(value: string): string {
   const words = value.replaceAll("_", " ");
   return `${words.charAt(0).toUpperCase()}${words.slice(1)}`;
+}
+
+// A bundle string worth showing: a non-empty string after trimming. The bundle
+// is data, so anything else (absent, blank, another type) is left out.
+export function presentableText(value: unknown): string | undefined {
+  if (typeof value !== "string") return undefined;
+  const trimmed = value.trim();
+  return trimmed ? trimmed : undefined;
+}
+
+export interface SourcePresentationLines {
+  inputBasis?: string;
+  periodsLabel?: string;
+  versionsLabel?: string;
+}
+
+// The lines a source's card shows under its name, from the bundle's
+// `presentation` block and the source's model and dataset versions. Each line
+// is left out when the bundle gives nothing for it.
+export function sourcePresentationLines(source: SourceSummary): SourcePresentationLines {
+  const presentation =
+    source.presentation != null && typeof source.presentation === "object"
+      ? source.presentation
+      : {};
+  const systemYear = presentableText(presentation.system_year);
+  const inputPeriod = presentableText(presentation.input_period);
+  const modelVersion = presentableText(source.model_version);
+  const datasetVersion = presentableText(source.dataset_version);
+  const join = (parts: (string | null)[]) => parts.filter(Boolean).join(" · ") || undefined;
+  return {
+    inputBasis: presentableText(presentation.input_basis),
+    periodsLabel: join([
+      systemYear ? `System year ${systemYear}` : null,
+      inputPeriod ? `Input period ${inputPeriod}` : null,
+    ]),
+    versionsLabel: join([
+      modelVersion ? `Model ${modelVersion}` : null,
+      datasetVersion ? `Dataset ${datasetVersion}` : null,
+    ]),
+  };
 }
 
 function number(value: string | null | undefined): number | null {
@@ -227,6 +273,7 @@ export function buildSourceOverviews(
       label: sourceDisplayLabel(source),
       datasetVersion: source.dataset_version,
       modelVersion: source.model_version,
+      ...sourcePresentationLines(source),
       scoreLabel: formatError(score.loss),
       coverageRateLabel: formatCoverageRate(covered, coverageUniverse),
       scoreScopeLabel: `Mean capped error across ${comparable.toLocaleString("en-US")} comparable facts`,
@@ -284,6 +331,9 @@ export function geographyFilterOptions(
   return optionsForDimension(groups, "geography");
 }
 
+// Microcosm calibration-sample membership, one option per sample. Only a
+// bundle with a Microcosm source has these groups, so an empty list also means
+// the page's Microcosm-only copy and Sample control do not apply.
 export function sampleFilterOptions(
   groups: CrossDatasetGroup[],
 ): OverviewFilterOption[] {

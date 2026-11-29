@@ -2,6 +2,8 @@ import path from "node:path";
 
 import { afterEach, beforeEach, expect, test } from "bun:test";
 
+import type { Country } from "@/components/layout/country-context";
+
 import { CrossDatasetArtifactReader } from "./artifact";
 import { configuredCrossDatasetReader } from "./source";
 
@@ -18,6 +20,14 @@ const ENV_NAMES = [
   "CROSS_DATASET_ARTIFACT_DIR_BE",
   "CROSS_DATASET_ARTIFACT_BASE_URL_BE",
   "CROSS_DATASET_EXPECTED_RUN_ID_BE",
+  ...(["ES", "FR", "IE", "LT", "NL"] as const).flatMap(
+    (code) =>
+      [
+        `CROSS_DATASET_ARTIFACT_DIR_${code}`,
+        `CROSS_DATASET_ARTIFACT_BASE_URL_${code}`,
+        `CROSS_DATASET_EXPECTED_RUN_ID_${code}`,
+      ] as const,
+  ),
 ] as const;
 
 type EnvironmentName = (typeof ENV_NAMES)[number];
@@ -179,4 +189,20 @@ test("reader caches are retained independently per country and configuration", (
   expect(configuredCrossDatasetReader("be")).not.toBe(be);
   expect(configuredCrossDatasetReader("us")).toBe(us);
   expect(configuredCrossDatasetReader("uk")).toBe(uk);
+});
+
+test("each cross-dataset-only EU country reads its own suffixed variables and jurisdiction", async () => {
+  for (const code of ["ES", "FR", "IE", "LT", "NL"] as const) {
+    const country = code.toLowerCase() as Country;
+    clearEnvironment();
+    expect(() => configuredCrossDatasetReader(country)).toThrow(
+      `Cross-dataset artifacts are not configured for ${code}. Set CROSS_DATASET_ARTIFACT_DIR_${code} or CROSS_DATASET_ARTIFACT_BASE_URL_${code}.`,
+    );
+    // Belgium's bundle is never served under another country's code.
+    process.env[`CROSS_DATASET_ARTIFACT_DIR_${code}`] = BE_FIXTURE;
+    await expect(configuredCrossDatasetReader(country).manifest()).rejects.toMatchObject({
+      code: "stale_artifact",
+      message: `Cross-dataset bundle is for jurisdictions BE, not ${code}.`,
+    });
+  }
 });

@@ -2,13 +2,21 @@ import { expect, test } from "bun:test";
 
 import { hasCapability, selectableCountries } from "@policyengine/calibration-tree/countries";
 
+import { isCrossDatasetOnlyCountry } from "@/lib/microcosm/cross-dataset-only";
+
+import type { Country } from "./country-context";
 import {
   activeNavItem,
+  countryHasPage,
+  countryLandingPage,
+  countrySelectorGroups,
+  dashboardPage,
   isActive,
   navGroupsForCountry,
   navItemHref,
   navLinkAttributes,
   NAV_GROUPS,
+  splitDashboardPath,
 } from "./nav-items";
 
 function datasetAccuracyItems() {
@@ -139,4 +147,104 @@ test("names the page the reader is on for the phone-width nav bar", () => {
   // Drill-downs no item claims, and pages the country does not serve, have no label.
   expect(activeNavItem("/microcosm/targets", uk)).toBeUndefined();
   expect(activeNavItem("/microcosm/staging", navGroupsForCountry("be"))).toBeUndefined();
+});
+
+test("each dashboard page names the capability it needs, drill-down pages included", () => {
+  expect(dashboardPage("/microcosm")?.capability).toBe("calibration");
+  expect(dashboardPage("/microcosm/targets")?.capability).toBe("targets");
+  expect(dashboardPage("/microcosm/datasets")?.capability).toBe("cross_dataset");
+  expect(dashboardPage("/microcosm/staging")?.capability).toBe("staging");
+  expect(dashboardPage("/microcosm/variables")?.capability).toBe("variables");
+  expect(dashboardPage("/")).toBeUndefined();
+  expect(dashboardPage("/elsewhere")).toBeUndefined();
+});
+
+test("a country registered for cross-dataset results only lands on Cross-dataset", () => {
+  // Injected capabilities, so this holds whatever the registry lists.
+  const crossDatasetOnly = ["cross_dataset"] as const;
+  expect(
+    navGroupsForCountry("us", crossDatasetOnly).flatMap((group) => group.items).map((item) => item.href),
+  ).toEqual(["/microcosm/datasets"]);
+  expect(countryLandingPage("us", crossDatasetOnly).href).toBe("/microcosm/datasets");
+  expect(countryHasPage("us", "/microcosm", crossDatasetOnly)).toBe(false);
+  expect(countryHasPage("us", "/microcosm/targets", crossDatasetOnly)).toBe(false);
+  expect(countryHasPage("us", "/microcosm/datasets", crossDatasetOnly)).toBe(true);
+  // A path no page claims needs no capability.
+  expect(countryHasPage("us", "/", crossDatasetOnly)).toBe(true);
+});
+
+test("every selectable country lands on a page it has; calibration countries on Calibration fit", () => {
+  for (const country of selectableCountries()) {
+    const landing = countryLandingPage(country);
+    expect(countryHasPage(country, landing.href), country).toBe(true);
+    if (hasCapability(country, "calibration")) expect(landing.href, country).toBe("/microcosm");
+  }
+});
+
+test("a dashboard path splits into its base path and page path", () => {
+  expect(splitDashboardPath("/calibration/dashboard/microcosm/datasets")).toEqual({
+    base: "/calibration/dashboard",
+    page: "/microcosm/datasets",
+  });
+  expect(splitDashboardPath("/microcosm")).toEqual({ base: "", page: "/microcosm" });
+  expect(splitDashboardPath("/calibration/dashboard/microcosm")).toEqual({
+    base: "/calibration/dashboard",
+    page: "/microcosm",
+  });
+  // A segment that only starts with "microcosm" is not the app's page path.
+  expect(splitDashboardPath("/microcosms/x")).toEqual({ base: "", page: "/microcosms/x" });
+});
+
+test("the Dataset selector lists every selectable country once, Microcosm builds first", () => {
+  const groups = countrySelectorGroups();
+  const values = groups.flatMap((group) => group.options.map((option) => option.value));
+  expect([...values].sort()).toEqual([...selectableCountries()].sort());
+  expect(new Set(values).size).toBe(values.length);
+  const firstCrossDatasetOnly = values.findIndex(isCrossDatasetOnlyCountry);
+  if (firstCrossDatasetOnly >= 0) {
+    expect(values.slice(firstCrossDatasetOnly).every(isCrossDatasetOnlyCountry)).toBe(true);
+  }
+  expect(groups[0].options[0]).toEqual({ value: "us", label: "US · United States" });
+  // One kind of country needs no group headings.
+  expect(countrySelectorGroups(["us", "uk", "be"])).toEqual([
+    {
+      label: null,
+      options: [
+        { value: "us", label: "US · United States" },
+        { value: "uk", label: "UK · United Kingdom" },
+        { value: "be", label: "BE · Belgium" },
+      ],
+    },
+  ]);
+});
+
+test("the Dataset selector groups the cross-dataset-only EU countries after the Microcosm builds", () => {
+  expect(countrySelectorGroups()).toEqual([
+    {
+      label: "Microcosm builds",
+      options: [
+        { value: "us", label: "US · United States" },
+        { value: "uk", label: "UK · United Kingdom" },
+        { value: "be", label: "BE · Belgium" },
+      ],
+    },
+    {
+      label: "Cross-dataset only",
+      options: [
+        { value: "es" as Country, label: "ES · Spain" },
+        { value: "fr" as Country, label: "FR · France" },
+        { value: "ie" as Country, label: "IE · Ireland" },
+        { value: "lt" as Country, label: "LT · Lithuania" },
+        { value: "nl" as Country, label: "NL · Netherlands" },
+      ],
+    },
+  ]);
+  for (const code of ["es", "fr", "ie", "lt", "nl"]) {
+    const country = code as Country;
+    expect(navGroupsForCountry(country).flatMap((group) => group.items).map((item) => item.href))
+      .toEqual(["/microcosm/datasets"]);
+    expect(navItemHref(countryLandingPage(country), country)).toBe(
+      `/microcosm/datasets?country=${code}`,
+    );
+  }
 });

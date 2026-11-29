@@ -5,10 +5,13 @@ import type {
   SourceSummary,
 } from "./artifact";
 import {
+  INPUT_CARRIED_LABEL,
   buildFactDetailView,
   buildFactRowView,
+  estimateSourceView,
   factCatalogHref,
   factDetailHref,
+  formatFactValue,
   parseFactCatalogParams,
 } from "./fact-presentation";
 
@@ -226,4 +229,154 @@ test("fact detail separates original observation, aligned benchmark, and estimat
     mappingLabel: "Not mapped",
     reasonLabel: "Only national facts can be evaluated.",
   });
+});
+
+test("a fact without estimate basis keeps its status labels and records no basis", () => {
+  const row = buildFactRowView(fact, sources);
+  expect(row.sourceCells.microcosm.inputCarried).toBe(false);
+  expect(row.sourceCells.cps.inputCarried).toBe(false);
+  const detail = buildFactDetailView(fact, sources);
+  expect(detail.sourceCells.microcosm).toMatchObject({
+    statusLabel: "Evaluable · projected",
+    estimateBasisLabel: "Not recorded",
+    estimateSource: undefined,
+    inputBasis: undefined,
+    sourceProvenance: undefined,
+  });
+});
+
+const euromod: SourceSummary = {
+  ...sources[0],
+  source_id: "euromod_fr2025_jrc_silc",
+  label: "EUROMOD FR_2025 on EU-SILC (JRC country report 2026)",
+  presentation: { input_basis: "Bundle wording for the input basis." },
+  provenance: "Bundle wording for the provenance.",
+};
+
+const reportCell = {
+  report_url: "https://example.test/jrc/fr-2026.pdf",
+  report_sha256: "b".repeat(64),
+  table: "A3.4",
+  table_row: 1,
+  variable: "tin_s",
+  pdf_page: 144,
+  printed_value: "74,963",
+  printed_unit: "million national currency per year",
+};
+
+const euroFact: CrossDatasetFact = {
+  ...fact,
+  fact_key: "fr-income-tax-2023",
+  unit: "eur",
+  observed_value: "80000000000",
+  sources: {
+    euromod_fr2025_jrc_silc: {
+      status: "evaluable_direct",
+      execution_method: "precomputed_checkpoint",
+      estimate: "74963000000",
+      estimate_basis: "input_carried",
+      estimate_source: { ...reportCell, simulated: "N" },
+      benchmark_value: "80000000000",
+      benchmark_period: "tax_year:2023",
+      absolute_relative_error: "0.0629625",
+    },
+  },
+};
+
+test("an input-carried estimate reads as carried, not as a direct evaluation", () => {
+  const row = buildFactRowView(euroFact, [euromod]);
+  const cell = row.sourceCells.euromod_fr2025_jrc_silc;
+  expect(cell).toMatchObject({
+    statusLabel: INPUT_CARRIED_LABEL,
+    estimateLabel: "€74.96B",
+    errorLabel: "6.3% error",
+    inputCarried: true,
+    supported: true,
+  });
+  expect(cell.statusLabel).not.toContain("direct");
+  expect(cell.ariaLabel).toBe(
+    "EUROMOD FR_2025 on EU-SILC (JRC country report 2026): Input carried, not simulated; estimate €74.96B; 6.3% error",
+  );
+  expect(row.observedValue).toBe("€80.00B");
+
+  const detail = buildFactDetailView(euroFact, [euromod]).sourceCells.euromod_fr2025_jrc_silc;
+  expect(detail).toMatchObject({
+    statusLabel: INPUT_CARRIED_LABEL,
+    estimateBasisLabel: INPUT_CARRIED_LABEL,
+    inputBasis: "Bundle wording for the input basis.",
+    sourceProvenance: "Bundle wording for the provenance.",
+    estimateSource: {
+      text: "Report table A3.4, row 1 (tin_s), PDF page 144, printed 74,963 (million national currency per year)",
+      href: "https://example.test/jrc/fr-2026.pdf",
+      reportSha256: "b".repeat(64),
+      simulatedLabel: "No",
+    },
+  });
+});
+
+test("a simulated estimate keeps its status and names its basis", () => {
+  const simulated: CrossDatasetFact = {
+    ...euroFact,
+    sources: {
+      euromod_fr2025_jrc_silc: {
+        ...euroFact.sources.euromod_fr2025_jrc_silc,
+        status: "evaluable_via_model",
+        estimate_basis: "engine_simulated",
+        estimate_source: { ...reportCell, simulated: "Y" },
+      },
+    },
+  };
+  const cell = buildFactDetailView(simulated, [euromod]).sourceCells.euromod_fr2025_jrc_silc;
+  expect(cell).toMatchObject({
+    statusLabel: "Evaluable · via model",
+    inputCarried: false,
+    estimateBasisLabel: "Engine simulated",
+  });
+  expect(cell.estimateSource?.simulatedLabel).toBe("Yes");
+  // An unsupported cell never reads as input carried, whatever its basis.
+  const unsupported: CrossDatasetFact = {
+    ...euroFact,
+    sources: {
+      euromod_fr2025_jrc_silc: {
+        status: "unsupported_concept",
+        execution_method: "none",
+        estimate_basis: "input_carried",
+      },
+    },
+  };
+  expect(
+    buildFactRowView(unsupported, [euromod]).sourceCells.euromod_fr2025_jrc_silc,
+  ).toMatchObject({ inputCarried: false, statusLabel: "Unsupported · concept" });
+});
+
+test("the estimate source line keeps only the fields the bundle gives and links only web addresses", () => {
+  expect(estimateSourceView(undefined)).toBeUndefined();
+  expect(estimateSourceView({})).toBeUndefined();
+  expect(estimateSourceView({ table: "A3.2", simulated: "not_printed" })).toEqual({
+    text: "Report table A3.2",
+    href: undefined,
+    reportSha256: undefined,
+    simulatedLabel: "Not printed in the report",
+  });
+  expect(estimateSourceView({ variable: "bun_s", pdf_page: 12 })?.text).toBe(
+    "Report (bun_s), PDF page 12",
+  );
+  expect(
+    estimateSourceView({ table: "A3.4", report_url: "javascript:alert(1)" })?.href,
+  ).toBeUndefined();
+  // Rows and pages are positive integers; anything else is left out.
+  expect(
+    estimateSourceView({ table: "A3.4", table_row: 0, pdf_page: 1.5 } as never)?.text,
+  ).toBe("Report table A3.4");
+});
+
+test("euro values are scaled with a euro sign; dollar values are unchanged", () => {
+  expect(formatFactValue("74963000000", "eur")).toBe("€74.96B");
+  expect(formatFactValue("-2500000", "EUR")).toBe("-€2.50M");
+  expect(formatFactValue("950", "eur_per_month")).toBe("€950");
+  expect(formatFactValue("1000000000", "usd")).toBe("$1.00B");
+  // A dollars-per-euro rate stays on the dollar branch, as before.
+  expect(formatFactValue("1.08", "usd_per_eur")).toBe("$1.08");
+  expect(formatFactValue("1234", "europeans")).toBe("1,234");
+  expect(formatFactValue("1234", "count")).toBe("1,234");
 });

@@ -1,7 +1,13 @@
 import { afterEach, expect, test } from "bun:test";
 
 import { resolveHfWebhookConfig } from "./hf-webhook-config";
+import { isCrossDatasetOnlyCountry, releaseRepositoryCountries } from "./cross-dataset-only";
 import { hasReleaseAlertChannel, postReleaseAlert } from "@/lib/slack";
+import {
+  isSelectableCountry,
+  selectableCountries,
+  type MicrocosmCountry,
+} from "@policyengine/calibration-tree/countries";
 
 test("resolves the registered release and staging repositories without ambient state", () => {
   const config = resolveHfWebhookConfig({});
@@ -14,6 +20,30 @@ test("resolves the registered release and staging repositories without ambient s
     ["policyengine/populace-be-private", { country: "be", kind: "release", repo: "policyengine/populace-be-private" }],
   ]);
   expect(config.secret).toBeUndefined();
+});
+
+test("maps a release repository for every selectable country except the cross-dataset-only ones", () => {
+  const config = resolveHfWebhookConfig({});
+  const mapped = new Set([...config.repositories.values()].map((entry) => entry.country));
+
+  expect(releaseRepositoryCountries()).toEqual(["us", "uk", "be"]);
+  for (const country of selectableCountries()) {
+    expect(mapped.has(country), country).toBe(!isCrossDatasetOnlyCountry(country));
+  }
+  // A cross-dataset-only registration names the shared evaluation dataset,
+  // whose uploads are bundles, not any country's release.
+  expect(config.repositories.has("policyengine/microcosm-evaluation")).toBe(false);
+});
+
+test("the cross-dataset-only EU countries are selectable but map no repository", () => {
+  const config = resolveHfWebhookConfig({});
+  const mapped = new Set<string>([...config.repositories.values()].map((entry) => entry.country));
+  for (const code of ["es", "fr", "ie", "lt", "nl"]) {
+    expect(isSelectableCountry(code), code).toBe(true);
+    expect(isCrossDatasetOnlyCountry(code as MicrocosmCountry), code).toBe(true);
+    expect(mapped.has(code), code).toBe(false);
+    expect(releaseRepositoryCountries() as string[]).not.toContain(code);
+  }
 });
 
 test("applies the webhook secret and repository overrides from an explicit environment", () => {

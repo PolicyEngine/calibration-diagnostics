@@ -1,12 +1,12 @@
 import {
   resolveRegisteredRepository,
   resolveRegisteredStagingRepository,
-  selectableCountries,
   type MicrocosmCountry,
   type RepositoryEnvironment,
 } from "@policyengine/calibration-tree/countries";
 import { huggingFaceReadToken } from "@policyengine/calibration-tree/latest-artifact";
 
+import { releaseRepositoryCountries } from "@/lib/microcosm/cross-dataset-only";
 import { telemetryCollectorBaseUrl } from "@/lib/server/microcosm/telemetry-collector-url";
 import { hasReleaseAlertChannel } from "@/lib/slack";
 
@@ -72,7 +72,10 @@ export function resolveHfWebhookConfig(
 ): HfWebhookConfig {
   const repositories = new Map<string, WebhookRepositoryRegistration>();
 
-  for (const country of selectableCountries()) {
+  // A cross-dataset-only registration names the shared evaluation dataset, so
+  // a delivery from it is never a country's release (and several such
+  // countries would otherwise collide on one repository key).
+  for (const country of releaseRepositoryCountries()) {
     const releaseRepository = resolveRegisteredRepository(country, environment);
     repositories.set(releaseRepository.repo.toLowerCase(), {
       country,
@@ -97,7 +100,9 @@ export function resolveHfWebhookConfig(
     secret: environment.HF_WEBHOOK_SECRET,
     huggingFaceToken: huggingFaceReadToken(environment),
     releaseAlertCountries: new Set(
-      selectableCountries().filter((country) => hasReleaseAlertChannel(country, environment)),
+      releaseRepositoryCountries().filter((country) =>
+        hasReleaseAlertChannel(country, environment),
+      ),
     ),
     repositories,
     treeBuildCollector: treeBuildCollectorAddress(

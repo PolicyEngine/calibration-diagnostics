@@ -343,11 +343,14 @@ function CrossDatasetOverviewView({ country }: { country: Country }) {
 
   const jurisdictionLabel = query.data.summary.jurisdictions?.join(", ") ||
     "the selected jurisdiction";
+  // Only a bundle with a Microcosm source carries calibration-sample groups;
+  // without one, the Microcosm-only copy and the Sample control do not apply.
+  const hasMicrocosmSample = sampleOptions.length > 0;
 
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
-        eyebrow="Microcosm · cross-dataset"
+        eyebrow={hasMicrocosmSample ? "Microcosm · cross-dataset" : "Cross-dataset"}
         title={CROSS_DATASET_PAGE_TITLE}
         description={
           <>
@@ -363,12 +366,16 @@ function CrossDatasetOverviewView({ country }: { country: Country }) {
         <p className="font-medium text-foreground">How to read the comparison</p>
         <p className="mt-1 text-muted-foreground">
           The reported value is the fact-level mean absolute relative error, with each fact’s
-          error capped at 100% before averaging. Lower is better. Microcosm results marked{" "}
-          <strong>direct calibration target</strong> are in-sample calibration fit, not
-          independent validation. The Sample selector uses that Microcosm membership as
-          one shared fact set for every model and dataset. Source names, geography levels, and
-          period treatments are read from this bundle; fact details show any transformation used
-          to create a comparable benchmark.
+          error capped at 100% before averaging. Lower is better.{" "}
+          {hasMicrocosmSample && (
+            <>
+              Microcosm results marked <strong>direct calibration target</strong> are in-sample
+              calibration fit, not independent validation. The Sample selector uses that
+              Microcosm membership as one shared fact set for every model and dataset.{" "}
+            </>
+          )}
+          Source names, geography levels, and period treatments are read from this bundle; fact
+          details show any transformation used to create a comparable benchmark.
         </p>
         <PerformanceLegend />
       </div>
@@ -399,27 +406,29 @@ function CrossDatasetOverviewView({ country }: { country: Country }) {
                 ))}
               </select>
             </label>
-            <label className="text-xs text-muted-foreground">
-              Sample
-              <select
-                value={activePerformanceFilter.sample}
-                onChange={(event) =>
-                  setPerformanceFilter((current) => ({
-                    ...current,
-                    sample: event.target.value as OverviewSampleFilter,
-                  }))
-                }
-                className="mt-1 block min-w-[140px] rounded-md border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground"
-                aria-label="Filter all models by sample"
-              >
-                <option value="all">All targets</option>
-                {sampleOptions.map((option) => (
-                  <option key={option.key} value={option.key}>
-                    {option.label}
-                  </option>
-                ))}
-              </select>
-            </label>
+            {hasMicrocosmSample && (
+              <label className="text-xs text-muted-foreground">
+                Sample
+                <select
+                  value={activePerformanceFilter.sample}
+                  onChange={(event) =>
+                    setPerformanceFilter((current) => ({
+                      ...current,
+                      sample: event.target.value as OverviewSampleFilter,
+                    }))
+                  }
+                  className="mt-1 block min-w-[140px] rounded-md border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground"
+                  aria-label="Filter all models by sample"
+                >
+                  <option value="all">All targets</option>
+                  {sampleOptions.map((option) => (
+                    <option key={option.key} value={option.key}>
+                      {option.label}
+                    </option>
+                  ))}
+                </select>
+              </label>
+            )}
           </div>
         }
         padded={false}
@@ -433,7 +442,20 @@ function CrossDatasetOverviewView({ country }: { country: Country }) {
                     <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted font-mono text-[11px] text-muted-foreground">
                       {index + 1}
                     </span>
-                    <h2 className="text-base font-semibold">{source.label}</h2>
+                    <div className="min-w-0">
+                      <h2 className="text-base font-semibold">{source.label}</h2>
+                      {source.inputBasis && (
+                        <p className="mt-1 text-xs text-muted-foreground">{source.inputBasis}</p>
+                      )}
+                      {source.periodsLabel && (
+                        <p className="mt-1 text-xs text-muted-foreground">{source.periodsLabel}</p>
+                      )}
+                      {source.versionsLabel && (
+                        <p className="mt-1 break-words font-mono text-[11px] text-muted-foreground">
+                          {source.versionsLabel}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
                 <div>

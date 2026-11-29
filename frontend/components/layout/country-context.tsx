@@ -18,6 +18,11 @@ import {
   isSelectableCountry,
   type MicrocosmCountry,
 } from "@policyengine/calibration-tree/countries";
+import {
+  countryHasPage,
+  countryLandingPage,
+  splitDashboardPath,
+} from "@/components/layout/nav-items";
 import { STAGING_RUN_PARAM } from "@/lib/microcosm/staging-run-url";
 
 export type Country = MicrocosmCountry;
@@ -33,7 +38,14 @@ const STORAGE_KEY = "microcosm-country";
 
 export function countrySwitchUrl(currentUrl: string, next: Country): string {
   const url = new URL(currentUrl);
-  if (url.pathname.endsWith("/microcosm/datasets")) {
+  const { base, page } = splitDashboardPath(url.pathname);
+  if (!countryHasPage(next, page)) {
+    // The next country has no such page (Calibration fit for a country
+    // registered for cross-dataset results only): open its landing page, with
+    // none of this page's filters.
+    url.pathname = base + countryLandingPage(next).href;
+    url.search = "";
+  } else if (url.pathname.endsWith("/microcosm/datasets")) {
     url.search = "";
   } else {
     // Release identifiers are repository-specific. A release selected for one

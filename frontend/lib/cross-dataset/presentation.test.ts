@@ -15,8 +15,10 @@ import {
   groupFactsHref,
   orderSourceSummaries,
   sampleFilterOptions,
+  presentableText,
   sourceCompactLabel,
   sourceDisplayLabel,
+  sourcePresentationLines,
 } from "./presentation";
 
 const summary: CrossDatasetSummary = {
@@ -698,4 +700,88 @@ test("every supported grouping maps to a stable country-scoped fact-catalog URL"
   expect(groupFactsHref("calibration_exposure", "external_validation", "cps", "be")).toBe(
     "/microcosm/datasets?country=be&view=facts&source=cps&calibration_exposure=external_validation",
   );
+});
+
+const euromodSource = {
+  ...summary.sources[0],
+  source_id: "euromod_fr2025_jrc_silc",
+  label: "EUROMOD FR_2025 on EU-SILC (JRC country report 2026)",
+  model_version: "EUROMOD FR_2025 (JRC baseline)",
+  dataset_version: "eu_silc_fr (JRC input, not held)",
+  presentation: {
+    input_basis: "Totals the bundle describes in its own words.",
+    system_year: "2025",
+    input_period: "EU-SILC 2023, income reference year 2022",
+  },
+  provenance: "Read from the report's annex tables.",
+};
+
+test("a source's presentation lines come from the bundle, each only when present", () => {
+  expect(sourcePresentationLines(euromodSource)).toEqual({
+    inputBasis: "Totals the bundle describes in its own words.",
+    periodsLabel: "System year 2025 · Input period EU-SILC 2023, income reference year 2022",
+    versionsLabel:
+      "Model EUROMOD FR_2025 (JRC baseline) · Dataset eu_silc_fr (JRC input, not held)",
+  });
+  const overview = buildSourceOverviews({ ...summary, sources: [euromodSource] }, [])[0];
+  expect(overview.inputBasis).toBe("Totals the bundle describes in its own words.");
+  expect(overview.periodsLabel).toBe(
+    "System year 2025 · Input period EU-SILC 2023, income reference year 2022",
+  );
+  expect(
+    sourcePresentationLines({
+      ...euromodSource,
+      presentation: { system_year: "2025", input_period: "  " },
+      model_version: undefined,
+    }),
+  ).toEqual({
+    inputBasis: undefined,
+    periodsLabel: "System year 2025",
+    versionsLabel: "Dataset eu_silc_fr (JRC input, not held)",
+  });
+});
+
+test("a source without a presentation block keeps its card as before, plus its versions", () => {
+  const source = summary.sources[0];
+  expect(source.presentation).toBeUndefined();
+  const lines = sourcePresentationLines(source);
+  expect(lines.inputBasis).toBeUndefined();
+  expect(lines.periodsLabel).toBeUndefined();
+  const overview = buildSourceOverviews(summary, [])[0];
+  expect(overview.inputBasis).toBeUndefined();
+  expect(overview.periodsLabel).toBeUndefined();
+  expect(overview.label).toBe(source.label);
+  expect(overview.scoreLabel).toBe("15.1% mean error");
+});
+
+test("malformed presentation values are left out, never shown", () => {
+  const malformed = {
+    ...euromodSource,
+    presentation: { input_basis: 7, system_year: null, input_period: ["2023"] },
+  } as unknown as typeof euromodSource;
+  expect(sourcePresentationLines(malformed)).toMatchObject({
+    inputBasis: undefined,
+    periodsLabel: undefined,
+  });
+  expect(
+    sourcePresentationLines({ ...euromodSource, presentation: "text" } as unknown as typeof euromodSource)
+      .inputBasis,
+  ).toBeUndefined();
+  expect(presentableText("  kept  ")).toBe("kept");
+  expect(presentableText("")).toBeUndefined();
+  expect(presentableText(3)).toBeUndefined();
+});
+
+test("a bundle with no Microcosm source offers no Sample options", () => {
+  const groups: CrossDatasetGroup[] = [
+    {
+      dimension: "geography",
+      key: "country",
+      label: "Country",
+      fact_count: 4,
+      sources: {},
+    },
+  ];
+  expect(sampleFilterOptions(groups)).toEqual([]);
+  expect(geographyFilterOptions(groups)).toEqual([{ key: "country", label: "Country" }]);
 });

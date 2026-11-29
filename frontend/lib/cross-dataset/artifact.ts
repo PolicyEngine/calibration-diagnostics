@@ -62,6 +62,18 @@ export interface PerformanceBuckets {
   total: number;
 }
 
+// How a source describes its own inputs, written by the bundle from the
+// source's checkpoint (fixed keys, each an optional non-empty string). The
+// dashboard shows the bundle's wording; it keeps none of its own.
+export interface SourcePresentation {
+  // What the estimates are, e.g. totals simulated on survey input.
+  input_basis?: string;
+  // The policy system year the estimates describe.
+  system_year?: string;
+  // The input data and its reference period.
+  input_period?: string;
+}
+
 export interface SourceSummary {
   source_id: string;
   label: string;
@@ -75,6 +87,9 @@ export interface SourceSummary {
   period_treatments: Record<string, number>;
   dataset_version?: string;
   model_version?: string;
+  presentation?: SourcePresentation;
+  // Where the source's results come from, in the checkpoint's words.
+  provenance?: string;
 }
 
 export interface CrossDatasetSummary {
@@ -113,6 +128,23 @@ export interface CrossDatasetGroupsDocument {
   groups: CrossDatasetGroup[];
 }
 
+// The published table cell an estimate was read from, for sources whose
+// estimates come from a report rather than a run (e.g. a EUROMOD country
+// report's annex table). Every field is optional.
+export interface EstimateSource {
+  report_url?: string;
+  report_sha256?: string;
+  table?: string;
+  table_row?: number;
+  // The source model's variable code.
+  variable?: string;
+  // The report's own simulated flag: "Y", "N", or "not_printed".
+  simulated?: string;
+  pdf_page?: number;
+  printed_value?: string;
+  printed_unit?: string;
+}
+
 export interface FactSourceCell {
   status: string;
   reason_code?: string;
@@ -129,7 +161,9 @@ export interface FactSourceCell {
   dataset_version?: string;
   model_version?: string;
   estimate?: string;
+  // dataset_weights, calibration_measure, engine_simulated or input_carried.
   estimate_basis?: string;
+  estimate_source?: EstimateSource;
   standard_error?: string;
   margin_of_error_90?: string;
   benchmark_value?: string;

@@ -158,8 +158,14 @@ function ActiveFilter({
   );
 }
 
-function sourceTone(supported: boolean): "success" | "neutral" {
-  return supported ? "success" : "neutral";
+// An input-carried estimate is still scored, but the source did not simulate
+// it, so its pill reads differently from a simulated one.
+function sourceTone(cell: {
+  supported: boolean;
+  inputCarried: boolean;
+}): "success" | "info" | "neutral" {
+  if (!cell.supported) return "neutral";
+  return cell.inputCarried ? "info" : "success";
 }
 
 export function CrossDatasetFactsView({ search }: { search: string }) {
@@ -409,7 +415,7 @@ export function CrossDatasetFactsView({ search }: { search: string }) {
                           className="px-4 py-3 align-top"
                           aria-label={cell.ariaLabel}
                         >
-                          <StatusPill tone={sourceTone(cell.supported)}>
+                          <StatusPill tone={sourceTone(cell)}>
                             {cell.statusLabel}
                           </StatusPill>
                           <div className="mt-2 font-semibold tabular-nums">
@@ -608,13 +614,19 @@ export function CrossDatasetFactDetailView({
             >
               <div className="border-b border-border bg-muted/20 px-5 py-4">
                 <div className="flex flex-wrap items-start justify-between gap-3">
-                  <div>
+                  <div className="min-w-0">
                     <h2 className="font-semibold">{sourceDisplayLabel(source)}</h2>
                     <p className="mt-0.5 font-mono text-[11px] text-muted-foreground">
                       {source.source_id}
                     </p>
+                    {cell.inputBasis && (
+                      <p className="mt-1.5 text-xs text-muted-foreground">{cell.inputBasis}</p>
+                    )}
+                    {cell.sourceProvenance && (
+                      <p className="mt-1 text-xs text-muted-foreground">{cell.sourceProvenance}</p>
+                    )}
                   </div>
-                  <StatusPill tone={sourceTone(cell.supported)}>
+                  <StatusPill tone={sourceTone(cell)}>
                     {cell.statusLabel}
                   </StatusPill>
                 </div>
@@ -664,6 +676,31 @@ export function CrossDatasetFactDetailView({
                       </div>
                     )}
 
+                    {cell.estimateSource && (
+                      <div className="rounded-md border border-border bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
+                        <div className="font-mono text-[11px]">Estimate source</div>
+                        <p className="mt-1 text-foreground">
+                          {cell.estimateSource.href ? (
+                            <a
+                              href={cell.estimateSource.href}
+                              target="_blank"
+                              rel="noreferrer"
+                              className="underline decoration-border underline-offset-2 hover:text-primary"
+                            >
+                              {cell.estimateSource.text}
+                            </a>
+                          ) : (
+                            cell.estimateSource.text
+                          )}
+                        </p>
+                        {cell.estimateSource.reportSha256 && (
+                          <p className="mt-1 break-all font-mono text-[11px]">
+                            Report SHA-256 {cell.estimateSource.reportSha256}
+                          </p>
+                        )}
+                      </div>
+                    )}
+
                     {cell.standardErrorLabel !== "Not available" && (
                       <div className="rounded-md border border-border bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
                         Sampling uncertainty: standard error{" "}
@@ -682,6 +719,15 @@ export function CrossDatasetFactDetailView({
                           empty="No mapping metadata"
                           fields={[
                             { label: "Execution", value: cell.executionLabel },
+                            { label: "Estimate basis", value: cell.estimateBasisLabel },
+                            ...(cell.estimateSource?.simulatedLabel
+                              ? [
+                                  {
+                                    label: "Simulated (report flag)",
+                                    value: cell.estimateSource.simulatedLabel,
+                                  },
+                                ]
+                              : []),
                             { label: "Mapping", value: cell.mappingLabel },
                             { label: "Calibration exposure", value: cell.calibrationExposureLabel },
                             { label: "Dataset version", value: cell.datasetVersion },

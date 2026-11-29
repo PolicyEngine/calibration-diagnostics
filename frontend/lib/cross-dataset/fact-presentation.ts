@@ -1,11 +1,12 @@
 import type {
   CrossDatasetFact,
+  EstimateSource,
   FactSort,
   SourceSummary,
 } from "./artifact";
 import type { Country } from "@/components/layout/country-context";
 import { DEFAULT_COUNTRY, isCountry } from "@policyengine/calibration-tree/countries";
-import { sourceDisplayLabel } from "./presentation";
+import { presentableText, sourceDisplayLabel } from "./presentation";
 import { sourceAuthorityLabel } from "@policyengine/calibration-tree/source-labels";
 
 export interface FactCatalogParams {
@@ -36,6 +37,18 @@ export interface FactSourceRowView {
   reasonLabel: string;
   ariaLabel: string;
   supported: boolean;
+  // The source carried the estimate from its input data without simulating
+  // it (estimate_basis "input_carried"); the status label then says so.
+  inputCarried: boolean;
+}
+
+// The published table cell behind an estimate, as one line linked to the
+// report when the bundle gives a web address.
+export interface EstimateSourceView {
+  text: string;
+  href?: string;
+  reportSha256?: string;
+  simulatedLabel?: string;
 }
 
 export interface FactRowView {
@@ -67,6 +80,11 @@ export interface FactSourceDetailView extends FactSourceRowView {
   modelVersion: string;
   standardErrorLabel: string;
   marginOfError90Label: string;
+  estimateBasisLabel: string;
+  estimateSource?: EstimateSourceView;
+  // The source's own description of its inputs and results (bundle text).
+  inputBasis?: string;
+  sourceProvenance?: string;
 }
 
 export interface FactDetailView {
@@ -212,20 +230,25 @@ export function formatPeriod(value: string | undefined): string {
   );
 }
 
+function formatCurrency(sign: string, symbol: string, absolute: number): string {
+  if (absolute >= 1e12) return sign + symbol + (absolute / 1e12).toFixed(2) + "T";
+  if (absolute >= 1e9) return sign + symbol + (absolute / 1e9).toFixed(2) + "B";
+  if (absolute >= 1e6) return sign + symbol + (absolute / 1e6).toFixed(2) + "M";
+  if (absolute >= 1e3) return sign + symbol + (absolute / 1e3).toFixed(1) + "K";
+  return sign + symbol + absolute.toLocaleString("en-US", { maximumFractionDigits: 2 });
+}
+
 export function formatFactValue(value: string | undefined, unit: string): string {
   if (value == null) return "Not available";
   const parsed = Number(value);
   if (!Number.isFinite(parsed)) return value;
   const absolute = Math.abs(parsed);
   const sign = parsed < 0 ? "-" : "";
-  if (unit.toLowerCase().includes("usd")) {
-    if (absolute >= 1e12) return sign + "$" + (absolute / 1e12).toFixed(2) + "T";
-    if (absolute >= 1e9) return sign + "$" + (absolute / 1e9).toFixed(2) + "B";
-    if (absolute >= 1e6) return sign + "$" + (absolute / 1e6).toFixed(2) + "M";
-    if (absolute >= 1e3) return sign + "$" + (absolute / 1e3).toFixed(1) + "K";
-    return sign + "$" + absolute.toLocaleString("en-US", { maximumFractionDigits: 2 });
-  }
-  if (unit.toLowerCase().includes("percent")) return parsed.toFixed(1) + "%";
+  const normalizedUnit = unit.toLowerCase();
+  if (normalizedUnit.includes("usd")) return formatCurrency(sign, "$", absolute);
+  // Euro-denominated units: "eur", or a rate such as "eur_per_month".
+  if (/^eur(?![a-z])/.test(normalizedUnit)) return formatCurrency(sign, "€", absolute);
+  if (normalizedUnit.includes("percent")) return parsed.toFixed(1) + "%";
   return parsed.toLocaleString("en-US", { maximumFractionDigits: 3 });
 }
 
@@ -251,6 +274,60 @@ function statusLabel(status: string): string {
   return labels[status] ?? humanizeIdentifier(status);
 }
 
+// Shown in place of the capability status ("Evaluable · direct") when the
+// source carried the estimate from its input data without simulating it.
+export const INPUT_CARRIED_LABEL = "Input carried, not simulated";
+
+function estimateBasisLabel(basis: string | undefined): string {
+  if (!basis) return "Not recorded";
+  if (basis === "input_carried") return INPUT_CARRIED_LABEL;
+  return sentenceIdentifier(basis);
+}
+
+function positiveInteger(value: unknown): number | undefined {
+  return typeof value === "number" && Number.isSafeInteger(value) && value > 0
+    ? value
+    : undefined;
+}
+
+const SIMULATED_FLAG_LABELS: Record<string, string> = {
+  Y: "Yes",
+  N: "No",
+  not_printed: "Not printed in the report",
+};
+
+// One line naming the published table cell an estimate was read from, e.g.
+// "Report table A3.4, row 1 (tin_s), PDF page 144, printed 74,963 (million
+// national currency per year)". Fields the bundle leaves out are left out.
+export function estimateSourceView(
+  value: EstimateSource | undefined,
+): EstimateSourceView | undefined {
+  if (value == null || typeof value !== "object") return undefined;
+  const table = presentableText(value.table);
+  const row = positiveInteger(value.table_row);
+  const variable = presentableText(value.variable);
+  const page = positiveInteger(value.pdf_page);
+  const printed = presentableText(value.printed_value);
+  const printedUnit = presentableText(value.printed_unit);
+  const url = presentableText(value.report_url);
+  if (!table && row == null && !variable && page == null && !printed && !url) return undefined;
+  // The variable code goes with the row, or with the table when no row is given.
+  const variablePart = variable ? " (" + variable + ")" : "";
+  const parts = [
+    (table ? "Report table " + table : "Report") + (row == null ? variablePart : ""),
+    row != null ? "row " + row + variablePart : null,
+    page != null ? "PDF page " + page : null,
+    printed ? "printed " + printed + (printedUnit ? " (" + printedUnit + ")" : "") : null,
+  ].filter((part): part is string => part != null);
+  const simulated = presentableText(value.simulated);
+  return {
+    text: parts.join(", "),
+    href: url && /^https?:\/\//i.test(url) ? url : undefined,
+    reportSha256: presentableText(value.report_sha256),
+    simulatedLabel: simulated ? (SIMULATED_FLAG_LABELS[simulated] ?? simulated) : undefined,
+  };
+}
+
 function sourceRowView(
   fact: CrossDatasetFact,
   source: SourceSummary,
@@ -265,10 +342,12 @@ function sourceRowView(
       reasonLabel: "No result was published",
       ariaLabel: sourceLabel + ": Missing capability cell",
       supported: false,
+      inputCarried: false,
     };
   }
   const supported = cell.execution_method != null && cell.execution_method !== "none";
-  const displayStatus = statusLabel(cell.status);
+  const inputCarried = supported && cell.estimate_basis === "input_carried";
+  const displayStatus = inputCarried ? INPUT_CARRIED_LABEL : statusLabel(cell.status);
   const estimate = supported
     ? formatFactValue(cell.estimate, fact.unit)
     : "Not evaluated";
@@ -294,6 +373,7 @@ function sourceRowView(
     reasonLabel: reason,
     ariaLabel: aria,
     supported,
+    inputCarried,
   };
 }
 
@@ -353,6 +433,9 @@ function sourceDetailView(
       modelVersion: source.model_version ?? "Not applicable",
       standardErrorLabel: "Not available",
       marginOfError90Label: "Not available",
+      estimateBasisLabel: "Not recorded",
+      inputBasis: presentableText(source.presentation?.input_basis),
+      sourceProvenance: presentableText(source.provenance),
     };
   }
   const exposureLabels: Record<string, string> = {
@@ -390,6 +473,10 @@ function sourceDetailView(
     modelVersion: cell.model_version ?? source.model_version ?? "Not applicable",
     standardErrorLabel: formatFactValue(cell.standard_error, fact.unit),
     marginOfError90Label: formatFactValue(cell.margin_of_error_90, fact.unit),
+    estimateBasisLabel: estimateBasisLabel(cell.estimate_basis),
+    estimateSource: estimateSourceView(cell.estimate_source),
+    inputBasis: presentableText(source.presentation?.input_basis),
+    sourceProvenance: presentableText(source.provenance),
   };
 }
 

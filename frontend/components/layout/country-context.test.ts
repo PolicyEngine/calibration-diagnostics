@@ -1,13 +1,18 @@
 import { expect, test } from "bun:test";
 import fc from "fast-check";
 
-import { isSelectableCountry } from "@policyengine/calibration-tree/countries";
+import {
+  isSelectableCountry,
+  selectableCountries,
+} from "@policyengine/calibration-tree/countries";
 import {
   countrySwitchUrl,
   isCountry,
   selectedReleaseForCountry,
   urlCountryState,
+  type Country,
 } from "./country-context";
+import { NAV_GROUPS, countryHasPage, splitDashboardPath } from "./nav-items";
 
 test("country switching clears bundle-specific Cross-dataset state", () => {
   const switched = new URL(
@@ -34,6 +39,61 @@ test("country switching preserves route filters but clears the selected release"
   expect(switched.searchParams.has("release")).toBe(false);
 });
 
+test("switching to a country without the current page opens its landing page", () => {
+  // Belgium has no Staging page, so the switch opens Calibration fit and drops
+  // the Staging page's own parameters.
+  const switched = new URL(
+    countrySwitchUrl(
+      "https://example.test/calibration/dashboard/microcosm/staging?country=us&run=us-run&view=progress",
+      "be",
+    ),
+  );
+  expect(switched.pathname).toBe("/calibration/dashboard/microcosm");
+  expect(switched.searchParams.toString()).toBe("country=be");
+});
+
+test("every country switch lands on a page the next country has, under any base path", () => {
+  const pages = [
+    "/microcosm/targets",
+    ...NAV_GROUPS.flatMap((group) => group.items)
+      .map((item) => item.href)
+      .filter((href) => href.startsWith("/")),
+  ];
+  for (const base of ["", "/calibration/dashboard"]) {
+    for (const page of pages) {
+      for (const next of selectableCountries()) {
+        const switched = new URL(
+          countrySwitchUrl(`https://example.test${base}${page}?country=us&release=r`, next),
+        );
+        const split = splitDashboardPath(switched.pathname);
+        expect(split.base, `${base}${page} -> ${next}`).toBe(base);
+        expect(countryHasPage(next, split.page), `${page} -> ${next}`).toBe(true);
+        // A page the next country has is kept.
+        if (countryHasPage(next, page)) expect(split.page).toBe(page);
+        expect(switched.searchParams.get("country")).toBe(next);
+        expect(switched.searchParams.has("release")).toBe(false);
+      }
+    }
+  }
+});
+
+test("switching to a cross-dataset-only country opens its Cross-dataset page", () => {
+  for (const code of ["es", "fr", "ie", "lt", "nl"]) {
+    const next = code as Country;
+    expect(isSelectableCountry(next), code).toBe(true);
+    for (const page of ["/microcosm", "/microcosm/targets", "/microcosm/staging"]) {
+      const switched = new URL(
+        countrySwitchUrl(
+          `https://example.test/calibration/dashboard${page}?country=be&release=be-build&variable=x`,
+          next,
+        ),
+      );
+      expect(switched.pathname).toBe("/calibration/dashboard/microcosm/datasets");
+      expect(switched.searchParams.toString()).toBe(`country=${code}`);
+    }
+  }
+});
+
 test("a release selection is used only by the country that supplied it", () => {
   const selection = { country: "us" as const, value: "us-build" };
 
@@ -47,7 +107,8 @@ test("the client country parser accepts every registered country and nothing els
   expect(isCountry("be")).toBe(true);
   expect(isCountry("zz")).toBe(true);
   expect(isCountry("US")).toBe(false);
-  expect(isCountry("fr")).toBe(false);
+  expect(isCountry("FR")).toBe(false);
+  expect(isCountry("nz")).toBe(false);
   expect(isCountry("")).toBe(false);
   expect(isCountry(null)).toBe(false);
 });
