@@ -125,7 +125,7 @@ SOURCE_PLAN_REGISTRY = {
     "BE": BE_SOURCE_IDS,
 }
 # Every other EU member state has no Microcosm build.  Its plan is exactly the
-# standalone checkpoints given on the command line, scored without a
+# standalone checkpoints given on the command line, compared without a
 # calibration sample.
 STANDALONE_JURISDICTIONS = frozenset(EU27_JURISDICTIONS - {"BE"})
 EVALUATION_JURISDICTION_CHOICES = tuple(
@@ -1031,6 +1031,16 @@ def _checkpoint_summary(checkpoint: PrecomputedCheckpoint) -> dict:
         summary["presentation"] = dict(checkpoint.presentation)
     if checkpoint.benchmark_sources is not None:
         summary["benchmark_sources"] = list(checkpoint.benchmark_sources)
+    # Each row's comparison object, keyed by the anchor fact the bundle cell
+    # addresses.  The run summary carries it rather than estimates.jsonl, so
+    # it is display text only and never changes a result.
+    row_annotations = {
+        entry.anchor_fact_key: dict(entry.comparison)
+        for entry in checkpoint.entries
+        if entry.comparison is not None
+    }
+    if row_annotations:
+        summary["row_annotations"] = dict(sorted(row_annotations.items()))
     return summary
 
 
@@ -1154,8 +1164,8 @@ def run_be(
             "Defines calibration exposure only; checkpoint estimates remain "
             "the authoritative source values."
         ),
-        # Standalone checkpoints are scored out of sample, never against the
-        # Microcosm release's calibration targets.
+        # Standalone checkpoints are compared out of sample, never against
+        # the Microcosm release's calibration targets.
         "calibration_exposure_source_ids": list(BE_MICROCOSM_SOURCE_IDS),
     }
     summary["precomputed_checkpoints"] = {
@@ -1183,7 +1193,7 @@ def run_precomputed(
     """Run standalone checkpoints for an EU member state with no Microcosm build.
 
     The plan is exactly the checkpoints given.  No Microcosm release is read:
-    every row is scored out of sample, and the frontend bundle has no
+    every row is compared out of sample, and the frontend bundle has no
     calibration-sample groups.
     """
 

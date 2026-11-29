@@ -9,6 +9,7 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Iterable
 
+from .adapters.precomputed_checkpoint import validate_comparison
 from .contracts import CalibrationExposure, PeriodTreatment
 from .full_run import (
     exclude_facts_with_geography_ids,
@@ -51,9 +52,9 @@ def is_microcosm_source_id(source_id: str) -> bool:
     """Whether a source ID names a Microcosm build.
 
     Microcosm sources define the shared calibration sample; every other
-    source (for example a standalone EUROMOD-on-EU-SILC checkpoint) is scored
-    without one.  Deprecated artifact identifier: US bundles still name the
-    Microcosm source ``populace_*``.
+    source (for example a standalone EUROMOD-on-EU-SILC checkpoint) is
+    compared without one.  Deprecated artifact identifier: US bundles still
+    name the Microcosm source ``populace_*``.
     """
 
     lowered = source_id.lower()
@@ -195,6 +196,7 @@ def _source_cell(
     result: dict[str, Any] | None,
     score: dict[str, Any] | None,
     alignment: dict[str, Any] | None,
+    comparison: dict[str, Any] | None = None,
 ) -> dict[str, Any]:
     cell: dict[str, Any] = {
         "status": capability["status"],
@@ -233,6 +235,10 @@ def _source_cell(
         )
     if alignment is not None:
         cell["alignment"] = alignment
+    # A checkpoint row's gap tags, their report evidence and comparator flags
+    # (see _row_annotations).  Cells without one keep their bytes.
+    if comparison is not None:
+        cell.update(comparison)
     return {
         key: value
         for key, value in cell.items()
@@ -247,6 +253,7 @@ def _fact_row(
     results: dict[tuple[str, str], dict[str, Any]],
     scores: dict[tuple[str, str], dict[str, Any]],
     alignments: dict[str, dict[str, Any]],
+    annotations: dict[tuple[str, str], dict[str, Any]] | None = None,
 ) -> dict[str, Any]:
     cells: dict[str, Any] = {}
     for source_id in source_ids:
@@ -254,7 +261,13 @@ def _fact_row(
         result = results.get((source_id, fact.fact_key))
         score = scores.get((source_id, fact.fact_key))
         alignment = alignments.get(capability.get("alignment_id") or "")
-        cells[source_id] = _source_cell(capability, result, score, alignment)
+        cells[source_id] = _source_cell(
+            capability,
+            result,
+            score,
+            alignment,
+            (annotations or {}).get((source_id, fact.fact_key)),
+        )
     source_metadata = fact.source_metadata
     lineage = fact.lineage
     provenance = {
@@ -676,8 +689,46 @@ def _source_presentation(
     if provenance is not None:
         if not isinstance(provenance, str) or not provenance.strip():
             raise ValueError(f"source {source_id} has a malformed provenance")
-        fields["provenance"] = provenance
+        # Only a checkpoint that carries presentation describes its source for
+        # display.  Run summaries recorded provenance for every checkpoint
+        # before that (the published Belgium run records the Microcosm-BE text
+        # for its EUROMOD source too), so their bundles leave it out and keep
+        # their bytes.
+        if presentation is not None:
+            fields["provenance"] = provenance
     return fields
+
+
+def _row_annotations(
+    checkpoint_summaries: dict[str, dict[str, Any]],
+    source_ids: Iterable[str],
+    fact_keys: set[str],
+) -> dict[tuple[str, str], dict[str, Any]]:
+    """Return each checkpoint row's comparison object by bundle cell.
+
+    The run summary records them under
+    ``precomputed_checkpoints.<source_id>.row_annotations``, keyed by the
+    row's anchor fact key.
+    """
+
+    annotations: dict[tuple[str, str], dict[str, Any]] = {}
+    for source_id in source_ids:
+        value = checkpoint_summaries.get(source_id, {}).get("row_annotations")
+        if value is None:
+            continue
+        if not isinstance(value, dict) or not value:
+            raise ValueError(f"source {source_id} has malformed row_annotations")
+        for fact_key, comparison in value.items():
+            if fact_key not in fact_keys:
+                raise ValueError(
+                    f"source {source_id} row_annotations name fact "
+                    f"{fact_key!r}, which is not in the bundle"
+                )
+            annotations[(source_id, fact_key)] = validate_comparison(
+                comparison,
+                context=f"source {source_id} row annotation {fact_key!r}",
+            )
+    return annotations
 
 
 def _write_partition(path: Path, value: dict[str, Any]) -> dict[str, str]:
@@ -733,13 +784,27 @@ def publish_frontend_bundle(
 
     checkpoint_summaries = _checkpoint_summaries(run_summary)
     # A label passed here wins over the checkpoint's own label in the run
-    # summary, which wins over the built-in default.
+    # summary, which wins over the built-in default.  For a checkpoint without
+    # presentation, which predates checkpoint labels in bundles, the built-in
+    # default still wins, so its run re-publishes byte for byte: the Belgium
+    # checkpoint builder writes "Microcosm-BE v04 × Axiom rules engine" where
+    # published Belgium bundles say "v0.4".
     checkpoint_labels = {
         source_id: row["label"]
         for source_id, row in checkpoint_summaries.items()
-        if isinstance(row.get("label"), str) and row["label"].strip()
+        if isinstance(row.get("label"), str)
+        and row["label"].strip()
+        and (
+            row.get("presentation") is not None
+            or source_id not in DEFAULT_SOURCE_LABELS
+        )
     }
     labels = {**DEFAULT_SOURCE_LABELS, **checkpoint_labels, **(source_labels or {})}
+    row_annotations = _row_annotations(
+        checkpoint_summaries,
+        source_ids,
+        {fact.fact_key for fact in facts},
+    )
     source_summaries: list[dict[str, Any]] = []
     for source_id in source_ids:
         source_capabilities = [
@@ -800,6 +865,7 @@ def publish_frontend_bundle(
             result_by_cell,
             score_by_cell,
             alignment_by_id,
+            row_annotations,
         )
         for fact in sorted(facts, key=lambda item: item.fact_key)
     ]

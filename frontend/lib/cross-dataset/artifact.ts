@@ -72,6 +72,10 @@ export interface SourcePresentation {
   system_year?: string;
   // The input data and its reference period.
   input_period?: string;
+  // The per-source credit and licence line, shown with the source's figures.
+  credit?: string;
+  // Shown once wherever the source appears.
+  acknowledgement?: string;
 }
 
 export interface SourceSummary {
@@ -145,6 +149,15 @@ export interface EstimateSource {
   printed_unit?: string;
 }
 
+// The report text behind a cell's gap tags: the page the row is printed on
+// and the report's own Source and Comments cells, verbatim ("" or "-" when
+// the report leaves them blank).
+export interface TagEvidence {
+  pdf_page: number;
+  source: string;
+  comments: string;
+}
+
 export interface FactSourceCell {
   status: string;
   reason_code?: string;
@@ -171,6 +184,14 @@ export interface FactSourceCell {
   benchmark_basis?: string;
   absolute_relative_error?: string | null;
   alignment?: Record<string, unknown>;
+  // Why a compared gap may arise: definitional, coverage,
+  // unsourced_external, or unclassified (alone). Checkpoint rows only.
+  gap_tags?: string[];
+  tag_evidence?: TagEvidence;
+  // Whether the report's External figure is survey-based, or covers more
+  // than private households. Present and false when checked and not.
+  external_survey_based?: boolean;
+  external_scope_beyond_private_households?: boolean;
 }
 
 export interface CrossDatasetFact {

@@ -20,8 +20,10 @@ from evaluation_harness.contracts import (
     SourceType,
     TypedPeriod,
 )
+from evaluation_harness import frontend_bundle as frontend_bundle_module
 from evaluation_harness.execution import EvaluationResult
 from evaluation_harness.frontend_bundle import (
+    DEFAULT_SOURCE_LABELS,
     FRONTEND_BUNDLE_SCHEMA,
     _build_groups,
     _performance_buckets,
@@ -875,3 +877,356 @@ def test_publish_script_keeps_checkpoint_labels_from_the_run_summary(
         "EUROMOD FR_2026 on EU-SILC (JRC country report 2026)"
     )
     assert summary["sources"][0]["presentation"]["system_year"] == "2026"
+
+
+COMPARISON = {
+    "gap_tags": ["unsourced_external"],
+    "tag_evidence": {"pdf_page": 174, "source": "", "comments": ""},
+    "external_survey_based": False,
+    "external_scope_beyond_private_households": False,
+}
+
+
+def standalone_summary(**extra: Any) -> dict[str, Any]:
+    return {
+        "label": "EUROMOD FR_2026 on EU-SILC (JRC country report 2026)",
+        "provenance": "EUROMOD totals simulated on uprated EU-SILC input.",
+        "presentation": {
+            "input_basis": "EUROMOD totals on uprated EU-SILC input.",
+            "system_year": "2026",
+            "input_period": "EU-SILC 2023, income reference year 2022",
+            "credit": (
+                "EUROMOD J2.0+ figures published by the JRC and the French "
+                "EUROMOD national team. CC BY 4.0. Reproduced from the report; "
+                "we did not run EUROMOD."
+            ),
+        },
+        **extra,
+    }
+
+
+def fact_cells(output: Path) -> dict[str, dict[str, Any]]:
+    return {
+        row["fact_key"]: row["sources"][STANDALONE_SOURCE]
+        for row in json.loads((output / "facts" / "00001.json").read_text())["rows"]
+    }
+
+
+def test_frontend_bundle_merges_row_annotations_into_their_cells(
+    tmp_path: Path,
+) -> None:
+    snapshot, run = standalone_inputs(
+        tmp_path,
+        checkpoint_summary=standalone_summary(row_annotations={"fact-b": COMPARISON}),
+    )
+    output = tmp_path / "frontend"
+    manifest = publish_frontend_bundle(snapshot, run, output)
+    assert verify_frontend_bundle(output) == manifest
+
+    cells = fact_cells(output)
+    annotated = cells["fact-b"]
+    assert annotated["gap_tags"] == ["unsourced_external"]
+    assert annotated["tag_evidence"] == {"pdf_page": 174, "source": "", "comments": ""}
+    # False flags are kept: a cell says it was checked.
+    assert annotated["external_survey_based"] is False
+    assert annotated["external_scope_beyond_private_households"] is False
+    assert annotated["estimate_source"] == ESTIMATE_SOURCE
+    for fact_key in ("fact-a", "fact-c"):
+        assert not {
+            "gap_tags",
+            "tag_evidence",
+            "external_survey_based",
+            "external_scope_beyond_private_households",
+        } & set(cells[fact_key])
+
+    summary = json.loads((output / "summary.json").read_text())
+    (source_summary,) = summary["sources"]
+    assert source_summary["presentation"]["credit"].endswith(
+        "we did not run EUROMOD."
+    )
+    assert "row_annotations" not in source_summary
+
+
+@pytest.mark.parametrize(
+    ("row_annotations", "match"),
+    [
+        ([], "malformed row_annotations"),
+        ({"fact-z": COMPARISON}, "not in the bundle"),
+        ({"fact-b": {**COMPARISON, "gap_tags": ["scope"]}}, "unknown tags"),
+        (
+            {
+                "fact-b": {
+                    **COMPARISON,
+                    "tag_evidence": {"pdf_page": 174, "source": "NBB", "comments": ""},
+                }
+            },
+            "unsourced_external",
+        ),
+    ],
+)
+def test_frontend_bundle_rejects_malformed_row_annotations(
+    tmp_path: Path, row_annotations: object, match: str
+) -> None:
+    snapshot, run = standalone_inputs(
+        tmp_path,
+        checkpoint_summary=standalone_summary(row_annotations=row_annotations),
+    )
+    with pytest.raises(ValueError, match=match):
+        publish_frontend_bundle(snapshot, run, tmp_path / "frontend")
+
+
+def test_frontend_bundle_leaves_out_provenance_without_presentation(
+    tmp_path: Path,
+) -> None:
+    snapshot, run = standalone_inputs(
+        tmp_path,
+        checkpoint_summary={
+            "label": "EUROMOD FR_2026 on EU-SILC (JRC country report 2026)",
+            "provenance": "Text recorded before checkpoints carried presentation.",
+        },
+    )
+    publish_frontend_bundle(snapshot, run, tmp_path / "frontend")
+    summary = json.loads((tmp_path / "frontend" / "summary.json").read_text())
+    (source_summary,) = summary["sources"]
+    assert "provenance" not in source_summary
+    assert "presentation" not in source_summary
+    assert source_summary["label"] == (
+        "EUROMOD FR_2026 on EU-SILC (JRC country report 2026)"
+    )
+
+
+# The text the published Belgium run (evaluation-f28ca06a0b0d2baf13c87f2f)
+# records as provenance for all three of its checkpoints, the EUROMOD-on-EU-SILC
+# source included.
+MICROCOSM_BE_PROVENANCE = (
+    "Microcosm-BE: synthetic Belgian population calibrated to Belgian "
+    "administrative and national-accounts targets (sums of Chronicle facts; "
+    "surveys validation-only). Support records: US survey donor pool, "
+    "reweighted; a Belgian donor pool is the planned upgrade. Cross-engine "
+    "agreement is evidence about the encodings."
+)
+BE_SOURCE_IDS = (
+    "euromod_be2025_jrc_silc",
+    "microcosm_be_v04_axiom",
+    "microcosm_be_v04_euromod",
+)
+# The labels the Belgium checkpoint builder writes (f"Microcosm-BE {key} ...").
+# Published Belgium bundles carry the built-in labels instead ("v0.4").
+BE_CHECKPOINT_LABELS = {
+    "euromod_be2025_jrc_silc": "EUROMOD BE_2025 on EU-SILC (JRC country report 2025)",
+    "microcosm_be_v04_axiom": "Microcosm-BE v04 × Axiom rules engine",
+    "microcosm_be_v04_euromod": "Microcosm-BE v04 × EUROMOD BE_2025",
+}
+# A source summary's keys before checkpoints carried presentation.
+MAIN_SOURCE_SUMMARY_KEYS = {
+    "source_id",
+    "label",
+    "source_type",
+    "dataset_version",
+    "model_version",
+    "capability_count",
+    "result_count",
+    "score",
+    "performance_buckets",
+    "capability_statuses",
+    "reason_codes",
+    "period_treatments",
+}
+# A run summary's checkpoint entry before checkpoints carried presentation,
+# benchmark sources or row comparisons.
+MAIN_CHECKPOINT_SUMMARY_KEYS = {
+    "label",
+    "provenance",
+    "checkpoint_sha256",
+    "surface_row_count",
+    "resolved_row_count",
+    "supported_row_count",
+    "unsupported_row_count",
+    "estimate_basis_counts",
+    "calibration_exposure_counts",
+    "unresolved_record_ids",
+    "unresolved_rows",
+}
+
+
+def be_fact(key: str, value: str) -> FactContract:
+    return fact(
+        key,
+        source="statbel_population_structure",
+        measure="statbel.population",
+        period="calendar_year:2026",
+        geography_id="BE",
+        entity="person",
+        unit="count",
+        value=value,
+        jurisdiction="BE",
+    )
+
+
+def be_main_shaped_inputs(tmp_path: Path) -> tuple[Path, Path]:
+    """A Belgium run as the runner on main recorded it."""
+
+    facts = (be_fact("fact-a", "10"), be_fact("fact-b", "20"), be_fact("fact-c", "40"))
+    snapshot = tmp_path / "snapshot"
+    snapshot.mkdir(parents=True)
+    facts_text = "".join(f"{item.to_json()}\n" for item in facts)
+    (snapshot / "facts.jsonl").write_text(facts_text)
+    (snapshot / "snapshot_manifest.json").write_text(
+        json.dumps(
+            {
+                "schema_version": SNAPSHOT_SCHEMA,
+                "snapshot_id": "chronicle-test",
+                "fact_count": len(facts),
+                "normalized_facts_sha256": hashlib.sha256(
+                    facts_text.encode()
+                ).hexdigest(),
+            }
+        )
+    )
+    capabilities: list[CapabilityResult] = []
+    results: list[EvaluationResult] = []
+    for source_id in BE_SOURCE_IDS:
+        microcosm = source_id.startswith("microcosm")
+        first = replace(
+            supported(facts[0], source_id),
+            status=(
+                CapabilityStatus.CALIBRATION_TARGET
+                if microcosm
+                else CapabilityStatus.MODEL
+            ),
+            calibration_exposure=(
+                CalibrationExposure.DIRECT_CALIBRATION_TARGET
+                if microcosm
+                else CalibrationExposure.OUT_OF_SAMPLE
+            ),
+        )
+        second = replace(
+            supported(facts[1], source_id),
+            calibration_exposure=CalibrationExposure.OUT_OF_SAMPLE,
+        )
+        third = (
+            supported(facts[2], source_id)
+            if microcosm
+            else unsupported(
+                facts[2],
+                source_id,
+                status=CapabilityStatus.UNSUPPORTED_CONCEPT,
+                reason_code="checkpoint_estimate_unsupported",
+            )
+        )
+        capabilities.extend((first, second, third))
+        results.extend((result(first, "11"), result(second, "25")))
+        if microcosm:
+            results.append(result(third, "38"))
+    scores = build_scored_results(facts, capabilities, results, ())
+    summary = build_run_summary(facts, capabilities, results, scores)
+    summary["precomputed_checkpoints"] = {
+        source_id: {
+            "label": BE_CHECKPOINT_LABELS[source_id],
+            "provenance": MICROCOSM_BE_PROVENANCE,
+            "checkpoint_sha256": "d" * 64,
+            "surface_row_count": 3,
+            "resolved_row_count": 3,
+            "supported_row_count": 3 if source_id.startswith("microcosm") else 2,
+            "unsupported_row_count": 0 if source_id.startswith("microcosm") else 1,
+            "estimate_basis_counts": {},
+            "calibration_exposure_counts": {},
+            "unresolved_record_ids": {},
+            "unresolved_rows": {},
+        }
+        for source_id in BE_SOURCE_IDS
+    }
+    run = tmp_path / "run"
+    publish_run(run, capabilities, results, scores=scores, summary=summary)
+    return snapshot, run
+
+
+def bundle_files(root: Path) -> dict[str, bytes]:
+    return {
+        path.relative_to(root).as_posix(): path.read_bytes()
+        for path in sorted(root.rglob("*"))
+        if path.is_file()
+    }
+
+
+def test_be_bundle_bytes_match_a_publisher_that_reads_no_checkpoint_summary(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    # Re-publishing an existing Belgium run must reproduce its bundle byte for
+    # byte, or the Hugging Face publish refuses the run directory.  The
+    # publisher on main read nothing from the run summary's
+    # precomputed_checkpoints; with that read switched off here, both
+    # publishers must write identical files.
+    snapshot, run = be_main_shaped_inputs(tmp_path)
+    current = publish_frontend_bundle(snapshot, run, tmp_path / "current")
+    monkeypatch.setattr(
+        frontend_bundle_module, "_checkpoint_summaries", lambda run_summary: {}
+    )
+    without_checkpoints = publish_frontend_bundle(snapshot, run, tmp_path / "main")
+    assert current == without_checkpoints
+    assert bundle_files(tmp_path / "current") == bundle_files(tmp_path / "main")
+
+    summary = json.loads((tmp_path / "current" / "summary.json").read_text())
+    assert [row["source_id"] for row in summary["sources"]] == list(BE_SOURCE_IDS)
+    assert all(set(row) == MAIN_SOURCE_SUMMARY_KEYS for row in summary["sources"])
+    assert [row["label"] for row in summary["sources"]] == [
+        DEFAULT_SOURCE_LABELS[source_id] for source_id in BE_SOURCE_IDS
+    ]
+    # The Microcosm-BE text recorded for the EUROMOD source never reaches the
+    # bundle, and no cell gains comparison fields.
+    for content in bundle_files(tmp_path / "current").values():
+        text = content.decode()
+        assert "Microcosm-BE: synthetic" not in text
+        assert "gap_tags" not in text
+        assert "estimate_source" not in text
+
+
+def test_checkpoint_summary_adds_keys_only_for_fields_a_checkpoint_has(
+    tmp_path: Path,
+) -> None:
+    from evaluation_harness.adapters.precomputed_checkpoint import (
+        CHECKPOINT_SCHEMA,
+        load_precomputed_checkpoint,
+    )
+    from scripts.run_full_chronicle_evaluation import _checkpoint_summary
+
+    facts = (be_fact("fact-a", "10"),)
+    payload = {
+        "schema_version": CHECKPOINT_SCHEMA,
+        "source_id": "euromod_be2025_jrc_silc",
+        "label": DEFAULT_SOURCE_LABELS["euromod_be2025_jrc_silc"],
+        "engine": "EUROMOD BE_2025 (JRC baseline)",
+        "dataset": "eu_silc_be (JRC input, not held)",
+        "jurisdiction": "BE",
+        "population_year": 2025,
+        "provenance": MICROCOSM_BE_PROVENANCE,
+        "rows": [
+            {
+                "row_key": "population",
+                "role": "validation",
+                "concept": "population",
+                "period": 2026,
+                "chronicle_record_ids": ["record-fact-a"],
+                "benchmark_value": 10,
+                "estimate": 11,
+                "estimate_basis": "engine_simulated",
+                "unit": "count",
+                "note": "fixture row",
+            }
+        ],
+    }
+    path = tmp_path / "euromod_be2025_jrc_silc.json"
+    path.write_text(json.dumps(payload))
+    # An existing Belgium checkpoint: exactly the keys the runner on main wrote.
+    recorded = _checkpoint_summary(load_precomputed_checkpoint(path, facts))
+    assert set(recorded) == MAIN_CHECKPOINT_SUMMARY_KEYS
+
+    payload["presentation"] = {"input_basis": "EUROMOD totals."}
+    payload["rows"][0]["comparison"] = COMPARISON
+    path.write_text(json.dumps(payload))
+    recorded = _checkpoint_summary(load_precomputed_checkpoint(path, facts))
+    assert set(recorded) == MAIN_CHECKPOINT_SUMMARY_KEYS | {
+        "presentation",
+        "row_annotations",
+    }
+    assert recorded["row_annotations"] == {"fact-a": COMPARISON}

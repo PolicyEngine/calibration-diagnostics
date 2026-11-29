@@ -127,7 +127,7 @@ release-alert allowlist.
 A registration with `cross_dataset_only: true` (Spain, France, Ireland, Lithuania
 and the Netherlands, from package 0.1.7) is a country with no Microcosm build,
 listed for the Cross-dataset page alone: EUROMOD's published EU-SILC-based
-totals scored against Chronicle facts. Its only capability is `cross_dataset`,
+totals compared with Chronicle facts. Its only capability is `cross_dataset`,
 and its `repo` names `policyengine/microcosm-evaluation`, the public dataset
 that holds its bundles, so it has no release, staging or pointer settings. The
 dashboard never treats that `repo` as a release repository: the Hugging Face

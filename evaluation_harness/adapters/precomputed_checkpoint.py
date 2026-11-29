@@ -8,17 +8,22 @@ that sums several Chronicle facts uses its first record ID as the score anchor;
 semantic alignments retain the summed benchmark for every constituent while
 the remaining constituent cells stay unmaterialized.
 
-Three optional fields let a checkpoint state where its numbers come from:
+Four optional fields let a checkpoint state where its numbers come from:
 
 * ``presentation`` (top level) carries fixed display text for the source:
-  ``input_basis``, ``system_year`` and ``input_period``.
+  ``input_basis``, ``system_year``, ``input_period``, ``credit`` and
+  ``acknowledgement``.
 * ``estimate_source`` (per row) names the published report cell behind the
   estimate.  The printed value times its printed unit must equal the
   estimate exactly, and the cell's ``simulated`` flag must agree with the
   row's estimate basis.
+* ``comparison`` (per row) tags the gap between the estimate and its
+  benchmark from the report's own Source and Comments cells for the row, and
+  flags a report comparator that is survey-based or covers more than private
+  households.
 * ``benchmark_sources`` (top level) lists the Chronicle source roots the
-  checkpoint may score against.  When present, every benchmark fact must come
-  from one of them and be an administrative fact.
+  checkpoint may be compared with.  When present, every benchmark fact must
+  come from one of them and be an administrative fact.
 """
 
 from __future__ import annotations
@@ -67,7 +72,13 @@ _UNIT_ALIASES = {
     "persons": "count",
 }
 
-PRESENTATION_FIELDS = ("input_basis", "system_year", "input_period")
+PRESENTATION_FIELDS = (
+    "input_basis",
+    "system_year",
+    "input_period",
+    "credit",
+    "acknowledgement",
+)
 ESTIMATE_SOURCE_FIELDS = (
     "report_url",
     "report_sha256",
@@ -86,13 +97,35 @@ PRINTED_UNIT_SCALES = {
     "million national currency per year": Decimal(1000000),
 }
 # The only benchmark provenance a checkpoint that names its benchmark sources
-# may score against.  Survey aggregates, model outputs and census counts are
+# may be compared with.  Survey aggregates, model outputs and census counts are
 # refused.
 BENCHMARK_PROVENANCE_CLASS = "administrative"
 # A number as a report prints it: optional minus, digits with optional
 # thousands commas, optional decimal part.
 _PRINTED_NUMBER = re.compile(r"^-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$")
 _SHA256_HEX = re.compile(r"^[a-f0-9]{64}$")
+
+COMPARISON_FIELDS = (
+    "gap_tags",
+    "tag_evidence",
+    "external_survey_based",
+    "external_scope_beyond_private_households",
+)
+# Why an estimate and its benchmark may differ, as the report's own Source and
+# Comments cells for the row state it:
+# - definitional: the cells name an inclusion, exclusion or restriction of the
+#   concept (for example "incometax + dividend tax");
+# - coverage: the cells name a population or territory limit (for example
+#   "Figures Metropole");
+# - unsourced_external: the report prints no source for its comparator;
+# - unclassified: the cells state none of these.  It stands alone.
+GAP_TAGS = ("definitional", "coverage", "unsourced_external", "unclassified")
+UNCLASSIFIED_GAP_TAG = "unclassified"
+TAG_EVIDENCE_FIELDS = ("pdf_page", "source", "comments")
+TAG_EVIDENCE_MAX_LENGTH = 600
+# A report cell that names no source: blank (income-list totals print no
+# cell) or a dash.
+_UNSOURCED_REPORT_CELLS = frozenset({"", "-"})
 
 
 @dataclass(frozen=True)
@@ -111,6 +144,7 @@ class PrecomputedCheckpointEntry:
     note: str
     calibration_exposure: CalibrationExposure
     estimate_source: dict[str, Any] | None = None
+    comparison: dict[str, Any] | None = None
 
     @property
     def supported(self) -> bool:
@@ -351,6 +385,104 @@ def _check_estimate_source(
         )
 
 
+def validate_comparison(value: Any, *, context: str) -> dict[str, Any]:
+    """Validate a row's gap tags, their report evidence and comparator flags.
+
+    The checkpoint adapter, the frontend bundle publisher and the EUROMOD
+    checkpoint builder share this one rule set.  Returns a copy.
+    """
+
+    if not isinstance(value, dict):
+        raise ValueError(f"{context} must be an object")
+    missing = [field for field in COMPARISON_FIELDS if field not in value]
+    unknown = sorted(set(value) - set(COMPARISON_FIELDS))
+    if missing or unknown:
+        raise ValueError(
+            f"{context} fields do not match the contract; "
+            f"missing={missing}, unknown={unknown}"
+        )
+    tags = value["gap_tags"]
+    if (
+        not isinstance(tags, list)
+        or not tags
+        or any(not isinstance(tag, str) for tag in tags)
+    ):
+        raise ValueError(f"{context} gap_tags must be a non-empty list of tags")
+    if len(tags) != len(set(tags)):
+        raise ValueError(f"{context} gap_tags has duplicate tags")
+    unknown_tags = sorted(set(tags) - set(GAP_TAGS))
+    if unknown_tags:
+        raise ValueError(
+            f"{context} gap_tags has unknown tags {unknown_tags}; "
+            f"known tags are {list(GAP_TAGS)}"
+        )
+    if UNCLASSIFIED_GAP_TAG in tags and len(tags) > 1:
+        raise ValueError(
+            f"{context} gap_tags lists {UNCLASSIFIED_GAP_TAG!r} with other tags"
+        )
+
+    evidence = value["tag_evidence"]
+    if not isinstance(evidence, dict):
+        raise ValueError(f"{context} tag_evidence must be an object")
+    missing = [field for field in TAG_EVIDENCE_FIELDS if field not in evidence]
+    unknown = sorted(set(evidence) - set(TAG_EVIDENCE_FIELDS))
+    if missing or unknown:
+        raise ValueError(
+            f"{context} tag_evidence fields do not match the contract; "
+            f"missing={missing}, unknown={unknown}"
+        )
+    if not _positive_int(evidence["pdf_page"]):
+        raise ValueError(
+            f"{context} tag_evidence pdf_page must be an integer of at least 1"
+        )
+    for field in ("source", "comments"):
+        text = evidence[field]
+        if not isinstance(text, str):
+            raise ValueError(f"{context} tag_evidence {field} must be a string")
+        if len(text) > TAG_EVIDENCE_MAX_LENGTH:
+            raise ValueError(
+                f"{context} tag_evidence {field} is longer than "
+                f"{TAG_EVIDENCE_MAX_LENGTH} characters"
+            )
+    unsourced = evidence["source"].strip() in _UNSOURCED_REPORT_CELLS
+    if unsourced != ("unsourced_external" in tags):
+        raise ValueError(
+            f"{context} gap_tags must include 'unsourced_external' exactly when "
+            "the evidence source cell is blank or '-'"
+        )
+    if {"definitional", "coverage"} & set(tags) and all(
+        evidence[field].strip() in _UNSOURCED_REPORT_CELLS
+        for field in ("source", "comments")
+    ):
+        raise ValueError(
+            f"{context} a definitional or coverage tag needs report text in "
+            "tag_evidence"
+        )
+    for field in (
+        "external_survey_based",
+        "external_scope_beyond_private_households",
+    ):
+        if not isinstance(value[field], bool):
+            raise ValueError(f"{context} {field} must be true or false")
+    return {
+        "gap_tags": list(tags),
+        "tag_evidence": {field: evidence[field] for field in TAG_EVIDENCE_FIELDS},
+        "external_survey_based": value["external_survey_based"],
+        "external_scope_beyond_private_households": value[
+            "external_scope_beyond_private_households"
+        ],
+    }
+
+
+def _comparison(row: Mapping[str, Any], *, row_key: str) -> dict[str, Any] | None:
+    if "comparison" not in row:
+        return None
+    return validate_comparison(
+        row["comparison"],
+        context=f"precomputed checkpoint row {row_key!r} comparison",
+    )
+
+
 def _alignment_id(source_id: str, row_key: str, fact_key: str) -> str:
     return f"precomputed-checkpoint:{source_id}:{row_key}:{fact_key}"
 
@@ -542,6 +674,7 @@ def load_precomputed_checkpoint(
                 f"precomputed checkpoint row {row_key!r} has duplicate record IDs"
             )
         estimate_source = _estimate_source(row, row_key=row_key)
+        comparison = _comparison(row, row_key=row_key)
 
         missing = tuple(
             record_id for record_id in record_ids if record_id not in facts_by_record_id
@@ -572,7 +705,7 @@ def load_precomputed_checkpoint(
                     raise ValueError(
                         f"precomputed checkpoint row {row_key!r} benchmark is a "
                         f"{fact.provenance_class!r} fact; a checkpoint that "
-                        "names its benchmark sources scores against "
+                        "names its benchmark sources is compared with "
                         "administrative facts only"
                     )
         period_value = str(row.get("period", ""))
@@ -663,6 +796,7 @@ def load_precomputed_checkpoint(
                 target_ids,
             ),
             estimate_source=estimate_source,
+            comparison=comparison,
         )
         entries.append(entry)
         row_alignments, row_declarations = _composite_alignments(

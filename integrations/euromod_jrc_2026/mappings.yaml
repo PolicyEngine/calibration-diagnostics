@@ -6,15 +6,23 @@
 # benchmark in the Chronicle snapshot by Eurostat dataset, item code, geo and
 # year, and needs exactly one administrative fact for each.
 #
-# Concept gate. A (row, year) is scored only when the report prints an External
-# value for that row and year and the Eurostat benchmark lies within
+# Concept gate. A (row, year) is compared only when the report prints an
+# External value for that row and year and the Eurostat benchmark lies within
 # `tolerance` of it: |benchmark / External - 1| <= tolerance. The External value
 # is the report's own administrative comparator for exactly that row, so a
 # larger difference means the Eurostat category covers a different scope (for
 # example ESSPROS old-age pensions including occupational schemes). The
-# External value only decides whether a cell is scored; it is never scored
-# itself. Every candidate that fails the gate is listed, with its ratio, in
-# the build's gate report.
+# External value only decides whether a cell is compared; it is never itself a
+# benchmark. Every candidate left uncompared is listed, with its ratio and
+# status, in the build's gate report.
+#
+# `external_source_repeats: <variable>` marks a row whose printed Source is the
+# Source text of another row (that variable's). Its External value then does
+# not confirm the concept, so the row stays uncompared
+# (excluded_external_source_mismatch) whatever its ratio.
+#
+# tags.yaml lists the same candidates with their gap tags and the report's
+# Source and Comments cells.
 tolerance: "0.10"
 
 benchmarks:
@@ -83,13 +91,13 @@ countries:
     - {table: A3.4, row: 5, variable: tscpe_s, benchmarks: [non_employed_sic]}
     - {table: A3.4, row: 18, variable: tscse_s, benchmarks: [self_employed_sic]}
     - {table: A3.4, row: 19, variable: tscer_s, benchmarks: [employer_sic]}
-    - {table: A3.6, row: 2, variable: psu, benchmarks: [survivors_pension]}
     - {table: A3.6, row: 3, variable: pdi, benchmarks: [disability_pension]}
     - {table: A3.6, row: 9, variable: bsa_s, benchmarks: [income_support]}
     - {table: A3.6, row: 14, variable: bch_s, benchmarks: [family_allowance]}
     - {table: A3.6, row: 20, variable: bun, benchmarks: [unemployment_benefit]}
-    # Old-age plus survivors' pensions; the old-age row alone (A3.6 row 1, poa)
-    # shares this row's anchor fact, so it is not a separate candidate.
+    # Old-age plus survivors' pensions. The old-age row alone (A3.6 row 1, poa)
+    # shares this row's anchor fact and the survivors' row alone (row 2, psu)
+    # its survivors' fact, so neither is a separate candidate.
     - {table: A3.6, row: 48, variable: il_ext_poapsu, benchmarks: [old_age_pension, survivors_pension]}
   ES:
     - {table: A3.4, row: 1, variable: tin_s, benchmarks: [income_tax]}
@@ -130,9 +138,20 @@ countries:
     - {table: A3.4, row: 12, variable: ils_sicse, benchmarks: [self_employed_sic]}
     - {table: A3.4, row: 17, variable: ils_sicer, benchmarks: [employer_sic]}
     - {table: A3.6, row: 1, variable: boa, benchmarks: [old_age_pension]}
+    # bdi and bsu: the report's External values equal the ESSPROS disability
+    # and survivors' totals for all cash benefits (spdep CASH). Chronicle
+    # leaves those Lithuanian CASH totals out, because Statistics Lithuania
+    # splits employers' lump sums by benefit type with Labour Cost Survey
+    # shares (PolicyEngine/chronicle#453 at c5264d3e), so these rows have no
+    # CASH benchmark. They stay mapped to the pension cells and, outside the
+    # tolerance, uncompared.
     - {table: A3.6, row: 2, variable: bdi, benchmarks: [disability_pension]}
     - {table: A3.6, row: 3, variable: bsu, benchmarks: [survivors_pension]}
-    - {table: A3.6, row: 10, variable: bsa00_s, benchmarks: [income_support]}
+    # The report prints this row's Source as the housing-allowance row's (bho,
+    # "Expenditure on reimbursement for heating and water supply costs"), a
+    # different benefit, probably carried over from that row. Its External
+    # value then confirms nothing about this row, so it stays uncompared.
+    - {table: A3.6, row: 10, variable: bsa00_s, benchmarks: [income_support], external_source_repeats: bho}
     - {table: A3.6, row: 18, variable: bchnm_s, benchmarks: [family_allowance]}
     - {table: A3.6, row: 29, variable: bunct_s, benchmarks: [unemployment_benefit]}
   NL:

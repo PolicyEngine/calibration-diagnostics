@@ -18,9 +18,37 @@ system_years: [2022, 2023, 2024, 2025]
 input_basis: >-
   EUROMOD totals simulated on uprated EU-SILC survey input, not administrative
   statistics.
+# Credit for every EUROMOD figure from these reports, written into each
+# checkpoint's presentation.credit. CC BY 4.0 asks for credit and a note of
+# changes. {national_team} and {name} come from each country below, in the
+# report's own words ("the Belgian national team"); {euromod_version} and
+# {system_years} come from above. Only the Luxembourg report has a DOI, and it
+# is not one of these countries, so the credit cites none.
+credit: >-
+  {euromod_version} figures published by the JRC and the {national_team}
+  EUROMOD national team in EUROMOD Country Report – {name} {system_years},
+  Annex 3 (Publications Office of the European Union, 2026). © European Union,
+  2026, CC BY 4.0. Reproduced from the report; we did not run EUROMOD.
+  Changes: rows selected, printed millions of euro restated in euro, and each
+  total compared with a Eurostat administrative total.
+# Shown once wherever a EUROMOD source appears (presentation.acknowledgement,
+# same placeholders). Adapted, not copied, from the JRC's request for an
+# acknowledgement of EUROMOD
+# (https://euromod-web.jrc.ec.europa.eu/research/publishing), which is written
+# for people who run the model.
+acknowledgement: >-
+  EUROMOD figures here come from the published EUROMOD Country Reports
+  ({euromod_version}, tax-benefit systems {system_years}); we did not run
+  EUROMOD. The Joint Research Centre (JRC) of the European Commission
+  maintains, develops and manages EUROMOD with Eurostat and national teams in
+  each EU country, and the model owes much to the Institute for Social and
+  Economic Research (ISER) and to everyone who has contributed to it. The
+  figures are the JRC's and the national teams'; we are responsible for
+  selecting, restating and interpreting them here.
 countries:
   BE:
     name: Belgium
+    national_team: Belgian
     report_url: https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf
     report_sha256: f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45
     population_year: 2024
@@ -28,6 +56,7 @@ countries:
     input_period: EU-SILC 2024 (BE_2024_c1), income reference year 2023
   ES:
     name: Spain
+    national_team: Spanish
     report_url: https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_ES.pdf
     report_sha256: 57d022751a6f69959d0a8281300ce1b5aae7b539205ce78373039cffbeef2dde
     population_year: 2024
@@ -39,6 +68,7 @@ countries:
       later one, 2024
   FR:
     name: France
+    national_team: French
     report_url: https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_FR.pdf
     report_sha256: 2c417a32a8152625bd0160a28a396068c53c80eacc69cf3c6e65aefffac3f55e
     population_year: 2024
@@ -46,6 +76,7 @@ countries:
     input_period: EU-SILC 2024 (FR_2024_c1), income reference year 2023
   IE:
     name: Ireland
+    national_team: Irish
     report_url: https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_IE.pdf
     report_sha256: 1062839d14a4da72d34828650e2a2b2c8ebd516d1999722aa8ced7212351c842
     population_year: 2024
@@ -55,6 +86,7 @@ countries:
       year (2023)
   LT:
     name: Lithuania
+    national_team: Lithuanian
     report_url: https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_LT.pdf
     report_sha256: 7f0480dbdd22bb79cf36e0ba4686afb070b0b18452031be26d847d8595600e3c
     population_year: 2024
@@ -62,6 +94,7 @@ countries:
     input_period: EU-SILC 2024 (LT_2024_c1), income reference year 2023
   NL:
     name: Netherlands
+    national_team: Dutch
     report_url: https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_NL.pdf
     report_sha256: b83f548c2943be7a66644e5f0adbdad2905bfad16f7637c7ff30c2d6f1c54e43
     population_year: 2024

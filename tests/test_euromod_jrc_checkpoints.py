@@ -1,18 +1,23 @@
-"""The JRC EUROMOD 2026 cells, mappings, concept gate and checkpoints.
+"""The JRC EUROMOD 2026 cells, mappings, tags, concept gate and checkpoints.
 
 Invariants:
 - every committed cell file matches its report entry and the pinned cell count;
-- every mapping candidate names an extracted amount row and known benchmarks;
-- a (row, year) is scored only when the report prints an External value and
-  the Eurostat benchmark lies within the tolerance of it;
+- every mapping candidate names an extracted amount row and known benchmarks,
+  and tags.yaml lists exactly the mapping candidates;
+- a (row, year) is compared only when the report prints an External value
+  whose Source is the row's own and the Eurostat benchmark lies within the
+  tolerance of it;
 - an estimate is the printed EUROMOD value times one million, a benchmark is
   the exact sum of its Chronicle facts, and Simulated N <=> input_carried;
-- committed checkpoints agree with the committed cells and mappings.
+- every compared row carries its candidate's comparison object, and every
+  checkpoint the exact input-basis label and the JRC credit;
+- committed checkpoints agree with the committed cells, mappings and tags.
 """
 
 import csv
 import json
 import re
+from collections import Counter
 from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
@@ -25,11 +30,12 @@ from evaluation_harness.adapters.precomputed_checkpoint import (
 from evaluation_harness.contracts import FactContract, TypedPeriod
 from scripts import build_euromod_jrc_checkpoints as builder
 from scripts.build_euromod_jrc_checkpoints import (
+    COMPARED,
     CONCEPT_GAP,
+    EXTERNAL_SOURCE_MISMATCH,
     MILLION_CURRENCY,
     NO_BENCHMARK,
     NO_EXTERNAL,
-    SCORED,
     UNVERIFIED_TOTAL,
     Cell,
     build_country,
@@ -42,6 +48,18 @@ INTEGRATION = builder.INTEGRATION
 CHECKPOINTS = INTEGRATION / "checkpoints"
 CELL_COUNTS = {"BE": 595, "ES": 687, "FR": 545, "IE": 567, "LT": 836, "NL": 292}
 TOLERANCE = Decimal("0.10")
+INPUT_BASIS = (
+    "EUROMOD totals simulated on uprated EU-SILC survey input, not "
+    "administrative statistics."
+)
+NATIONAL_TEAMS = {
+    "BE": "Belgian",
+    "ES": "Spanish",
+    "FR": "French",
+    "IE": "Irish",
+    "LT": "Lithuanian",
+    "NL": "Dutch",
+}
 
 
 def reports() -> dict:
@@ -50,6 +68,10 @@ def reports() -> dict:
 
 def mappings() -> dict:
     return load_yaml(builder.MAPPINGS_PATH)
+
+
+def tags() -> dict:
+    return load_yaml(builder.TAGS_PATH)
 
 
 def test_committed_cells_match_reports_and_pinned_counts() -> None:
@@ -96,6 +118,59 @@ def test_every_mapping_candidate_names_an_extracted_amount_row() -> None:
             assert rows[key].variable == candidate["variable"]
             assert candidate["benchmarks"]
             assert set(candidate["benchmarks"]) <= set(payload["benchmarks"])
+            assert set(candidate) <= {
+                "table",
+                "row",
+                "variable",
+                "benchmarks",
+                "external_source_repeats",
+            }
+
+
+def test_tags_list_exactly_the_mapping_candidates() -> None:
+    mapping_payload = mappings()
+    tag_payload = tags()
+    assert sorted(tag_payload["countries"]) == sorted(mapping_payload["countries"])
+    counts: Counter = Counter()
+    for code, candidates in mapping_payload["countries"].items():
+        comparisons = builder.country_tags(code, tag_payload, candidates)
+        assert set(comparisons) == {
+            (candidate["table"], candidate["row"], candidate["variable"])
+            for candidate in candidates
+        }
+        for comparison in comparisons.values():
+            counts.update(comparison["gap_tags"])
+            # No Source or Comments cell in these six reports names a survey
+            # or a scope beyond private households.
+            assert comparison["external_survey_based"] is False
+            assert comparison["external_scope_beyond_private_households"] is False
+    assert counts == {
+        "unclassified": 39,
+        "unsourced_external": 10,
+        "definitional": 6,
+        "coverage": 3,
+    }
+
+
+def test_mappings_keep_the_cross_country_decisions() -> None:
+    payload = mappings()["countries"]
+    be = {(candidate["table"], candidate["row"]): candidate for candidate in payload["BE"]}
+    # poa (row 1) shares il_ext_poapsu's anchor fact and psu (row 2) its
+    # survivors' fact, so neither is a separate candidate.
+    assert ("A3.6", 1) not in be
+    assert ("A3.6", 2) not in be
+    assert be[("A3.6", 48)]["benchmarks"] == ["old_age_pension", "survivors_pension"]
+    # LT bsa00_s prints the housing-allowance row's Source; it is the only
+    # candidate marked so.
+    lt = {(candidate["table"], candidate["row"]): candidate for candidate in payload["LT"]}
+    assert lt[("A3.6", 10)]["external_source_repeats"] == "bho"
+    marked = [
+        (code, candidate["variable"])
+        for code, candidates in payload.items()
+        for candidate in candidates
+        if "external_source_repeats" in candidate
+    ]
+    assert marked == [("LT", "bsa00_s")]
 
 
 # --- gate and row construction on synthetic inputs ---------------------------
@@ -149,6 +224,7 @@ FIXTURE_MAPPINGS = {
         "employer_sic": {"dataset": "gov_10a_taxag", "dimension": "na_item", "code": "D611C", "label": "Employer SIC"},
         "old_age": {"dataset": "spr_exp_fol", "dimension": "spdep", "code": "CASH_P_OLD_PEN", "label": "Old age"},
         "survivors": {"dataset": "spr_exp_fsu", "dimension": "spdep", "code": "CASH_P_SRV_PEN", "label": "Survivors"},
+        "income_support": {"dataset": "spr_exp_fex", "dimension": "spdep", "code": "CASH_P_INC", "label": "Income support"},
     },
     "countries": {
         "FR": [
@@ -156,19 +232,29 @@ FIXTURE_MAPPINGS = {
             {"table": "A3.4", "row": 10, "variable": "ils_sicee", "benchmarks": ["employee_sic"]},
             {"table": "A3.4", "row": 20, "variable": "ils_sicer", "benchmarks": ["employer_sic"]},
             {"table": "A3.6", "row": 48, "variable": "il_ext_poapsu", "benchmarks": ["old_age", "survivors"]},
+            # Its printed Source is another row's.
+            {"table": "A3.6", "row": 10, "variable": "bsa00_s", "benchmarks": ["income_support"], "external_source_repeats": "bho"},
         ]
     },
 }
 FIXTURE_REPORTS = {
     "euromod_version": "EUROMOD J2.0+",
     "system_years": [2022, 2023, 2024, 2025],
-    "input_basis": (
-        "EUROMOD totals simulated on uprated EU-SILC survey input, not "
-        "administrative statistics."
+    "input_basis": INPUT_BASIS,
+    "credit": (
+        "{euromod_version} figures published by the JRC and the "
+        "{national_team} EUROMOD national team in EUROMOD Country Report – "
+        "{name} {system_years}. CC BY 4.0. Reproduced from the report; we did "
+        "not run EUROMOD."
+    ),
+    "acknowledgement": (
+        "EUROMOD figures from the published reports ({euromod_version}, "
+        "{system_years}); we did not run EUROMOD."
     ),
     "countries": {
         "FR": {
             "name": "France",
+            "national_team": "French",
             "report_url": "https://example.test/Y16_CR_FR.pdf",
             "report_sha256": "a" * 64,
             "population_year": 2024,
@@ -177,6 +263,59 @@ FIXTURE_REPORTS = {
         }
     },
 }
+
+
+def tag(table: str, row: int, variable: str, gap_tags: list[str], source: str, comments: str = "-") -> dict:
+    return {
+        "table": table,
+        "row": row,
+        "variable": variable,
+        "gap_tags": gap_tags,
+        "pdf_page": 170,
+        "source": source,
+        "comments": comments,
+        "external_survey_based": False,
+        "external_scope_beyond_private_households": False,
+    }
+
+
+FIXTURE_TAGS = [
+    tag("A3.4", 1, "tin_s", ["unclassified"], "Tax authority"),
+    tag("A3.4", 10, "ils_sicee", ["unsourced_external"], "", ""),
+    tag("A3.4", 20, "ils_sicer", ["unsourced_external"], "", ""),
+    tag("A3.6", 48, "il_ext_poapsu", ["definitional"], "NBB", "old age + survivors"),
+    tag("A3.6", 10, "bsa00_s", ["definitional"], "Heating and water supply costs"),
+]
+
+
+def fixture_tags(candidates: list[dict]) -> dict:
+    """tags.yaml for exactly these FR candidates."""
+
+    keys = {(row["table"], row["row"], row["variable"]) for row in candidates}
+    return {
+        "countries": {
+            "FR": [
+                entry
+                for entry in FIXTURE_TAGS
+                if (entry["table"], entry["row"], entry["variable"]) in keys
+            ]
+        }
+    }
+
+
+def expected_comparison(entry: dict) -> dict:
+    return {
+        "gap_tags": entry["gap_tags"],
+        "tag_evidence": {
+            "pdf_page": entry["pdf_page"],
+            "source": entry["source"],
+            "comments": entry["comments"],
+        },
+        "external_survey_based": entry["external_survey_based"],
+        "external_scope_beyond_private_households": entry[
+            "external_scope_beyond_private_households"
+        ],
+    }
 
 
 def fixture_inputs():
@@ -191,6 +330,8 @@ def fixture_inputs():
         # Composite benchmark, input-carried; 2024 has no survivors fact.
         cell("A3.6", 48, "il_ext_poapsu", 2023, "700", "640", simulated="N"),
         cell("A3.6", 48, "il_ext_poapsu", 2024, "710", "650", simulated="N"),
+        # Within tolerance (92 / 90), but its Source is another row's.
+        cell("A3.6", 10, "bsa00_s", 2023, "95", "90"),
     ]
     facts = [
         fact("gov_10a_taxag", "na_item", "D51A_C1", 2023, 1_050_000_000),
@@ -201,6 +342,7 @@ def fixture_inputs():
         fact("spr_exp_fol", "spdep", "CASH_P_OLD_PEN", 2023, 560_000_000),
         fact("spr_exp_fsu", "spdep", "CASH_P_SRV_PEN", 2023, 80_000_000),
         fact("spr_exp_fol", "spdep", "CASH_P_OLD_PEN", 2024, 570_000_000),
+        fact("spr_exp_fex", "spdep", "CASH_P_INC", 2023, 92_000_000),
         # A non-Eurostat fact with matching dimensions is never a benchmark.
         FactContract(
             fact_key="fact:other",
@@ -232,26 +374,133 @@ def build_fixture():
         index_facts(facts),
         snapshot_id="chronicle-fixture",
         inputs={"cells_csv_sha256": "b" * 64},
+        tags=fixture_tags(FIXTURE_MAPPINGS["countries"]["FR"]),
     )
     return checkpoint, gate, facts
 
 
-def test_gate_scores_only_cells_whose_benchmark_matches_the_report_external() -> None:
+def test_gate_compares_only_cells_whose_benchmark_matches_the_report_external() -> None:
     _checkpoint, gate, _facts = build_fixture()
     status = {(row["variable"], row["year"]): row["status"] for row in gate}
     assert status == {
-        ("tin_s", 2023): SCORED,
+        ("tin_s", 2023): COMPARED,
         ("tin_s", 2024): CONCEPT_GAP,
         ("tin_s", 2025): NO_EXTERNAL,
-        ("ils_sicee", 2023): SCORED,
+        ("ils_sicee", 2023): COMPARED,
         ("ils_sicer", 2023): UNVERIFIED_TOTAL,
-        ("il_ext_poapsu", 2023): SCORED,
+        ("il_ext_poapsu", 2023): COMPARED,
         ("il_ext_poapsu", 2024): NO_BENCHMARK,
+        ("bsa00_s", 2023): EXTERNAL_SOURCE_MISMATCH,
     }
     for row in gate:
-        if row["status"] == SCORED:
+        if row["status"] == COMPARED:
             ratio = Decimal(row["benchmark_over_external"])
             assert abs(ratio - 1) <= TOLERANCE
+    assert list(gate[0]) == list(builder.GATE_COLUMNS)
+
+
+def test_every_candidate_cell_carries_its_tags() -> None:
+    checkpoint, gate, _facts = build_fixture()
+    entries = {
+        (entry["table"], entry["row"], entry["variable"]): entry
+        for entry in FIXTURE_TAGS
+    }
+    for row in gate:
+        entry = entries[(row["table"], row["table_row"], row["variable"])]
+        assert row["gap_tags"] == " ".join(entry["gap_tags"])
+        assert row["external_survey_based"] == "false"
+        assert row["external_scope_beyond_private_households"] == "false"
+    for row in checkpoint["rows"]:
+        source = row["estimate_source"]
+        entry = entries[(source["table"], source["table_row"], source["variable"])]
+        assert row["comparison"] == expected_comparison(entry)
+
+
+def test_checkpoint_labels_its_input_basis_and_credits_the_jrc() -> None:
+    checkpoint, _gate, _facts = build_fixture()
+    presentation = checkpoint["presentation"]
+    assert presentation["input_basis"] == INPUT_BASIS
+    assert presentation["credit"] == (
+        "EUROMOD J2.0+ figures published by the JRC and the French EUROMOD "
+        "national team in EUROMOD Country Report – France 2022–2025. CC BY "
+        "4.0. Reproduced from the report; we did not run EUROMOD."
+    )
+    assert presentation["acknowledgement"] == (
+        "EUROMOD figures from the published reports (EUROMOD J2.0+, "
+        "2022–2025); we did not run EUROMOD."
+    )
+    provenance = checkpoint["provenance"]
+    assert provenance.startswith(INPUT_BASIS + " ")
+    # Tables come from the compared rows; il_ext_poapsu is flagged N.
+    assert "Annex 3, tables A3.4 and A3.6;" in provenance
+    assert "Simulated = N are carried from that uprated input" in provenance
+    assert provenance.endswith(
+        "Each total is compared with the Eurostat administrative total for "
+        "the same concept and year."
+    )
+
+
+def test_provenance_names_only_the_tables_its_rows_use() -> None:
+    cells, facts = fixture_inputs()
+    candidates = FIXTURE_MAPPINGS["countries"]["FR"][:1]
+    mapping = {**FIXTURE_MAPPINGS, "countries": {"FR": candidates}}
+    checkpoint, _gate = build_country(
+        "FR",
+        FIXTURE_REPORTS,
+        mapping,
+        cells,
+        index_facts(facts),
+        snapshot_id="s",
+        inputs={},
+        tags=fixture_tags(candidates),
+    )
+    assert "Annex 3, table A3.4;" in checkpoint["provenance"]
+    assert "Simulated = N" not in checkpoint["provenance"]
+
+
+def test_tags_must_list_exactly_the_mapping_candidates() -> None:
+    cells, facts = fixture_inputs()
+    candidates = FIXTURE_MAPPINGS["countries"]["FR"]
+    with pytest.raises(ValueError, match="list different candidates"):
+        build_country(
+            "FR",
+            FIXTURE_REPORTS,
+            FIXTURE_MAPPINGS,
+            cells,
+            index_facts(facts),
+            snapshot_id="s",
+            inputs={},
+            tags=fixture_tags(candidates[:-1]),
+        )
+
+
+@pytest.mark.parametrize(
+    ("override", "match"),
+    [
+        ({"gap_tags": ["scope"]}, "unknown tags"),
+        ({"gap_tags": ["unclassified", "coverage"]}, "with other tags"),
+        ({"source": "-"}, "unsourced_external"),
+        ({"external_survey_based": "no"}, "true or false"),
+        ({"note": "free text"}, "unknown fields"),
+    ],
+)
+def test_tags_must_pass_the_comparison_contract(override: dict, match: str) -> None:
+    cells, facts = fixture_inputs()
+    candidates = FIXTURE_MAPPINGS["countries"]["FR"][:1]
+    mapping = {**FIXTURE_MAPPINGS, "countries": {"FR": candidates}}
+    tag_payload = fixture_tags(candidates)
+    tag_payload["countries"]["FR"] = [{**tag_payload["countries"]["FR"][0], **override}]
+    with pytest.raises(ValueError, match=match):
+        build_country(
+            "FR",
+            FIXTURE_REPORTS,
+            mapping,
+            cells,
+            index_facts(facts),
+            snapshot_id="s",
+            inputs={},
+            tags=tag_payload,
+        )
 
 
 def test_checkpoint_rows_carry_exact_values_basis_and_report_cell() -> None:
@@ -305,9 +554,19 @@ def test_built_checkpoint_loads_through_the_adapter(tmp_path: Path) -> None:
 def test_benchmarks_must_be_administrative_eur_facts(override: dict, match: str) -> None:
     cells, _facts = fixture_inputs()
     facts = [fact("gov_10a_taxag", "na_item", "D51A_C1", 2023, 1, **override)]
-    mapping = {**FIXTURE_MAPPINGS, "countries": {"FR": FIXTURE_MAPPINGS["countries"]["FR"][:1]}}
+    candidates = FIXTURE_MAPPINGS["countries"]["FR"][:1]
+    mapping = {**FIXTURE_MAPPINGS, "countries": {"FR": candidates}}
     with pytest.raises(ValueError, match=match):
-        build_country("FR", FIXTURE_REPORTS, mapping, cells, index_facts(facts), snapshot_id="s", inputs={})
+        build_country(
+            "FR",
+            FIXTURE_REPORTS,
+            mapping,
+            cells,
+            index_facts(facts),
+            snapshot_id="s",
+            inputs={},
+            tags=fixture_tags(candidates),
+        )
 
 
 def test_a_benchmark_matching_two_facts_is_refused() -> None:
@@ -321,9 +580,19 @@ def test_a_benchmark_matching_two_facts_is_refused() -> None:
         fact_key="fact:dup",
         lineage={"source_record_id": "eurostat.gov_10a_taxag.dup"},
     )
-    mapping = {**FIXTURE_MAPPINGS, "countries": {"FR": FIXTURE_MAPPINGS["countries"]["FR"][:1]}}
+    candidates = FIXTURE_MAPPINGS["countries"]["FR"][:1]
+    mapping = {**FIXTURE_MAPPINGS, "countries": {"FR": candidates}}
     with pytest.raises(ValueError, match="several Chronicle facts"):
-        build_country("FR", FIXTURE_REPORTS, mapping, cells, index_facts(facts), snapshot_id="s", inputs={})
+        build_country(
+            "FR",
+            FIXTURE_REPORTS,
+            mapping,
+            cells,
+            index_facts(facts),
+            snapshot_id="s",
+            inputs={},
+            tags=fixture_tags(candidates),
+        )
 
 
 # --- committed checkpoints ---------------------------------------------------
@@ -333,19 +602,22 @@ def committed_checkpoints() -> list[Path]:
     return sorted(CHECKPOINTS.glob("euromod_*2026_jrc_silc.json"))
 
 
-def test_committed_checkpoints_agree_with_cells_mappings_and_gate() -> None:
+def test_committed_checkpoints_agree_with_cells_mappings_tags_and_gate() -> None:
     paths = committed_checkpoints()
     assert [path.name for path in paths] == [
         f"euromod_{code.lower()}2026_jrc_silc.json" for code in sorted(CELL_COUNTS)
     ]
     payload = mappings()
+    tag_payload = tags()
     report_payload = reports()
     with (CHECKPOINTS / "gate_report.csv").open(newline="") as handle:
-        gate = list(csv.DictReader(handle))
-    scored = {
+        reader = csv.DictReader(handle)
+        assert tuple(reader.fieldnames or ()) == builder.GATE_COLUMNS
+        gate = list(reader)
+    compared = {
         (row["country"], row["table"], int(row["table_row"]), int(row["year"]))
         for row in gate
-        if row["status"] == SCORED
+        if row["status"] == COMPARED
     }
     seen = set()
     for path in paths:
@@ -354,6 +626,24 @@ def test_committed_checkpoints_agree_with_cells_mappings_and_gate() -> None:
         report = report_payload["countries"][code]
         assert checkpoint["benchmark_sources"] == ["eurostat"]
         assert checkpoint["inputs"]["report_sha256"] == report["report_sha256"]
+        assert checkpoint["inputs"]["mappings_sha256"] == builder._sha256(
+            builder.MAPPINGS_PATH.read_bytes()
+        )
+        assert checkpoint["inputs"]["tags_sha256"] == builder._sha256(
+            builder.TAGS_PATH.read_bytes()
+        )
+        presentation = checkpoint["presentation"]
+        assert presentation["input_basis"] == INPUT_BASIS
+        assert (
+            f"the JRC and the {NATIONAL_TEAMS[code]} EUROMOD national team"
+            in presentation["credit"]
+        )
+        assert "CC BY 4.0" in presentation["credit"]
+        assert "Reproduced from the report; we did not run EUROMOD." in (
+            presentation["credit"]
+        )
+        assert "we did not run EUROMOD" in presentation["acknowledgement"]
+        assert checkpoint["provenance"].startswith(INPUT_BASIS + " ")
         cells = {
             (cell.table, cell.table_row, cell.year): cell
             for cell in read_cells(builder.CELLS_DIR / f"{code.lower()}.csv")
@@ -361,6 +651,9 @@ def test_committed_checkpoints_agree_with_cells_mappings_and_gate() -> None:
         candidates = {
             (candidate["table"], candidate["row"]) for candidate in payload["countries"][code]
         }
+        comparisons = builder.country_tags(
+            code, tag_payload, payload["countries"][code]
+        )
         for row in checkpoint["rows"]:
             source = row["estimate_source"]
             key = (source["table"], source["table_row"], row["period"])
@@ -375,5 +668,55 @@ def test_committed_checkpoints_agree_with_cells_mappings_and_gate() -> None:
             external = builder._decimal(source_cell.external_printed) * builder.MILLION
             assert abs(Decimal(row["benchmark_value"]) / external - 1) <= TOLERANCE
             assert all(record.startswith("eurostat.") for record in row["chronicle_record_ids"])
+            assert row["comparison"] == comparisons[
+                (source["table"], source["table_row"], source["variable"])
+            ]
             seen.add((code, *key))
-    assert seen == scored
+    assert seen == compared
+
+
+def test_committed_gate_report_keeps_the_cross_country_decisions() -> None:
+    with (CHECKPOINTS / "gate_report.csv").open(newline="") as handle:
+        gate = list(csv.DictReader(handle))
+    by_cell = {
+        (row["country"], row["variable"], int(row["year"])): row for row in gate
+    }
+    # BE psu is not a candidate.
+    assert not any(
+        row["country"] == "BE" and row["variable"] == "psu" for row in gate
+    )
+    # LT bsa00_s prints another row's Source: never compared.
+    lt_income_support = [
+        row for row in gate if row["country"] == "LT" and row["variable"] == "bsa00_s"
+    ]
+    assert lt_income_support
+    assert {row["status"] for row in lt_income_support} <= {
+        EXTERNAL_SOURCE_MISMATCH,
+        NO_EXTERNAL,
+        NO_BENCHMARK,
+    }
+    assert EXTERNAL_SOURCE_MISMATCH in {row["status"] for row in lt_income_support}
+    # LT disability and survivors stay on the pension cells, uncompared.
+    for variable in ("bdi", "bsu"):
+        rows = [
+            row for row in gate if row["country"] == "LT" and row["variable"] == variable
+        ]
+        assert rows and all(row["status"] != COMPARED for row in rows)
+    assert by_cell[("ES", "ils_sicse", 2022)]["gap_tags"] == "unsourced_external"
+
+
+def test_committed_text_uses_neutral_wording() -> None:
+    # The builder's own wording: provenance, presentation and row notes.
+    pattern = re.compile(
+        r"\bscor|\berrors?\b|\bwrong\b|\bfails?\b|\boff\b|\breplac", re.IGNORECASE
+    )
+    for path in committed_checkpoints():
+        checkpoint = json.loads(path.read_text())
+        texts = [
+            checkpoint["label"],
+            checkpoint["provenance"],
+            *checkpoint["presentation"].values(),
+            *(row["note"] for row in checkpoint["rows"]),
+        ]
+        for text in texts:
+            assert not pattern.search(text), (path.name, text)

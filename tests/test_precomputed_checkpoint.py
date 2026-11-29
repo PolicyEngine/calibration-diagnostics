@@ -7,10 +7,12 @@ import pytest
 
 from evaluation_harness.adapters.precomputed_checkpoint import (
     CHECKPOINT_SCHEMA,
+    GAP_TAGS,
     checkpoint_calibration_exposure,
     load_precomputed_checkpoint,
     materialize_precomputed_checkpoint_results,
     precomputed_checkpoint_capability_specs,
+    validate_comparison,
 )
 from evaluation_harness.contracts import (
     CalibrationExposure,
@@ -491,6 +493,150 @@ def test_checkpoint_without_new_fields_keeps_its_shape(tmp_path: Path) -> None:
     assert checkpoint.presentation is None
     assert checkpoint.benchmark_sources is None
     assert all(entry.estimate_source is None for entry in checkpoint.entries)
+    assert all(entry.comparison is None for entry in checkpoint.entries)
+
+
+def comparison(**overrides) -> dict:
+    value = {
+        "gap_tags": ["definitional"],
+        "tag_evidence": {
+            "pdf_page": 174,
+            "source": "Tax authorities",
+            "comments": "incometax + dividend tax",
+        },
+        "external_survey_based": False,
+        "external_scope_beyond_private_households": False,
+    }
+    value.update(overrides)
+    return value
+
+
+def test_checkpoint_carries_each_rows_comparison(tmp_path: Path) -> None:
+    payload = euromod_payload()
+    payload["rows"][0]["comparison"] = comparison()
+    payload["rows"][2]["comparison"] = comparison(
+        gap_tags=["unsourced_external"],
+        tag_evidence={"pdf_page": 175, "source": "", "comments": ""},
+    )
+    checkpoint = load_euromod(tmp_path, payload)
+    by_row = {entry.row_key: entry for entry in checkpoint.entries}
+    assert by_row["a3_4_tin_s_2023"].comparison == comparison()
+    assert by_row["a3_6_bfa_2023"].comparison is None
+    # Unsupported rows keep their comparison too.
+    assert by_row["a3_2_recipients_2023"].comparison["gap_tags"] == [
+        "unsourced_external"
+    ]
+
+
+def test_checkpoint_accepts_credit_and_acknowledgement(tmp_path: Path) -> None:
+    payload = euromod_payload()
+    payload["presentation"].update(
+        {
+            "credit": (
+                "EUROMOD J2.0+ figures published by the JRC and the French "
+                "EUROMOD national team. CC BY 4.0. Reproduced from the report; "
+                "we did not run EUROMOD."
+            ),
+            "acknowledgement": "We did not run EUROMOD.",
+        }
+    )
+    presentation = load_euromod(tmp_path, payload).presentation
+    assert list(presentation) == [
+        "input_basis",
+        "system_year",
+        "input_period",
+        "credit",
+        "acknowledgement",
+    ]
+    assert presentation["credit"].endswith("we did not run EUROMOD.")
+
+
+@pytest.mark.parametrize(
+    ("value", "match"),
+    [
+        ("unsourced_external", "must be an object"),
+        ({"gap_tags": ["coverage"]}, "missing="),
+        ({**comparison(), "note": "x"}, "unknown=\\['note'\\]"),
+        (comparison(gap_tags=[]), "non-empty list"),
+        (comparison(gap_tags="definitional"), "non-empty list"),
+        (comparison(gap_tags=["definitional", "definitional"]), "duplicate"),
+        (comparison(gap_tags=["scope"]), "unknown tags"),
+        (comparison(gap_tags=["unclassified", "coverage"]), "with other tags"),
+        (comparison(tag_evidence="p. 174"), "tag_evidence must be an object"),
+        (
+            comparison(tag_evidence={"pdf_page": 174, "source": "NBB"}),
+            "missing=\\['comments'\\]",
+        ),
+        (
+            comparison(
+                tag_evidence={"pdf_page": 0, "source": "NBB", "comments": "-"}
+            ),
+            "pdf_page",
+        ),
+        (
+            comparison(
+                tag_evidence={"pdf_page": True, "source": "NBB", "comments": "-"}
+            ),
+            "pdf_page",
+        ),
+        (
+            comparison(
+                tag_evidence={"pdf_page": 174, "source": None, "comments": "-"}
+            ),
+            "must be a string",
+        ),
+        (
+            comparison(
+                tag_evidence={"pdf_page": 174, "source": "x" * 601, "comments": "-"}
+            ),
+            "longer than",
+        ),
+        # unsourced_external holds exactly when the Source cell is blank or "-".
+        (
+            comparison(
+                tag_evidence={"pdf_page": 174, "source": "-", "comments": "only"}
+            ),
+            "unsourced_external",
+        ),
+        (
+            comparison(
+                gap_tags=["unsourced_external"],
+                tag_evidence={"pdf_page": 174, "source": "NBB", "comments": "-"},
+            ),
+            "unsourced_external",
+        ),
+        (
+            comparison(
+                gap_tags=["unsourced_external", "coverage"],
+                tag_evidence={"pdf_page": 174, "source": "", "comments": "-"},
+            ),
+            "needs report text",
+        ),
+        (comparison(external_survey_based=0), "true or false"),
+        (
+            comparison(external_scope_beyond_private_households="false"),
+            "true or false",
+        ),
+    ],
+)
+def test_checkpoint_rejects_malformed_comparison(
+    tmp_path: Path, value: object, match: str
+) -> None:
+    payload = euromod_payload()
+    payload["rows"][0]["comparison"] = value
+    with pytest.raises(ValueError, match=match):
+        load_euromod(tmp_path, payload)
+
+
+@pytest.mark.parametrize("tag", GAP_TAGS)
+def test_every_gap_tag_validates_with_fitting_evidence(tag: str) -> None:
+    source = "" if tag == "unsourced_external" else "NBB"
+    comments = "-" if tag in {"unsourced_external", "unclassified"} else "only"
+    value = comparison(
+        gap_tags=[tag],
+        tag_evidence={"pdf_page": 1, "source": source, "comments": comments},
+    )
+    assert validate_comparison(value, context="row") == value
 
 
 @pytest.mark.parametrize(

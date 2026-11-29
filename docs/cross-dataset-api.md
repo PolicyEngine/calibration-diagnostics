@@ -22,7 +22,7 @@ Chronicle snapshot to US facts and explicitly excludes unsupported territory
 geography IDs.
 
 The Belgium registry always contains the two Microcosm checkpoints below and
-one or more standalone checkpoints. The published Belgium run uses these three
+one or more standalone checkpoints. A new Belgium run uses these three
 immutable precomputed sources:
 
 - `microcosm_be_v04_axiom` — Microcosm-BE v0.4 × Axiom rules engine. Provenance:
@@ -30,13 +30,23 @@ immutable precomputed sources:
 - `microcosm_be_v04_euromod` — Microcosm-BE v0.4 × EUROMOD BE_2025. Provenance:
   Microcosm-BE: synthetic Belgian population calibrated to Belgian administrative and national-accounts targets (sums of Chronicle facts; surveys validation-only). Support records: US survey donor pool, reweighted; a Belgian donor pool is the planned upgrade.
 - `euromod_be2026_jrc_silc` — EUROMOD J2.0+ on EU-SILC (JRC country report
-  2026). Provenance: EUROMOD totals simulated on uprated EU-SILC survey input,
-  not administrative statistics (JRC EUROMOD Country Report Belgium 2026,
-  Annex 3, tables A3.4 and A3.6), each scored against the Eurostat
-  administrative total for the same concept and year. It replaces
-  `euromod_be2025_jrc_silc` (JRC country report 2025), whose rows were scored
-  against the report's External column. See
+  2026). Provenance: "EUROMOD totals simulated on uprated EU-SILC survey input,
+  not administrative statistics.", then the report (JRC EUROMOD Country Report
+  – Belgium 2022–2025, Annex 3) and the tables its rows use, the EU-SILC input,
+  a sentence that rows the report flags Simulated = N are carried from that
+  input rather than simulated, and that each total is compared with the
+  Eurostat administrative total for the same concept and year. It replaces
+  `euromod_be2025_jrc_silc` (JRC country report 2025), whose rows were compared
+  with the report's External column. See
   [JRC EUROMOD country reports 2026](#jrc-euromod-country-reports-2026).
+
+The published Belgium run (`evaluation-f28ca06a0b0d2baf13c87f2f`, the
+`latest.json` example below) predates the 2026 reports and uses
+`euromod_be2025_jrc_silc`. Its checkpoint, and so its run summary, records the
+Microcosm-BE text above as that source's provenance too. That text describes
+the Microcosm builds, not EUROMOD on EU-SILC input, so the bundle publisher
+leaves run-summary provenance out of any source whose checkpoint has no
+`presentation` (see [Bundle fields](#bundle-fields)).
 
 The two Microcosm checkpoints must describe the same Chronicle row surface,
 and only they are checked against the Microcosm release's Chronicle commit and
@@ -66,7 +76,7 @@ compiled from unchanged inputs keep their IDs.
 
 EUROMOD publishes, in each JRC country report's Annex 3, totals simulated on
 uprated EU-SILC survey input. A standalone checkpoint carries those totals for
-a country with no Microcosm build, and each total is scored against the
+a country with no Microcosm build, and each total is compared with the
 administrative Chronicle fact (for example Eurostat) for the same concept and
 year. Run one country at a time:
 
@@ -87,8 +97,10 @@ neither `microcosm` nor `populace`. Every row is `out_of_sample`. The run
 summary records `evaluation_scope.jurisdictions` as `[<CC>]` and, under
 `precomputed_checkpoints.<source_id>`, the checkpoint's `label`, `provenance`,
 `checkpoint_sha256`, row counts, and `presentation` and `benchmark_sources`
-when the checkpoint has them. The runner then publishes and verifies the
-frontend bundle.
+when the checkpoint has them. When any row carries a `comparison`, it also
+records `row_annotations`: each such row's `comparison` object, keyed by the
+row's anchor fact key. The runner then publishes and verifies the frontend
+bundle.
 
 Belgium keeps its Microcosm pair and accepts standalone checkpoints alongside
 it, still with the earlier option names:
@@ -112,8 +124,10 @@ uv run python scripts/run_full_chronicle_evaluation.py \
 `integrations/euromod_jrc_2026/` holds the standalone EUROMOD sources for BE,
 ES, FR, IE, LT and NL:
 
-- `reports.yaml`: each country report's URL, SHA-256, input dataset and input
-  period. EUROMOD J2.0+ prints the 2022 to 2025 tax-benefit systems.
+- `reports.yaml`: each country report's URL, SHA-256, input dataset, input
+  period and national team. EUROMOD J2.0+ prints the 2022 to 2025 tax-benefit
+  systems. It also holds the input basis, the credit and the acknowledgement
+  text the builder writes into every checkpoint's `presentation`.
 - `cells/<cc>.csv`: every EUROMOD cell the report prints in Annex 3 tables
   A3.1 to A3.6 (3,522 cells in all), with the row's Simulated flag, its PDF
   page, and the report's External value for the same row and year. Income-list
@@ -123,6 +137,10 @@ ES, FR, IE, LT and NL:
   Eurostat administrative category (`gov_10a_taxag` taxes and social
   contributions, ESSPROS periodic cash benefits), and the concept-gate
   tolerance.
+- `tags.yaml`: for each mapping candidate (table, row and variable), its gap
+  tags, the report's Source and Comments cells for that row verbatim with the
+  PDF page, and two flags on the report's External figure. The builder refuses
+  a `tags.yaml` that lists different candidates from `mappings.yaml`.
 - `checkpoints/`: the built checkpoints and `gate_report.csv`.
 
 Rebuild them with:
@@ -144,24 +162,41 @@ A (row, year) becomes a checkpoint row only when the report prints an External
 value for it and |Eurostat benchmark / External − 1| ≤ 0.10. The External
 value is the report's own comparator for exactly that row, so the gate checks
 that the Eurostat category describes the same concept. It never becomes a
-benchmark. `gate_report.csv` lists every candidate cell with its status
-(`scored`, `excluded_concept_gap`, `excluded_no_external_value`,
-`excluded_no_eurostat_fact` or `excluded_total_flag_unverified`) and its
-ratio. Report rows flagged N become `input_carried`; rows flagged Y, and
-totals whose components are all Y, become `engine_simulated`.
+benchmark. A candidate whose Source cell repeats another row's Source
+(`external_source_repeats` in `mappings.yaml`, for example Lithuania's
+`bsa00_s`, whose printed Source is the housing-allowance row's, `bho`) has an
+External value that does not confirm its concept, so it stays uncompared.
+`gate_report.csv` lists every candidate cell with its status, in the order the
+gate checks them (`excluded_no_external_value`, `excluded_no_eurostat_fact`,
+`excluded_external_source_mismatch`, `excluded_concept_gap`,
+`excluded_total_flag_unverified`, otherwise `compared`), its ratio, its
+`gap_tags` (separated by spaces) and the two External flags as `true` or `false`.
+Report rows flagged N become `input_carried`; rows flagged Y, and totals whose
+components are all Y, become `engine_simulated`.
+
+Every built checkpoint's `presentation` carries `input_basis` ("EUROMOD totals
+simulated on uprated EU-SILC survey input, not administrative statistics."),
+`system_year`, `input_period`, a `credit` that names the JRC and the country's
+EUROMOD national team under CC BY 4.0, says "Reproduced from the report; we did
+not run EUROMOD." and lists the changes made, and an `acknowledgement` of
+EUROMOD adapted from the JRC's own. The credit cites no DOI: of the 2026
+reports only Luxembourg's has one.
 
 ### Checkpoint fields
 
 Checkpoints keep the schema `microcosm_be.evaluation_source_checkpoint.v1`.
-Three optional fields describe where a standalone source's numbers come from.
-A checkpoint without them loads exactly as before.
+Four optional fields describe where a standalone source's numbers come from
+and how each compared gap may arise. A checkpoint without them loads exactly as
+before.
 
 - `presentation` (top level): an object with any of `input_basis`,
-  `system_year` and `input_period`, each a non-empty string, for example
-  `{"input_basis": "EUROMOD totals simulated on uprated EU-SILC survey input,
-  not administrative statistics.", "system_year": "2026", "input_period":
-  "EU-SILC 2023, income reference year 2022"}`. Other keys and an empty object
-  are refused.
+  `system_year`, `input_period`, `credit` and `acknowledgement`, each a
+  non-empty string, for example `{"input_basis": "EUROMOD totals simulated on
+  uprated EU-SILC survey input, not administrative statistics.",
+  "system_year": "2026", "input_period": "EU-SILC 2023, income reference year
+  2022"}`. `credit` is the source's attribution and licence line, shown with
+  its figures; `acknowledgement` is shown once wherever the source appears.
+  Other keys and an empty object are refused.
 - `benchmark_sources` (top level): a non-empty list of Chronicle source-name
   roots, for example `["eurostat"]`. When present, every resolved benchmark
   fact, including those on unsupported rows, must come from a listed root and
@@ -190,24 +225,63 @@ A checkpoint without them loads exactly as before.
   (`thousand persons`) or 1,000,000 (`million national currency per year`)
   must equal the row's `estimate` exactly.
 
+- `comparison` (per row): the row's gap tags, the report text behind them
+  and two flags on the report's External figure, with all of these fields and
+  no others:
+
+  | Field | Type |
+  | --- | --- |
+  | `gap_tags` | non-empty list of distinct tags from `definitional`, `coverage`, `unsourced_external` and `unclassified` |
+  | `tag_evidence` | object with exactly `pdf_page` (integer, at least 1), `source` and `comments` (strings of at most 600 characters: the report's Source and Comments cells for the row, verbatim) |
+  | `external_survey_based` | `true` or `false`: the External figure comes from a survey |
+  | `external_scope_beyond_private_households` | `true` or `false`: the External figure covers more than private households |
+
+  `definitional` and `coverage` apply only when the report's Source or
+  Comments text itself names an inclusion, exclusion, restriction or other
+  scope for the External figure (`definitional` for what it counts,
+  `coverage` for whom or where), so either tag needs report text in `source`
+  or `comments`. `unsourced_external` appears exactly when the report's Source
+  cell is blank or `-`. `unclassified` means the report names no such reason,
+  and it stands alone. The tags describe the report's own comparison; the
+  Eurostat fact remains the row's only benchmark.
+
 For a cell the report prints with Simulated = Y, use `estimate_basis`
 `engine_simulated`; for Simulated = N, the uprated EU-SILC input value, use
 `input_carried`.
 
 ### Bundle fields
 
-Each `summary.json` source carries `presentation` and `provenance` from its
-checkpoint when they exist, and its label comes from the checkpoint label in
-the run summary unless a label is passed to the publisher. A cell whose
-estimate comes from a row with an `estimate_source` carries that object
-unchanged as `estimate_source` (unsupported rows have no estimate, so their
-cells carry only the row note). A
-bundle with no Microcosm source has no `populace_calibration_sample` or
-`geography_populace_calibration_sample` groups. Rows and summaries without
-these optional fields are serialized as before, so existing US, UK and Belgium
-runs keep their estimate bytes and run IDs; a Belgium re-run changes, because
-its standalone source is now out of sample and recompiled snapshots classify
-non-Belgian Eurostat rows by country.
+Each `summary.json` source carries its checkpoint's `presentation` (with
+`credit` and `acknowledgement` when the checkpoint has them) and, only
+alongside `presentation`, its `provenance`. The publisher still checks any
+recorded provenance, but leaves it out of a source whose checkpoint has no
+`presentation`: run summaries recorded provenance for every checkpoint before
+`presentation` existed, and the published Belgium run records the Microcosm-BE
+text for its EUROMOD source. The source's label comes from the checkpoint label
+in the run summary unless a label is passed to the publisher; for a checkpoint
+without `presentation`, a built-in label wins over the checkpoint's own, so
+Belgium bundles keep "Microcosm-BE v0.4 × Axiom rules engine" where the
+Belgium checkpoint builder writes "v04".
+
+A cell whose estimate comes from a row with an `estimate_source` carries that
+object unchanged as `estimate_source` (unsupported rows have no estimate, so
+their cells carry only the row note). A cell whose row has a `comparison`
+carries its four fields directly on the cell: `gap_tags`, `tag_evidence`,
+`external_survey_based` and `external_scope_beyond_private_households` (false
+flags are kept). The publisher reads them from the run summary's
+`row_annotations`, refuses an annotation for a fact that is not in the bundle,
+and checks each one against the `comparison` contract above. A bundle with no
+Microcosm source has no `populace_calibration_sample` or
+`geography_populace_calibration_sample` groups.
+
+Rows and summaries without these optional fields are serialized as before, so
+existing US, UK and Belgium runs keep their estimate bytes and run IDs, and the
+checkpoint entries in an existing run's summary add nothing to its bundle.
+Tests pin the US bundle's hashes and check a Belgium-shaped run (three
+checkpoints with provenance, none with `presentation`) against a publisher that
+reads no checkpoint entries. A Belgium re-run changes, because its standalone
+source is now out of sample and recompiled snapshots classify non-Belgian
+Eurostat rows by country.
 
 ## Publish frontend partitions
 

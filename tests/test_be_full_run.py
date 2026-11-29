@@ -386,7 +386,7 @@ def test_be_runs_standalone_checkpoints_on_their_own_surface_out_of_sample(
     snapshot, release, microcosm = write_be_inputs(tmp_path)
     base_rows = checkpoint_payload("euromod_be2025_jrc_silc", True)["rows"]
     # A different surface: the summed row alone, on record IDs the release
-    # targets, plus a second standalone source scoring record-c only.  Neither
+    # targets, plus a second standalone source compared on record-c only.  Neither
     # shares the Microcosm checkpoints' surface or Chronicle commit.
     first = tmp_path / "euromod_be2025_jrc_silc.json"
     first.write_text(

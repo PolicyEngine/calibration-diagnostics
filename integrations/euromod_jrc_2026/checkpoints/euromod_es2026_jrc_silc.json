@@ -6,18 +6,21 @@
   "dataset": "EU-SILC 2023 (ES_2023_b1) and EU-SILC 2024 (ES_2024_b1), uprated (JRC input, not held)",
   "jurisdiction": "ES",
   "population_year": 2024,
-  "provenance": "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics (JRC EUROMOD Country Report Spain 2026, Annex 3, tables A3.4 and A3.6). Each total is scored against the Eurostat administrative total for the same concept and year.",
+  "provenance": "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics. Published in the JRC EUROMOD Country Report – Spain 2022–2025 (2026), Annex 3, tables A3.4 and A3.6; input EU-SILC 2023 (ES_2023_b1) and EU-SILC 2024 (ES_2024_b1). Each total is compared with the Eurostat administrative total for the same concept and year.",
   "presentation": {
     "input_basis": "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics.",
     "system_year": "2022–2025 (one row per tax-benefit system year)",
-    "input_period": "EU-SILC 2023 (ES_2023_b1, income reference year 2022) and EU-SILC 2024 (ES_2024_b1, income reference year 2023); the report lists both and does not say which one feeds Annex 3, so the population year shown is the later one, 2024"
+    "input_period": "EU-SILC 2023 (ES_2023_b1, income reference year 2022) and EU-SILC 2024 (ES_2024_b1, income reference year 2023); the report lists both and does not say which one feeds Annex 3, so the population year shown is the later one, 2024",
+    "credit": "EUROMOD J2.0+ figures published by the JRC and the Spanish EUROMOD national team in EUROMOD Country Report – Spain 2022–2025, Annex 3 (Publications Office of the European Union, 2026). © European Union, 2026, CC BY 4.0. Reproduced from the report; we did not run EUROMOD. Changes: rows selected, printed millions of euro restated in euro, and each total compared with a Eurostat administrative total.",
+    "acknowledgement": "EUROMOD figures here come from the published EUROMOD Country Reports (EUROMOD J2.0+, tax-benefit systems 2022–2025); we did not run EUROMOD. The Joint Research Centre (JRC) of the European Commission maintains, develops and manages EUROMOD with Eurostat and national teams in each EU country, and the model owes much to the Institute for Social and Economic Research (ISER) and to everyone who has contributed to it. The figures are the JRC's and the national teams'; we are responsible for selecting, restating and interpreting them here."
   },
   "benchmark_sources": [
     "eurostat"
   ],
   "inputs": {
     "cells_csv_sha256": "5325e402858a21fad12ef277c90e43d9bcdd4da71e9dce7f5e1d3e109ddcd130",
-    "mappings_sha256": "1e127e74686b4b4ab4ab97372e30d5373161fe8974c90a4bf66f9e606213cef6",
+    "mappings_sha256": "b56a1baff51025b7526ab3c75bc8d4f4bbab5b38e7e7bfc45628e2b823c8f41d",
+    "tags_sha256": "7258a2bb6ef042c4b55a053965fda5aa6aa46ab1657f41a4fbccbdc0f9a3378c",
     "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_ES.pdf",
     "report_sha256": "57d022751a6f69959d0a8281300ce1b5aae7b539205ce78373039cffbeef2dde",
     "chronicle_snapshot_id": "chronicle-5def8696d8a618d35db26bcb"
@@ -46,6 +49,18 @@
         "pdf_page": 262,
         "printed_value": "14,963",
         "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [
+          "unsourced_external"
+        ],
+        "tag_evidence": {
+          "pdf_page": 260,
+          "source": "",
+          "comments": ""
+        },
+        "external_survey_based": false,
+        "external_scope_beyond_private_households": false
       }
     },
     {
@@ -71,6 +86,18 @@
         "pdf_page": 262,
         "printed_value": "14,551",
         "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [
+          "unsourced_external"
+        ],
+        "tag_evidence": {
+          "pdf_page": 260,
+          "source": "",
+          "comments": ""
+        },
+        "external_survey_based": false,
+        "external_scope_beyond_private_households": false
       }
     },
     {
@@ -96,6 +123,18 @@
         "pdf_page": 262,
         "printed_value": "14,824",
         "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [
+          "unsourced_external"
+        ],
+        "tag_evidence": {
+          "pdf_page": 260,
+          "source": "",
+          "comments": ""
+        },
+        "external_survey_based": false,
+        "external_scope_beyond_private_households": false
       }
     },
     {
@@ -121,6 +160,18 @@
         "pdf_page": 274,
         "printed_value": "11,657",
         "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [
+          "unclassified"
+        ],
+        "tag_evidence": {
+          "pdf_page": 269,
+          "source": "Ministry of employment",
+          "comments": "Annual Yearbook. Unemployment benefits. PRD-1 tab"
+        },
+        "external_survey_based": false,
+        "external_scope_beyond_private_households": false
       }
     },
     {
@@ -146,6 +197,18 @@
         "pdf_page": 274,
         "printed_value": "12,438",
         "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [
+          "unclassified"
+        ],
+        "tag_evidence": {
+          "pdf_page": 269,
+          "source": "Ministry of employment",
+          "comments": "Annual Yearbook. Unemployment benefits. PRD-1 tab"
+        },
+        "external_survey_based": false,
+        "external_scope_beyond_private_households": false
       }
     },
     {
@@ -171,6 +234,18 @@
         "pdf_page": 274,
         "printed_value": "12,734",
         "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [
+          "unclassified"
+        ],
+        "tag_evidence": {
+          "pdf_page": 269,
+          "source": "Ministry of employment",
+          "comments": "Annual Yearbook. Unemployment benefits. PRD-1 tab"
+        },
+        "external_survey_based": false,
+        "external_scope_beyond_private_households": false
       }
     }
   ]

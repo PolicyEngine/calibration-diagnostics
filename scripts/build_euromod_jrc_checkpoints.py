@@ -28,6 +28,11 @@ that External value, which checks that both describe the same concept. The
 External value never becomes a benchmark. Benchmarks are the Chronicle facts
 themselves, so every checkpoint declares ``benchmark_sources: [eurostat]`` and
 the adapter refuses any non-administrative benchmark.
+
+Each compared row also carries ``comparison``: its gap tags and the report's
+Source and Comments cells behind them, from
+``integrations/euromod_jrc_2026/tags.yaml``, which must list exactly the
+mapping candidates.
 """
 
 from __future__ import annotations
@@ -57,6 +62,7 @@ import jrc_euromod_annex as annex  # noqa: E402
 
 from evaluation_harness.adapters.precomputed_checkpoint import (  # noqa: E402
     CHECKPOINT_SCHEMA,
+    validate_comparison,
 )
 from evaluation_harness.contracts import FactContract  # noqa: E402
 from evaluation_harness.full_run import load_snapshot_facts  # noqa: E402
@@ -64,6 +70,7 @@ from evaluation_harness.full_run import load_snapshot_facts  # noqa: E402
 INTEGRATION = ROOT / "integrations" / "euromod_jrc_2026"
 REPORTS_PATH = INTEGRATION / "reports.yaml"
 MAPPINGS_PATH = INTEGRATION / "mappings.yaml"
+TAGS_PATH = INTEGRATION / "tags.yaml"
 CELLS_DIR = INTEGRATION / "cells"
 
 TABLES = (1, 2, 3, 4, 5, 6)
@@ -103,14 +110,22 @@ GATE_COLUMNS = (
     "benchmark_eur",
     "benchmark_over_external",
     "chronicle_record_ids",
+    "gap_tags",
+    "external_survey_based",
+    "external_scope_beyond_private_households",
 )
 
 # Gate statuses, in the order they are checked.
-SCORED = "scored"
+COMPARED = "compared"
 NO_EXTERNAL = "excluded_no_external_value"
 NO_BENCHMARK = "excluded_no_eurostat_fact"
+# The report prints, as this row's Source, the Source text of another row
+# (mappings.yaml ``external_source_repeats``), so its External value does not
+# confirm the concept.
+EXTERNAL_SOURCE_MISMATCH = "excluded_external_source_mismatch"
 CONCEPT_GAP = "excluded_concept_gap"
 UNVERIFIED_TOTAL = "excluded_total_flag_unverified"
+TAG_KEY_FIELDS = ("table", "row", "variable")
 
 
 @dataclass(frozen=True)
@@ -360,6 +375,105 @@ def _note(cell: Cell) -> str:
     return note
 
 
+def _tag_key(entry: dict[str, Any]) -> tuple[str, int, str]:
+    return (entry["table"], entry["row"], entry["variable"])
+
+
+def country_tags(
+    code: str, tags: dict[str, Any], candidates: list[dict[str, Any]]
+) -> dict[tuple[str, int, str], dict[str, Any]]:
+    """Return each mapping candidate's comparison object from tags.yaml.
+
+    tags.yaml must list exactly the country's mapping candidates, so a
+    candidate added without reading its Source and Comments cells is refused.
+    """
+
+    entries = tags["countries"].get(code, [])
+    by_key: dict[tuple[str, int, str], dict[str, Any]] = {}
+    for entry in entries:
+        key = _tag_key(entry)
+        if key in by_key:
+            raise ValueError(f"{code} tags.yaml lists {key} twice")
+        comparison = {
+            "gap_tags": entry["gap_tags"],
+            "tag_evidence": {
+                "pdf_page": entry["pdf_page"],
+                "source": entry["source"],
+                "comments": entry["comments"],
+            },
+            "external_survey_based": entry["external_survey_based"],
+            "external_scope_beyond_private_households": entry[
+                "external_scope_beyond_private_households"
+            ],
+        }
+        unknown = sorted(
+            set(entry)
+            - set(TAG_KEY_FIELDS)
+            - {"gap_tags", "pdf_page", "source", "comments"}
+            - {"external_survey_based", "external_scope_beyond_private_households"}
+        )
+        if unknown:
+            raise ValueError(f"{code} tags.yaml {key} has unknown fields {unknown}")
+        by_key[key] = validate_comparison(
+            comparison, context=f"{code} tags.yaml {key}"
+        )
+    candidate_keys = {_tag_key(candidate) for candidate in candidates}
+    if set(by_key) != candidate_keys:
+        raise ValueError(
+            f"{code} tags.yaml and mappings.yaml list different candidates: "
+            f"untagged={sorted(candidate_keys - set(by_key))}, "
+            f"unmapped={sorted(set(by_key) - candidate_keys)}"
+        )
+    return by_key
+
+
+def _flag(value: bool) -> str:
+    return "true" if value else "false"
+
+
+def _joined(items: list[str]) -> str:
+    if len(items) <= 1:
+        return "".join(items)
+    return ", ".join(items[:-1]) + " and " + items[-1]
+
+
+def _provenance(
+    reports: dict[str, Any], report: dict[str, Any], rows: list[dict[str, Any]]
+) -> str:
+    input_basis = " ".join(reports["input_basis"].split())
+    years = reports["system_years"]
+    tables = sorted({row["estimate_source"]["table"] for row in rows})
+    where = "Annex 3"
+    if tables:
+        where += f", table{'s' if len(tables) > 1 else ''} {_joined(tables)}"
+    text = (
+        f"{input_basis} Published in the JRC EUROMOD Country Report – "
+        f"{report['name']} {years[0]}–{years[-1]} (2026), {where}; input "
+        f"{report['input_dataset']}."
+    )
+    if any(row["estimate_basis"] == "input_carried" for row in rows):
+        text += (
+            " Rows the report flags Simulated = N are carried from that "
+            "uprated input, not simulated."
+        )
+    return text + (
+        " Each total is compared with the Eurostat administrative total for "
+        "the same concept and year."
+    )
+
+
+def _report_text(reports: dict[str, Any], report: dict[str, Any], field: str) -> str:
+    """Fill a reports.yaml text template with the report's own fields."""
+
+    years = reports["system_years"]
+    return " ".join(reports[field].split()).format(
+        euromod_version=reports["euromod_version"],
+        national_team=report["national_team"],
+        name=report["name"],
+        system_years=f"{years[0]}–{years[-1]}",
+    )
+
+
 def build_country(
     code: str,
     reports: dict[str, Any],
@@ -369,17 +483,20 @@ def build_country(
     *,
     snapshot_id: str,
     inputs: dict[str, str],
+    tags: dict[str, Any],
 ) -> tuple[dict[str, Any], list[dict[str, Any]]]:
     report = reports["countries"][code]
     tolerance = Decimal(str(mappings["tolerance"]))
     benchmarks = mappings["benchmarks"]
+    candidates = mappings["countries"][code]
+    comparisons = country_tags(code, tags, candidates)
     by_row: dict[tuple[str, int], list[Cell]] = defaultdict(list)
     for cell in cells:
         by_row[(cell.table, cell.table_row)].append(cell)
 
     rows: list[dict[str, Any]] = []
     gate: list[dict[str, Any]] = []
-    for candidate in mappings["countries"][code]:
+    for candidate in candidates:
         row_cells = by_row.get((candidate["table"], candidate["row"]))
         if not row_cells:
             raise ValueError(f"{code} {candidate}: no extracted cells")
@@ -389,6 +506,7 @@ def build_country(
         if any(cell.unit != MILLION_CURRENCY for cell in row_cells):
             raise ValueError(f"{code} {candidate}: only amount tables can be mapped")
         specs = [benchmarks[name] for name in candidate["benchmarks"]]
+        comparison = comparisons[_tag_key(candidate)]
         for cell in sorted(row_cells, key=lambda item: item.year):
             estimate = _decimal(cell.euromod_printed) * MILLION
             facts = [_resolve(index, spec, code, cell.year) for spec in specs]
@@ -415,12 +533,14 @@ def build_country(
                 status = NO_EXTERNAL
             elif benchmark is None:
                 status = NO_BENCHMARK
+            elif candidate.get("external_source_repeats"):
+                status = EXTERNAL_SOURCE_MISMATCH
             elif abs(ratio - 1) > tolerance:
                 status = CONCEPT_GAP
             elif basis is None:
                 status = UNVERIFIED_TOTAL
             else:
-                status = SCORED
+                status = COMPARED
             gate.append(
                 {
                     "country": code,
@@ -436,9 +556,16 @@ def build_country(
                         "" if ratio is None else f"{ratio:.4f}"
                     ),
                     "chronicle_record_ids": " ".join(record_ids),
+                    "gap_tags": " ".join(comparison["gap_tags"]),
+                    "external_survey_based": _flag(
+                        comparison["external_survey_based"]
+                    ),
+                    "external_scope_beyond_private_households": _flag(
+                        comparison["external_scope_beyond_private_households"]
+                    ),
                 }
             )
-            if status != SCORED:
+            if status != COMPARED:
                 continue
             rows.append(
                 {
@@ -466,6 +593,7 @@ def build_country(
                         "printed_value": cell.euromod_printed,
                         "printed_unit": cell.unit,
                     },
+                    "comparison": comparison,
                 }
             )
     years = reports["system_years"]
@@ -479,15 +607,13 @@ def build_country(
         "dataset": f"{report['input_dataset']}, uprated (JRC input, not held)",
         "jurisdiction": code,
         "population_year": report["population_year"],
-        "provenance": (
-            f"{input_basis[:-1]} (JRC EUROMOD Country Report {report['name']} 2026, "
-            "Annex 3, tables A3.4 and A3.6). Each total is scored against the "
-            "Eurostat administrative total for the same concept and year."
-        ),
+        "provenance": _provenance(reports, report, rows),
         "presentation": {
             "input_basis": input_basis,
             "system_year": f"{system_years} (one row per tax-benefit system year)",
             "input_period": " ".join(report["input_period"].split()),
+            "credit": _report_text(reports, report, "credit"),
+            "acknowledgement": _report_text(reports, report, "acknowledgement"),
         },
         "benchmark_sources": [BENCHMARK_SOURCE],
         "inputs": {
@@ -504,6 +630,7 @@ def build_country(
 def build(snapshot: Path, output: Path, countries: Iterable[str]) -> int:
     reports = load_yaml(REPORTS_PATH)
     mappings = load_yaml(MAPPINGS_PATH)
+    tags = load_yaml(TAGS_PATH)
     facts, manifest = load_snapshot_facts(snapshot)
     index = index_facts(facts)
     output.mkdir(parents=True, exist_ok=True)
@@ -513,6 +640,7 @@ def build(snapshot: Path, output: Path, countries: Iterable[str]) -> int:
         inputs = {
             "cells_csv_sha256": _sha256(cells_path.read_bytes()),
             "mappings_sha256": _sha256(MAPPINGS_PATH.read_bytes()),
+            "tags_sha256": _sha256(TAGS_PATH.read_bytes()),
         }
         checkpoint, gate = build_country(
             code,
@@ -522,6 +650,7 @@ def build(snapshot: Path, output: Path, countries: Iterable[str]) -> int:
             index,
             snapshot_id=manifest["snapshot_id"],
             inputs=inputs,
+            tags=tags,
         )
         if not checkpoint["rows"]:
             raise ValueError(f"{code}: no row passed the concept gate")
@@ -529,7 +658,7 @@ def build(snapshot: Path, output: Path, countries: Iterable[str]) -> int:
         path.write_text(json.dumps(checkpoint, indent=2, ensure_ascii=False) + "\n")
         gate_rows.extend(gate)
         print(
-            f"{code}: {len(checkpoint['rows'])} scored of {len(gate)} candidate "
+            f"{code}: {len(checkpoint['rows'])} compared of {len(gate)} candidate "
             f"cells -> {path}"
         )
     with (output / "gate_report.csv").open("w", newline="") as handle:

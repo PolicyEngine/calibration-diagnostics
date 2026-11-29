@@ -6,18 +6,21 @@
   "dataset": "EU-SILC 2024 (LT_2024_c1), uprated (JRC input, not held)",
   "jurisdiction": "LT",
   "population_year": 2024,
-  "provenance": "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics (JRC EUROMOD Country Report Lithuania 2026, Annex 3, tables A3.4 and A3.6). Each total is scored against the Eurostat administrative total for the same concept and year.",
+  "provenance": "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics. Published in the JRC EUROMOD Country Report – Lithuania 2022–2025 (2026), Annex 3, tables A3.4 and A3.6; input EU-SILC 2024 (LT_2024_c1). Each total is compared with the Eurostat administrative total for the same concept and year.",
   "presentation": {
     "input_basis": "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics.",
     "system_year": "2022–2025 (one row per tax-benefit system year)",
-    "input_period": "EU-SILC 2024 (LT_2024_c1), income reference year 2023"
+    "input_period": "EU-SILC 2024 (LT_2024_c1), income reference year 2023",
+    "credit": "EUROMOD J2.0+ figures published by the JRC and the Lithuanian EUROMOD national team in EUROMOD Country Report – Lithuania 2022–2025, Annex 3 (Publications Office of the European Union, 2026). © European Union, 2026, CC BY 4.0. Reproduced from the report; we did not run EUROMOD. Changes: rows selected, printed millions of euro restated in euro, and each total compared with a Eurostat administrative total.",
+    "acknowledgement": "EUROMOD figures here come from the published EUROMOD Country Reports (EUROMOD J2.0+, tax-benefit systems 2022–2025); we did not run EUROMOD. The Joint Research Centre (JRC) of the European Commission maintains, develops and manages EUROMOD with Eurostat and national teams in each EU country, and the model owes much to the Institute for Social and Economic Research (ISER) and to everyone who has contributed to it. The figures are the JRC's and the national teams'; we are responsible for selecting, restating and interpreting them here."
   },
   "benchmark_sources": [
     "eurostat"
   ],
   "inputs": {
     "cells_csv_sha256": "ddf58dcf839aaf03a9e17cf9765a0c082378ab137733774b84adc266b5fb7a3d",
-    "mappings_sha256": "1e127e74686b4b4ab4ab97372e30d5373161fe8974c90a4bf66f9e606213cef6",
+    "mappings_sha256": "b56a1baff51025b7526ab3c75bc8d4f4bbab5b38e7e7bfc45628e2b823c8f41d",
+    "tags_sha256": "7258a2bb6ef042c4b55a053965fda5aa6aa46ab1657f41a4fbccbdc0f9a3378c",
     "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_LT.pdf",
     "report_sha256": "7f0480dbdd22bb79cf36e0ba4686afb070b0b18452031be26d847d8595600e3c",
     "chronicle_snapshot_id": "chronicle-5def8696d8a618d35db26bcb"
@@ -46,6 +49,18 @@
         "pdf_page": 123,
         "printed_value": "4,958",
         "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [
+          "unclassified"
+        ],
+        "tag_evidence": {
+          "pdf_page": 121,
+          "source": "VMI ataskaitų archyvas. VMI ADMINISTRUOJAMŲ NACIONALINIO BIUDŽETO PAJAMŲ SURINKIMO APŽVALGA. Gyventojų pajamų mokesčio pajamų 2013-2016 m. laikotarpiu rodikliai ir 2016 m. plano vykdymas. nacionalinis biudžetas, 14 psl https://www.vmi.lt/evmi/documents/20142/984661/nb-apzvalga-2021biudzetopajamapzvalga.pdf/3baadc74-b392-f587-f1da-34b134ae34fc?t=1643701148606",
+          "comments": "-"
+        },
+        "external_survey_based": false,
+        "external_scope_beyond_private_households": false
       }
     },
     {
@@ -71,6 +86,18 @@
         "pdf_page": 123,
         "printed_value": "5,677",
         "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [
+          "unclassified"
+        ],
+        "tag_evidence": {
+          "pdf_page": 121,
+          "source": "VMI ataskaitų archyvas. VMI ADMINISTRUOJAMŲ NACIONALINIO BIUDŽETO PAJAMŲ SURINKIMO APŽVALGA. Gyventojų pajamų mokesčio pajamų 2013-2016 m. laikotarpiu rodikliai ir 2016 m. plano vykdymas. nacionalinis biudžetas, 14 psl https://www.vmi.lt/evmi/documents/20142/984661/nb-apzvalga-2021biudzetopajamapzvalga.pdf/3baadc74-b392-f587-f1da-34b134ae34fc?t=1643701148606",
+          "comments": "-"
+        },
+        "external_survey_based": false,
+        "external_scope_beyond_private_households": false
       }
     },
     {
@@ -96,6 +123,18 @@
         "pdf_page": 123,
         "printed_value": "6,352",
         "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [
+          "unclassified"
+        ],
+        "tag_evidence": {
+          "pdf_page": 121,
+          "source": "VMI ataskaitų archyvas. VMI ADMINISTRUOJAMŲ NACIONALINIO BIUDŽETO PAJAMŲ SURINKIMO APŽVALGA. Gyventojų pajamų mokesčio pajamų 2013-2016 m. laikotarpiu rodikliai ir 2016 m. plano vykdymas. nacionalinis biudžetas, 14 psl https://www.vmi.lt/evmi/documents/20142/984661/nb-apzvalga-2021biudzetopajamapzvalga.pdf/3baadc74-b392-f587-f1da-34b134ae34fc?t=1643701148606",
+          "comments": "-"
+        },
+        "external_survey_based": false,
+        "external_scope_beyond_private_households": false
       }
     },
     {
@@ -121,6 +160,18 @@
         "pdf_page": 123,
         "printed_value": "5,629",
         "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [
+          "unsourced_external"
+        ],
+        "tag_evidence": {
+          "pdf_page": 121,
+          "source": "",
+          "comments": ""
+        },
+        "external_survey_based": false,
+        "external_scope_beyond_private_households": false
       }
     },
     {
@@ -146,6 +197,18 @@
         "pdf_page": 123,
         "printed_value": "6,630",
         "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [
+          "unsourced_external"
+        ],
+        "tag_evidence": {
+          "pdf_page": 121,
+          "source": "",
+          "comments": ""
+        },
+        "external_survey_based": false,
+        "external_scope_beyond_private_households": false
       }
     },
     {
@@ -171,6 +234,18 @@
         "pdf_page": 123,
         "printed_value": "7,394",
         "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [
+          "unsourced_external"
+        ],
+        "tag_evidence": {
+          "pdf_page": 121,
+          "source": "",
+          "comments": ""
+        },
+        "external_survey_based": false,
+        "external_scope_beyond_private_households": false
       }
     },
     {
@@ -196,6 +271,18 @@
         "pdf_page": 123,
         "printed_value": "546",
         "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [
+          "unsourced_external"
+        ],
+        "tag_evidence": {
+          "pdf_page": 121,
+          "source": "",
+          "comments": ""
+        },
+        "external_survey_based": false,
+        "external_scope_beyond_private_households": false
       }
     },
     {
@@ -221,6 +308,18 @@
         "pdf_page": 123,
         "printed_value": "565",
         "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [
+          "unsourced_external"
+        ],
+        "tag_evidence": {
+          "pdf_page": 121,
+          "source": "",
+          "comments": ""
+        },
+        "external_survey_based": false,
+        "external_scope_beyond_private_households": false
       }
     },
     {
@@ -246,56 +345,18 @@
         "pdf_page": 123,
         "printed_value": "625",
         "printed_unit": "million national currency per year"
-      }
-    },
-    {
-      "row_key": "a3_6_r10_bsa00_s_2022",
-      "role": "validation",
-      "concept": "ESSPROS income support, periodic cash benefit, all schemes",
-      "period": 2022,
-      "chronicle_record_ids": [
-        "eurostat.spr_exp_fex.cy2022.cash_benefit_expenditure.lt.cash_p_inc_lt.expenditure"
-      ],
-      "benchmark_value": 95020000,
-      "estimate": 135000000,
-      "estimate_basis": "engine_simulated",
-      "unit": "eur",
-      "note": "EUROMOD bsa00_s, social benefit (socialine pasalpa) (bsa00_s): JRC EUROMOD country report 2026, table A3.6, row 10.",
-      "estimate_source": {
-        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_LT.pdf",
-        "report_sha256": "7f0480dbdd22bb79cf36e0ba4686afb070b0b18452031be26d847d8595600e3c",
-        "table": "A3.6",
-        "table_row": 10,
-        "variable": "bsa00_s",
-        "simulated": "Y",
-        "pdf_page": 129,
-        "printed_value": "135",
-        "printed_unit": "million national currency per year"
-      }
-    },
-    {
-      "row_key": "a3_6_r10_bsa00_s_2023",
-      "role": "validation",
-      "concept": "ESSPROS income support, periodic cash benefit, all schemes",
-      "period": 2023,
-      "chronicle_record_ids": [
-        "eurostat.spr_exp_fex.cy2023.cash_benefit_expenditure.lt.cash_p_inc_lt.expenditure"
-      ],
-      "benchmark_value": 111060000,
-      "estimate": 142000000,
-      "estimate_basis": "engine_simulated",
-      "unit": "eur",
-      "note": "EUROMOD bsa00_s, social benefit (socialine pasalpa) (bsa00_s): JRC EUROMOD country report 2026, table A3.6, row 10.",
-      "estimate_source": {
-        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_LT.pdf",
-        "report_sha256": "7f0480dbdd22bb79cf36e0ba4686afb070b0b18452031be26d847d8595600e3c",
-        "table": "A3.6",
-        "table_row": 10,
-        "variable": "bsa00_s",
-        "simulated": "Y",
-        "pdf_page": 129,
-        "printed_value": "142",
-        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [
+          "unsourced_external"
+        ],
+        "tag_evidence": {
+          "pdf_page": 121,
+          "source": "",
+          "comments": ""
+        },
+        "external_survey_based": false,
+        "external_scope_beyond_private_households": false
       }
     },
     {
@@ -321,6 +382,18 @@
         "pdf_page": 130,
         "printed_value": "190",
         "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [
+          "unclassified"
+        ],
+        "tag_evidence": {
+          "pdf_page": 128,
+          "source": "Atvira sodra. http://atvira.sodra.lt/excel/lt-eur/pasalpos_33_1.xlsx",
+          "comments": "-"
+        },
+        "external_survey_based": false,
+        "external_scope_beyond_private_households": false
       }
     },
     {
@@ -346,6 +419,18 @@
         "pdf_page": 130,
         "printed_value": "451",
         "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [
+          "unclassified"
+        ],
+        "tag_evidence": {
+          "pdf_page": 128,
+          "source": "Atvira sodra. http://atvira.sodra.lt/excel/lt-eur/pasalpos_33_1.xlsx",
+          "comments": "-"
+        },
+        "external_survey_based": false,
+        "external_scope_beyond_private_households": false
       }
     },
     {
@@ -371,6 +456,18 @@
         "pdf_page": 130,
         "printed_value": "506",
         "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [
+          "unclassified"
+        ],
+        "tag_evidence": {
+          "pdf_page": 128,
+          "source": "Atvira sodra. http://atvira.sodra.lt/excel/lt-eur/pasalpos_33_1.xlsx",
+          "comments": "-"
+        },
+        "external_survey_based": false,
+        "external_scope_beyond_private_households": false
       }
     }
   ]
