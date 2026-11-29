@@ -1,0 +1,469 @@
+# Raw CPS ASEC 2026 (income year 2025) mappings to Chronicle facts.
+#
+# Scoring rule: a mapping is `exact` (scored) when the Chronicle fact measures
+# the same quantity for the same period, and the only remaining difference is
+# the survey's universe (civilian noninstitutional household population at the
+# February-April 2026 interview; income items for people 15 and older; no
+# one in an institution or who died or left before the interview). That
+# difference is documented, not adjusted. A concept or period difference makes
+# a mapping `approximate`: the cell is executed and shown with its error, but
+# it is not scored.
+#
+# Every value expression names a statistic in the derived aggregate
+# (`evaluation_harness.cps_asec_aggregate.v1`). `__ones__` counts persons.
+# Domain constraints are gated here; the executor ignores them.
+mapping_release: census-cps-asec-2026-chronicle-v1
+mappings:
+  # FNS monthly SNAP. The period alignments compile each state's (and the 51
+  # states' national) calendar-2025 sum or mean of the twelve monthly facts;
+  # January is the scored anchor, the other eleven months are unscored.
+  - mapping_id: census-cps-asec-snap-benefits
+    chronicle_selector:
+      sources: [usda_snap]
+      measures: [usda_snap.monthly_benefits]
+      units: [usd]
+      entities: [government]
+    execution: direct
+    execution_entity: household
+    source_expression: HFDVAL
+    operation: weighted_sum
+    required_variables: [HFDVAL]
+    mapping_quality: exact
+    supported_dimensions: []
+    supported_constraint_domains: [supplemental_nutrition_assistance_program]
+    supported_constraint_variables: []
+    calibration_exposure: external_validation
+
+  # Average monthly persons = sum over SNAP households of HFOODNO x HFOODMO / 12.
+  - mapping_id: census-cps-asec-snap-persons
+    chronicle_selector:
+      sources: [usda_snap]
+      measures: [usda_snap.monthly_participating_persons]
+      units: [count]
+      entities: [person]
+    execution: direct
+    execution_entity: household
+    source_expression: SNAP_PERSON_MONTHS
+    operation: weighted_sum
+    required_variables: [SNAP_PERSON_MONTHS]
+    mapping_quality: exact
+    supported_dimensions: []
+    supported_constraint_domains: [supplemental_nutrition_assistance_program]
+    supported_constraint_variables: []
+    calibration_exposure: external_validation
+
+  # BEA NIPA personal current transfer receipts, calendar 2025, national.
+  - mapping_id: census-cps-asec-bea-nipa-social-security
+    chronicle_selector:
+      sources: [bea]
+      measures: [bea_nipa.social_security_benefits]
+      units: [usd]
+      entities: [person]
+    execution: direct
+    source_expression: SS_VAL
+    operation: weighted_sum
+    required_variables: [SS_VAL]
+    mapping_quality: exact
+    supported_dimensions: [bea_nipa.series_code]
+    descriptive_dimensions: [bea_nipa.series_code]
+    supported_constraint_domains: [personal_current_transfer_receipts]
+    supported_constraint_variables: [bea_nipa.series_code]
+    descriptive_constraint_variables: [bea_nipa.series_code]
+    calibration_exposure: external_validation
+
+  - mapping_id: census-cps-asec-bea-nipa-unemployment
+    chronicle_selector:
+      sources: [bea]
+      measures: [bea_nipa.unemployment_insurance_benefits]
+      units: [usd]
+      entities: [person]
+    execution: direct
+    source_expression: UC_VAL
+    operation: weighted_sum
+    required_variables: [UC_VAL]
+    mapping_quality: exact
+    supported_dimensions: [bea_nipa.series_code]
+    descriptive_dimensions: [bea_nipa.series_code]
+    supported_constraint_domains: [personal_current_transfer_receipts]
+    supported_constraint_variables: [bea_nipa.series_code]
+    descriptive_constraint_variables: [bea_nipa.series_code]
+    calibration_exposure: external_validation
+
+  - mapping_id: census-cps-asec-bea-nipa-veterans
+    chronicle_selector:
+      sources: [bea]
+      measures: [bea_nipa.veterans_benefits]
+      units: [usd]
+      entities: [person]
+    execution: direct
+    source_expression: VET_VAL
+    operation: weighted_sum
+    required_variables: [VET_VAL]
+    mapping_quality: exact
+    supported_dimensions: [bea_nipa.series_code]
+    descriptive_dimensions: [bea_nipa.series_code]
+    supported_constraint_domains: [personal_current_transfer_receipts]
+    supported_constraint_variables: [bea_nipa.series_code]
+    descriptive_constraint_variables: [bea_nipa.series_code]
+    calibration_exposure: external_validation
+
+  # BEA NIPA personal income components. NIPA persons include nonprofit
+  # institutions, interest includes imputed interest, and proprietors' income
+  # carries the inventory valuation and capital consumption adjustments, none
+  # of which a household reports: approximate.
+  - mapping_id: census-cps-asec-bea-nipa-interest
+    chronicle_selector:
+      sources: [bea]
+      measures: [bea_nipa.personal_interest_income]
+      units: [usd]
+      entities: [person]
+    execution: direct
+    source_expression: INT_VAL
+    operation: weighted_sum
+    required_variables: [INT_VAL]
+    mapping_quality: approximate
+    supported_dimensions: [bea_nipa.series_code]
+    descriptive_dimensions: [bea_nipa.series_code]
+    supported_constraint_domains: [personal_income]
+    supported_constraint_variables: [bea_nipa.series_code]
+    descriptive_constraint_variables: [bea_nipa.series_code]
+    calibration_exposure: external_validation
+
+  - mapping_id: census-cps-asec-bea-nipa-dividends
+    chronicle_selector:
+      sources: [bea]
+      measures: [bea_nipa.personal_dividend_income]
+      units: [usd]
+      entities: [person]
+    execution: direct
+    source_expression: DIV_VAL
+    operation: weighted_sum
+    required_variables: [DIV_VAL]
+    mapping_quality: approximate
+    supported_dimensions: [bea_nipa.series_code]
+    descriptive_dimensions: [bea_nipa.series_code]
+    supported_constraint_domains: [personal_income]
+    supported_constraint_variables: [bea_nipa.series_code]
+    descriptive_constraint_variables: [bea_nipa.series_code]
+    calibration_exposure: external_validation
+
+  - mapping_id: census-cps-asec-bea-nipa-nonfarm-proprietors
+    chronicle_selector:
+      sources: [bea]
+      measures: [bea_nipa.nonfarm_proprietors_income]
+      units: [usd]
+      entities: [person]
+    execution: direct
+    source_expression: SEMP_VAL
+    operation: weighted_sum
+    required_variables: [SEMP_VAL]
+    mapping_quality: approximate
+    supported_dimensions: [bea_nipa.series_code]
+    descriptive_dimensions: [bea_nipa.series_code]
+    supported_constraint_domains: [personal_income]
+    supported_constraint_variables: [bea_nipa.series_code]
+    descriptive_constraint_variables: [bea_nipa.series_code]
+    calibration_exposure: external_validation
+
+  - mapping_id: census-cps-asec-bea-nipa-farm-proprietors
+    chronicle_selector:
+      sources: [bea]
+      measures: [bea_nipa.farm_proprietors_income]
+      units: [usd]
+      entities: [person]
+    execution: direct
+    source_expression: FRSE_VAL
+    operation: weighted_sum
+    required_variables: [FRSE_VAL]
+    mapping_quality: approximate
+    supported_dimensions: [bea_nipa.series_code]
+    descriptive_dimensions: [bea_nipa.series_code]
+    supported_constraint_domains: [personal_income]
+    supported_constraint_variables: [bea_nipa.series_code]
+    descriptive_constraint_variables: [bea_nipa.series_code]
+    calibration_exposure: external_validation
+
+  # BEA regional wages and salaries (SAINC5N line 50). Nationally place of work
+  # and residence coincide, so the national row is exact. State rows are place
+  # of work and the survey reports state of residence: approximate, with no
+  # residence adjustment applied.
+  - mapping_id: census-cps-asec-bea-regional-wages-national
+    chronicle_selector:
+      sources: [bea]
+      measures: [bea_regional.wages_and_salaries]
+      units: [usd]
+      entities: [person]
+      dimension_values:
+        bea_regional.geo_name: [United States]
+    execution: direct
+    source_expression: WSAL_VAL
+    operation: weighted_sum
+    required_variables: [WSAL_VAL]
+    mapping_quality: exact
+    supported_dimensions:
+      - bea_regional.geo_name
+      - bea_regional.line_code
+      - bea_regional.table_name
+    descriptive_dimensions:
+      - bea_regional.geo_name
+      - bea_regional.line_code
+      - bea_regional.table_name
+    supported_constraint_domains: [personal_income]
+    supported_constraint_variables:
+      - bea_regional.geo_name
+      - bea_regional.line_code
+      - bea_regional.table_name
+    descriptive_constraint_variables:
+      - bea_regional.geo_name
+      - bea_regional.line_code
+      - bea_regional.table_name
+    calibration_exposure: external_validation
+
+  - mapping_id: census-cps-asec-bea-regional-wages-states
+    chronicle_selector:
+      sources: [bea]
+      measures: [bea_regional.wages_and_salaries]
+      units: [usd]
+      entities: [person]
+      dimension_values:
+        bea_regional.geo_name:
+          - Alabama
+          - Alaska
+          - Arizona
+          - Arkansas
+          - California
+          - Colorado
+          - Connecticut
+          - Delaware
+          - District of Columbia
+          - Florida
+          - Georgia
+          - Hawaii
+          - Idaho
+          - Illinois
+          - Indiana
+          - Iowa
+          - Kansas
+          - Kentucky
+          - Louisiana
+          - Maine
+          - Maryland
+          - Massachusetts
+          - Michigan
+          - Minnesota
+          - Mississippi
+          - Missouri
+          - Montana
+          - Nebraska
+          - Nevada
+          - New Hampshire
+          - New Jersey
+          - New Mexico
+          - New York
+          - North Carolina
+          - North Dakota
+          - Ohio
+          - Oklahoma
+          - Oregon
+          - Pennsylvania
+          - Rhode Island
+          - South Carolina
+          - South Dakota
+          - Tennessee
+          - Texas
+          - Utah
+          - Vermont
+          - Virginia
+          - Washington
+          - West Virginia
+          - Wisconsin
+          - Wyoming
+    execution: direct
+    source_expression: WSAL_VAL
+    operation: weighted_sum
+    required_variables: [WSAL_VAL]
+    mapping_quality: approximate
+    supported_dimensions:
+      - bea_regional.geo_name
+      - bea_regional.line_code
+      - bea_regional.table_name
+    descriptive_dimensions:
+      - bea_regional.geo_name
+      - bea_regional.line_code
+      - bea_regional.table_name
+    supported_constraint_domains: [personal_income]
+    supported_constraint_variables:
+      - bea_regional.geo_name
+      - bea_regional.line_code
+      - bea_regional.table_name
+    descriptive_constraint_variables:
+      - bea_regional.geo_name
+      - bea_regional.line_code
+      - bea_regional.table_name
+    calibration_exposure: external_validation
+
+  # BEA regional proprietors' income (SAINC5N line 70), national and states:
+  # self-employment plus farm earnings against BEA's adjusted concept.
+  - mapping_id: census-cps-asec-bea-regional-proprietors
+    chronicle_selector:
+      sources: [bea]
+      measures: [bea_regional.proprietors_income]
+      units: [usd]
+      entities: [person]
+    execution: direct
+    source_expression: PROPRIETOR_VAL
+    operation: weighted_sum
+    required_variables: [PROPRIETOR_VAL]
+    mapping_quality: approximate
+    supported_dimensions:
+      - bea_regional.geo_name
+      - bea_regional.line_code
+      - bea_regional.table_name
+    descriptive_dimensions:
+      - bea_regional.geo_name
+      - bea_regional.line_code
+      - bea_regional.table_name
+    supported_constraint_domains: [personal_income]
+    supported_constraint_variables:
+      - bea_regional.geo_name
+      - bea_regional.line_code
+      - bea_regional.table_name
+    descriptive_constraint_variables:
+      - bea_regional.geo_name
+      - bea_regional.line_code
+      - bea_regional.table_name
+    calibration_exposure: external_validation
+
+  # Census population estimates, calendar 2025. The survey weights are
+  # controlled mainly to the civilian noninstitutional population near March
+  # 2026, which differs from the July 2025 resident population. The executor
+  # refuses any age bound that splits A_AGE code 80 (80-84) or 85 (85+); the
+  # calendar-2025 national and state bands end at 80-84 and 85+.
+  - mapping_id: census-cps-asec-pep-population
+    chronicle_selector:
+      sources: [census_pep]
+      measures: [census_pep.resident_population]
+      units: [count]
+      entities: [person]
+    execution: direct
+    source_expression: __ones__
+    operation: weighted_sum
+    required_variables: [age]
+    mapping_quality: approximate
+    supported_dimensions: []
+    supported_constraint_domains: [resident_population]
+    supported_constraint_variables: [age]
+    calibration_exposure: used_in_imputation_or_reweighting
+
+  # CMS Medicaid and CHIP enrollment, December 2025 (state), compared without
+  # adjustment with coverage at the February-April 2026 interview.
+  - mapping_id: census-cps-asec-medicaid-total
+    chronicle_selector:
+      sources: [cms_medicaid]
+      measures: [cms_medicaid.total_medicaid_enrollment]
+      units: [count]
+      entities: [person]
+    execution: direct
+    source_expression: NOW_CAID_YES
+    operation: weighted_sum
+    required_variables: [NOW_CAID_YES]
+    mapping_quality: approximate
+    supported_dimensions: []
+    supported_constraint_domains: [medicaid_chip_enrollment]
+    supported_constraint_variables: []
+    calibration_exposure: external_validation
+
+  - mapping_id: census-cps-asec-medicaid-chip-total
+    chronicle_selector:
+      sources: [cms_medicaid]
+      measures: [cms_medicaid.total_medicaid_chip_enrollment]
+      units: [count]
+      entities: [person]
+    execution: direct
+    source_expression: NOW_MCAID_YES
+    operation: weighted_sum
+    required_variables: [NOW_MCAID_YES]
+    mapping_quality: approximate
+    supported_dimensions: []
+    supported_constraint_domains: [medicaid_chip_enrollment]
+    supported_constraint_variables: []
+    calibration_exposure: external_validation
+
+  - mapping_id: census-cps-asec-chip-total
+    chronicle_selector:
+      sources: [cms_medicaid]
+      measures: [cms_medicaid.total_chip_enrollment]
+      units: [count]
+      entities: [person]
+    execution: direct
+    source_expression: NOW_PCHIP_YES
+    operation: weighted_sum
+    required_variables: [NOW_PCHIP_YES]
+    mapping_quality: approximate
+    supported_dimensions: []
+    supported_constraint_domains: [medicaid_chip_enrollment]
+    supported_constraint_variables: []
+    calibration_exposure: external_validation
+
+  # CMS marketplace effectuated enrollment, calendar 2025 (state). Average
+  # monthly effectuated enrollment against marketplace coverage at any time in
+  # 2025.
+  - mapping_id: census-cps-asec-aca-marketplace
+    chronicle_selector:
+      sources: [cms_aca]
+      measures: [cms_aca.marketplace_effectuated_enrollment]
+      units: [count]
+      entities: [person]
+    execution: direct
+    source_expression: MRK_YES
+    operation: weighted_sum
+    required_variables: [MRK_YES]
+    mapping_quality: approximate
+    supported_dimensions: []
+    supported_constraint_domains: [aca_marketplace_effectuated_enrollment]
+    supported_constraint_variables: []
+    calibration_exposure: external_validation
+
+  # SSA federal SSI recipients in December 2025 (national, by age) against
+  # persons with SSI income at any time in 2025. The under-18 row and the
+  # all-ages row are excluded: the survey asks income questions of people 15
+  # and older only.
+  - mapping_id: census-cps-asec-ssi-recipients
+    chronicle_selector:
+      sources: [ssa]
+      measures: [ssa.ssi_federal_payment_recipient_count]
+      units: [count]
+      entities: [person]
+      excluded_fact_keys:
+        - ledger.aggregate_fact.v2:71d904cf7405557c6af27ee7
+        - ledger.aggregate_fact.v2:e41104b5f07e3a2d9fa0dffa
+    execution: direct
+    source_expression: SSI_RECIPIENTS
+    operation: weighted_sum
+    required_variables: [SSI_RECIPIENTS, age]
+    mapping_quality: approximate
+    supported_dimensions: []
+    supported_constraint_domains: [social_security_and_ssi_payments]
+    supported_constraint_variables: [age]
+    calibration_exposure: external_validation
+
+  # ACF average monthly TANF families, fiscal 2025 (national and state),
+  # against average monthly adult TANF payees in calendar 2025 (person-months
+  # of TANF receipt / 12). Families and payees, and fiscal and calendar years,
+  # differ.
+  - mapping_id: census-cps-asec-tanf-families
+    chronicle_selector:
+      sources: [hhs_acf_tanf]
+      measures: [hhs_acf_tanf.average_monthly_tanf_total_families]
+      units: [count]
+      entities: [family]
+    execution: direct
+    execution_entity: person
+    source_expression: TANF_PERSON_MONTHS
+    operation: weighted_sum
+    required_variables: [TANF_PERSON_MONTHS]
+    mapping_quality: approximate
+    supported_dimensions: []
+    supported_constraint_domains: [tanf_caseload]
+    supported_constraint_variables: []
+    calibration_exposure: external_validation

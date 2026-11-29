@@ -13,6 +13,7 @@ from .adapters.microcosm import (
     verify_release_calibration_diagnostics,
 )
 from .contracts import CapabilityResult, ExecutionMethod, FactContract
+from .cps_asec_alignments import CPS_ASEC_ALIGNMENT_COMPILER, cps_asec_source_plan
 from .full_run import SourcePlan, build_full_capability_matrix, load_snapshot_facts
 from .integration import IntegrationOverview
 from .integration import load_integration_overview
@@ -603,6 +604,9 @@ def _plan_for_facts(
     yale_checkpoint: YaleReconstructionCheckpoint | None = None,
 ) -> SourcePlan:
     policy = overview.alignment_policy
+    if policy.get("compiler") == CPS_ASEC_ALIGNMENT_COMPILER:
+        # The run builds the same plan, so the review sees its alignments.
+        return cps_asec_source_plan(overview, mappings, facts).plan
     if not policy.get("evaluate_transformed_facts"):
         return SourcePlan(overview.source, mappings)
     source_years = policy.get("source_years")

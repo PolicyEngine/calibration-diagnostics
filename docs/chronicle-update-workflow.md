@@ -28,8 +28,14 @@ uv run evaluation-harness chronicle review \
   --integration integrations/taxcalc_cps \
   --integration integrations/census_acs_pums \
   --integration integrations/yale_reconstruction \
+  --integration integrations/census_cps_asec_2026 \
   --out .artifacts/chronicle-reviews/<review-id>
 ```
+
+The Raw CPS ASEC gate passes only on a candidate that carries the FNS monthly
+SNAP facts for 2025: its ten reviewed facts are January 2025 benefit facts, and
+the review builds that source's plan with the same period alignments as the
+full run.
 
 The immutable review contains:
 
@@ -76,6 +82,7 @@ uv run --extra microcosm --extra taxcalc-cps \
   --microcosm-dataset /path/to/pinned-microcosm.h5 \
   --microcosm-calibration-diagnostics /path/to/pinned-calibration-diagnostics.json \
   --acs-pums-aggregates /path/to/pinned-acs-pums-person-age.parquet \
+  --cps-asec-aggregates /path/to/pinned-cps-asec-2026.parquet \
   --output .artifacts/evaluations/<new-run>
 ```
 
@@ -83,7 +90,10 @@ The command refuses to use an integration reviewed against another snapshot.
 It classifies every fact for every registered source, runs Microcosm +
 PolicyEngine-US, Public CPS + Tax-Calculator, and Raw ACS PUMS, incorporates the
 reviewed Yale reconstruction checkpoint, scores the results, and publishes the
-frontend partitions. Upload the resulting bundle to the Hugging Face dataset
+frontend partitions. `--cps-asec-aggregates` is optional: it adds Raw CPS ASEC
+2026 (2025 income) as a fifth source and fails closed unless the snapshot
+carries the January 2025 FNS SNAP benefit anchors for the nation and all 51
+states. Without it the run classifies four sources. Upload the resulting bundle to the Hugging Face dataset
 with `scripts/publish_evaluation_bundle_to_hf.py`, described in
 [the Cross-dataset artifact API](cross-dataset-api.md#publish-a-bundle-to-hugging-face).
 
@@ -102,16 +112,18 @@ suite, and executes Public CPS + Tax-Calculator against its ten real Chronicle
 facts. All ten must remain executable and produce finite numerical results.
 It does not regenerate the full evaluation artifact described in step 3.
 
-The numerical Microcosm and Raw ACS gates require local pinned inputs and can be
-included in the same maintenance run:
+The numerical Microcosm, Raw ACS and Raw CPS ASEC gates require local pinned
+inputs and can be included in the same maintenance run:
 
 ```bash
 uv run python scripts/verify_evaluation_harness.py \
   --microcosm-dataset /path/to/pinned-microcosm.h5 \
-  --acs-pums-aggregates /path/to/pinned-acs-pums-person-age.parquet
+  --acs-pums-aggregates /path/to/pinned-acs-pums-person-age.parquet \
+  --cps-asec-aggregates /path/to/pinned-cps-asec-2026.parquet
 ```
 
-Raw ACS includes uncertainty from all 80 replicate weights. The Microcosm gate
+Raw ACS includes uncertainty from all 80 replicate weights, and Raw CPS ASEC
+from all 160. The Microcosm gate
 uses the pinned H5. Each optional gate must return ten numerical estimates;
 unsupported results do not count as completion.
 

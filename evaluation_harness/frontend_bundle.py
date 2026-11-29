@@ -29,6 +29,7 @@ _SHA256_HEX = re.compile(r"^[a-f0-9]{64}$")
 
 DEFAULT_SOURCE_LABELS = {
     "census_acs_pums_2024": "Raw ACS PUMS",
+    "census_cps_asec_2026": "Raw CPS ASEC 2026 (2025 income)",
     # Deprecated artifact identifier: evaluation bundle v1 retains the former
     # source ID while the UI labels it Microcosm.
     "populace_us_policyengine_us_2024": "Microcosm + PolicyEngine-US",

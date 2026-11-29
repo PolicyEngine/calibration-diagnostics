@@ -10,6 +10,11 @@ from dataclasses import dataclass
 from pathlib import Path
 
 from evaluation_harness.adapters.acs_pums import ACSPUMSRunner, execute_acs_pums
+from evaluation_harness.adapters.cps_asec import (
+    RELEASES as CPS_ASEC_RELEASES,
+    CPSASECRunner,
+    execute_cps_asec,
+)
 from evaluation_harness.adapters.precomputed_checkpoint import (
     MAPPING_RELEASE as PRECOMPUTED_MAPPING_RELEASE,
     PrecomputedCheckpoint,
@@ -26,7 +31,13 @@ from evaluation_harness.adapters.microcosm import (
     verify_release_dataset,
 )
 from evaluation_harness.adapters.taxcalc_cps import TaxCalcCPSRunner
-from evaluation_harness.contracts import CalibrationExposure, SourceType
+from evaluation_harness.contracts import (
+    CalibrationExposure,
+    FactContract,
+    SourceType,
+    TypedPeriod,
+)
+from evaluation_harness.cps_asec_alignments import cps_asec_source_plan
 from evaluation_harness.execution import build_run_groups, execute_groups
 from evaluation_harness.full_run import (
     SourcePlan,
@@ -63,7 +74,7 @@ from evaluation_harness.microcosm_release_targets import (
     release_target_capability_specs,
 )
 from evaluation_harness.publisher import publish_run
-from evaluation_harness.planner import EvaluationSourceManifest
+from evaluation_harness.planner import CapabilityPlanner, EvaluationSourceManifest
 from evaluation_harness.yale_reconstruction_checkpoint import (
     ESTIMATE_BASIS as YALE_ESTIMATE_BASIS,
     load_yale_reconstruction_checkpoint,
@@ -76,6 +87,7 @@ ROOT = Path(__file__).resolve().parents[1]
 MICROCOSM_INTEGRATION = ROOT / "integrations" / "microcosm_policyengine_us"
 CPS_INTEGRATION = ROOT / "integrations" / "taxcalc_cps"
 ACS_PUMS_INTEGRATION = ROOT / "integrations" / "census_acs_pums"
+CPS_ASEC_INTEGRATION = ROOT / "integrations" / "census_cps_asec_2026"
 YALE_INTEGRATION = ROOT / "integrations" / "yale_reconstruction"
 YALE_RECONSTRUCTION = (
     ROOT
@@ -110,6 +122,15 @@ SOURCE_PLAN_REGISTRY = {
     ),
     "BE": BE_SOURCE_IDS,
 }
+# Sources a jurisdiction's run adds only when their local inputs are given.
+# Raw CPS ASEC needs --cps-asec-aggregates and a snapshot with the FNS monthly
+# SNAP facts for its income year.
+OPTIONAL_SOURCE_PLAN_REGISTRY = {
+    "US": ("census_cps_asec_2026",),
+}
+CPS_ASEC_SNAP_ANCHOR_MEASURE = "usda_snap.monthly_benefits"
+CPS_ASEC_NATIONAL_GEOGRAPHY_ID = "0100000US"
+CPS_ASEC_STATE_COUNT = 51
 
 
 @dataclass(frozen=True)
@@ -160,6 +181,96 @@ def _source_counts(capabilities, source_id: str) -> dict[str, int]:
     )
 
 
+def cps_asec_release_for(source: EvaluationSourceManifest):
+    """Return the one pinned CPS ASEC release that an integration declares."""
+
+    matches = [
+        release
+        for release in CPS_ASEC_RELEASES.values()
+        if release.source_id == source.source_id
+    ]
+    if len(matches) != 1:
+        raise ValueError(
+            f"expected one pinned CPS ASEC release for {source.source_id}, "
+            f"found {len(matches)}"
+        )
+    release = matches[0]
+    if release.dataset_version != source.dataset_version:
+        raise ValueError(
+            f"integration {source.source_id} declares {source.dataset_version}, "
+            f"but the pinned release is {release.dataset_version}"
+        )
+    return release
+
+
+def require_cps_asec_snap_anchors(
+    facts,
+    plan: SourcePlan,
+    aligned_facts,
+    *,
+    income_year: int,
+) -> tuple[str, ...]:
+    """Fail closed unless every January FNS SNAP benefit anchor is scoreable.
+
+    Raw CPS ASEC's scored SNAP comparison needs the January fact of the
+    income year for the nation and each of the 51 states and DC: each must be
+    executable, score-eligible, and carry its calendar-year benchmark. A
+    snapshot without all twelve FNS monthly months cannot provide them.
+    """
+
+    states = tuple(plan.source.geography_id_prefixes.get("state", ()))
+    if len(set(states)) != CPS_ASEC_STATE_COUNT or len(states) != len(set(states)):
+        raise ValueError(
+            f"integration {plan.source.source_id} must list the "
+            f"{CPS_ASEC_STATE_COUNT} state geography IDs explicitly, found "
+            f"{len(states)}"
+        )
+    expected = (CPS_ASEC_NATIONAL_GEOGRAPHY_ID, *states)
+    anchor_period = TypedPeriod(kind="month", value=f"{income_year:04d}-01")
+    candidates: dict[str, list[FactContract]] = {}
+    for fact in facts:
+        if (
+            fact.measure == CPS_ASEC_SNAP_ANCHOR_MEASURE
+            and fact.period == anchor_period
+            and fact.geography_id in expected
+        ):
+            candidates.setdefault(fact.geography_id, []).append(fact)
+    planner = CapabilityPlanner(
+        plan.mappings,
+        alignments=plan.alignments,
+        calibration_exposures=plan.calibration_exposures,
+    )
+    benchmarked = {row.source_fact_key for row in aligned_facts}
+    anchors: list[str] = []
+    missing: list[str] = []
+    for geography_id in expected:
+        facts_here = candidates.get(geography_id, [])
+        scoreable = [
+            cell
+            for cell in (planner.classify(fact, plan.source) for fact in facts_here)
+            if cell.query is not None
+            and cell.score_eligible
+            and cell.fact_key in benchmarked
+        ]
+        if len(scoreable) == 1:
+            anchors.append(scoreable[0].fact_key)
+        else:
+            missing.append(
+                f"{geography_id} ({len(scoreable)} scoreable of "
+                f"{len(facts_here)} facts)"
+            )
+    if missing:
+        raise ValueError(
+            f"Raw CPS ASEC needs one score-eligible {anchor_period.canonical} "
+            f"{CPS_ASEC_SNAP_ANCHOR_MEASURE} anchor for the nation and each of "
+            f"the {CPS_ASEC_STATE_COUNT} states; {len(missing)} of "
+            f"{len(expected)} geographies have none: {', '.join(missing)}. "
+            "The Chronicle snapshot must carry all twelve FNS monthly SNAP "
+            f"months of {income_year} (docs/integrations/census-cps-asec.md)."
+        )
+    return tuple(anchors)
+
+
 def _run_us(
     snapshot: Path,
     microcosm_dataset: Path,
@@ -167,6 +278,8 @@ def _run_us(
     output: Path,
     microcosm_calibration_diagnostics: Path | None = None,
     microcosm_old_cd_assignments: Path | None = None,
+    *,
+    cps_asec_aggregates: Path | None = None,
 ) -> dict:
     authenticated_microcosm = authenticate_microcosm_inputs(
         microcosm_dataset,
@@ -198,17 +311,63 @@ def _run_us(
         ACS_PUMS_INTEGRATION / "overview.yaml"
     )
     yale_overview = load_integration_overview(YALE_INTEGRATION / "overview.yaml")
+    cps_asec_overview = (
+        load_integration_overview(CPS_ASEC_INTEGRATION / "overview.yaml")
+        if cps_asec_aggregates is not None
+        else None
+    )
     for overview in (
         microcosm_overview,
         cps_overview,
         acs_pums_overview,
         yale_overview,
+        *((cps_asec_overview,) if cps_asec_overview is not None else ()),
     ):
         if overview.chronicle_snapshot_id != snapshot_id:
             raise ValueError(
                 f"integration {overview.integration_id} was reviewed against "
                 f"{overview.chronicle_snapshot_id}, not {snapshot_id}"
             )
+
+    cps_asec_plan: SourcePlan | None = None
+    cps_asec_release = None
+    cps_asec_alignment_diagnostics: dict | None = None
+    cps_asec_aligned_facts: tuple = ()
+    cps_asec_anchor_fact_keys: tuple[str, ...] = ()
+    if cps_asec_overview is not None:
+        if (
+            cps_asec_overview.source.source_id
+            not in OPTIONAL_SOURCE_PLAN_REGISTRY["US"]
+        ):
+            raise ValueError(
+                f"{cps_asec_overview.source.source_id} is not a registered "
+                "optional US source"
+            )
+        if not cps_asec_aggregates.is_file():
+            raise FileNotFoundError(
+                f"CPS ASEC aggregate file does not exist: {cps_asec_aggregates}"
+            )
+        cps_asec_release = cps_asec_release_for(cps_asec_overview.source)
+        cps_asec_compiled = cps_asec_source_plan(
+            cps_asec_overview,
+            MappingRegistry.from_yaml(CPS_ASEC_INTEGRATION / "mappings.yaml"),
+            facts,
+        )
+        cps_asec_plan, cps_asec_aligned_facts = cps_asec_compiled
+        cps_asec_aligned_facts = tuple(cps_asec_aligned_facts)
+        cps_asec_alignment_diagnostics = cps_asec_compiled.diagnostics
+        cps_asec_anchor_fact_keys = require_cps_asec_snap_anchors(
+            facts,
+            cps_asec_plan,
+            cps_asec_aligned_facts,
+            income_year=int(cps_asec_overview.alignment_policy["income_year"]),
+        )
+        print(
+            f"Compiled {len(cps_asec_plan.alignments):,} raw CPS ASEC period "
+            f"alignments; {len(cps_asec_anchor_fact_keys)} January FNS SNAP "
+            "anchors are score-eligible.",
+            flush=True,
+        )
 
     aging_policy = MicrocosmAgingPolicy.from_facts(
         facts,
@@ -338,9 +497,12 @@ def _run_us(
             source=yale_overview.source,
         ),
     )
+    plans = [microcosm_plan, cps_plan, yale_plan, acs_pums_plan]
+    if cps_asec_plan is not None:
+        plans.append(cps_asec_plan)
     capabilities = build_full_capability_matrix(
         facts,
-        [microcosm_plan, cps_plan, yale_plan, acs_pums_plan],
+        plans,
         snapshot_id=snapshot_id,
     )
     capabilities, release_target_results = materialize_release_target_results(
@@ -359,7 +521,7 @@ def _run_us(
         aligned_facts=aligned_facts,
         source=yale_plan.source,
     )
-    expected_capabilities = len(facts) * 4
+    expected_capabilities = len(facts) * len(plans)
     if len(capabilities) != expected_capabilities:
         raise RuntimeError(
             f"classification produced {len(capabilities)} cells, "
@@ -369,18 +531,10 @@ def _run_us(
         "Classified every fact/source pair: "
         + json.dumps(
             {
-                microcosm_plan.source.source_id: _source_counts(
-                    capabilities, microcosm_plan.source.source_id
-                ),
-                cps_plan.source.source_id: _source_counts(
-                    capabilities, cps_plan.source.source_id
-                ),
-                yale_plan.source.source_id: _source_counts(
-                    capabilities, yale_plan.source.source_id
-                ),
-                acs_pums_plan.source.source_id: _source_counts(
-                    capabilities, acs_pums_plan.source.source_id
-                ),
+                plan.source.source_id: _source_counts(
+                    capabilities, plan.source.source_id
+                )
+                for plan in plans
             },
             sort_keys=True,
         ),
@@ -468,8 +622,45 @@ def _run_us(
     gc.collect()
     print(f"Completed {len(acs_pums_results):,} raw ACS estimates.", flush=True)
 
+    cps_asec_results: tuple = ()
+    cps_asec_input_manifest: dict | None = None
+    if cps_asec_plan is not None:
+        cps_asec_capabilities = tuple(
+            row
+            for row in capabilities
+            if row.source_id == cps_asec_plan.source.source_id
+        )
+        cps_asec_groups = build_run_groups(cps_asec_capabilities)
+        print(
+            f"Executing {sum(len(group.fact_keys) for group in cps_asec_groups):,} "
+            f"raw CPS ASEC capability cells in {len(cps_asec_groups)} groups.",
+            flush=True,
+        )
+        cps_asec_runner = CPSASECRunner(cps_asec_aggregates, cps_asec_release)
+        cps_asec_input_manifest = cps_asec_runner.input_manifest
+        cps_asec_results = execute_cps_asec(
+            cps_asec_groups,
+            cps_asec_capabilities,
+            cps_asec_runner,
+        )
+        del cps_asec_runner
+        gc.collect()
+        print(
+            f"Completed {len(cps_asec_results):,} raw CPS ASEC estimates.",
+            flush=True,
+        )
+        # The Yale surface above uses only the Microcosm alignments; the CPS
+        # ASEC alignments join the published set for scoring.
+        aligned_facts = tuple([*aligned_facts, *cps_asec_aligned_facts])
+
     results = tuple(
-        [*microcosm_results, *cps_results, *yale_results, *acs_pums_results]
+        [
+            *microcosm_results,
+            *cps_results,
+            *yale_results,
+            *acs_pums_results,
+            *cps_asec_results,
+        ]
     )
     scores = build_scored_results(facts, capabilities, results, aligned_facts)
     summary = build_run_summary(facts, capabilities, results, scores)
@@ -669,6 +860,48 @@ def _run_us(
             ),
         },
     }
+    if cps_asec_plan is not None:
+        summary["cps_asec_2026_inputs"] = {
+            **cps_asec_input_manifest,
+            "interpretation": (
+                "Native public-use CPS ASEC 2026 (income year 2025). Exact "
+                "mappings (FNS calendar-2025 SNAP benefits and persons, BEA "
+                "NIPA Social Security, unemployment insurance and veterans' "
+                "benefits, national BEA wages) are scored. Approximate "
+                "mappings, with a concept or period difference, are executed "
+                "and published with their error but not scored. Population "
+                "estimates are related to the survey weighting controls; the "
+                "other comparisons are external validation. The survey "
+                "universe (no one in an institution or who died before the "
+                "interview; income questions for people 15 and older) is "
+                "documented, not adjusted."
+            ),
+            "uncertainty": (
+                "Every estimate carries a successive difference replicate "
+                "standard error from all 160 ASEC replicate weights "
+                "(variance 4/160 times the sum of squared deviations from the "
+                "pwwgt0 estimate) and a 90 percent margin of error of 1.645 "
+                "standard errors. Point estimates use HSUP_WGT for households "
+                "and MARSUPWT for persons."
+            ),
+            "period_alignments": {
+                "declaration_count": len(cps_asec_plan.alignments),
+                "score_eligible_declaration_count": sum(
+                    declaration.score_eligible
+                    for declaration in cps_asec_plan.alignments
+                ),
+                "aligned_fact_count": len(cps_asec_aligned_facts),
+                "alignment_model_counts": dict(
+                    sorted(
+                        Counter(
+                            row.alignment_model for row in cps_asec_aligned_facts
+                        ).items()
+                    )
+                ),
+                "fns_snap_anchor_fact_keys": list(cps_asec_anchor_fact_keys),
+                "compiler_diagnostics": cps_asec_alignment_diagnostics,
+            },
+        }
     summary["yale_reconstruction_checkpoint"] = {
         "official_yale_output": False,
         "reconstruction_sha256": yale_checkpoint.reconstruction_sha256,
@@ -1022,6 +1255,7 @@ def run(
     microcosm_release_dir: Path | None = None,
     microcosm_release_repository: str = BELGIUM_MICROCOSM_REPOSITORY,
     microcosm_release_revision: str = "main",
+    cps_asec_aggregates: Path | None = None,
 ) -> dict:
     """Dispatch one jurisdiction's registered source plan without cross-running."""
 
@@ -1038,6 +1272,8 @@ def run(
             "full Chronicle evaluation currently runs one jurisdiction at a time"
         )
     jurisdiction = next(iter(selected))
+    if cps_asec_aggregates is not None and jurisdiction != "US":
+        raise ValueError("--cps-asec-aggregates applies only to the US registry")
     if jurisdiction == "BE":
         return run_be(
             snapshot,
@@ -1058,6 +1294,7 @@ def run(
         output,
         microcosm_calibration_diagnostics,
         microcosm_old_cd_assignments,
+        cps_asec_aggregates=cps_asec_aggregates,
     )
 
 
@@ -1074,6 +1311,14 @@ def main() -> None:
     parser.add_argument("--microcosm-calibration-diagnostics", type=Path)
     parser.add_argument("--microcosm-old-cd-assignments", type=Path)
     parser.add_argument("--acs-pums-aggregates", type=Path)
+    parser.add_argument(
+        "--cps-asec-aggregates",
+        type=Path,
+        help=(
+            "Pinned Raw CPS ASEC 2026 aggregate parquet. Adds that source to "
+            "the US run; the snapshot must carry the FNS monthly SNAP facts."
+        ),
+    )
     parser.add_argument(
         "--precomputed-checkpoint",
         action="append",
@@ -1102,6 +1347,7 @@ def main() -> None:
             arguments.microcosm_release_repository
         ),
         microcosm_release_revision=arguments.microcosm_release_revision,
+        cps_asec_aggregates=arguments.cps_asec_aggregates,
     )
 
 
