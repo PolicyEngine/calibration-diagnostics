@@ -129,6 +129,7 @@ def _result(payload: dict) -> EvaluationResult:
         mapping_id=payload.get("mapping_id"),
         execution_method=payload["execution_method"],
         estimate_basis=payload.get("estimate_basis", "executed_query"),
+        estimate_source=payload.get("estimate_source"),
         **optional_decimals,
     )
 

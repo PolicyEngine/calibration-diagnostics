@@ -1,4 +1,5 @@
 import json
+from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
 
@@ -301,3 +302,377 @@ def test_checkpoint_rejects_benchmark_that_is_not_chronicle_sum(
 
     with pytest.raises(ValueError, match="benchmark does not match Chronicle sum"):
         load_precomputed_checkpoint(checkpoint_path, fixture_facts())
+
+
+REPORT_URL = (
+    "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_FR.pdf"
+)
+
+
+def eu_fact(
+    key: str,
+    record_id: str,
+    value: str,
+    *,
+    source: str = "eurostat",
+    provenance_class: str = "administrative",
+    unit: str = "eur",
+) -> FactContract:
+    return FactContract(
+        fact_key=key,
+        source=source,
+        jurisdiction="FR",
+        period=TypedPeriod.parse("calendar_year:2023"),
+        geography_level="country",
+        geography_id="FR",
+        entity="government",
+        measure="eurostat.gov_10a_taxag.revenue",
+        unit=unit,
+        value=Decimal(value),
+        dimensions={"geo": "FR"},
+        universe_constraints=(),
+        provenance_class=provenance_class,
+        lineage={"source_record_id": record_id},
+    )
+
+
+def eu_facts(**overrides) -> tuple[FactContract, ...]:
+    return (
+        eu_fact("fact-tax", "eurostat.tax", "74963000000", **overrides),
+        eu_fact("fact-benefit", "eurostat.benefit", "8000000000"),
+        eu_fact("fact-people", "eurostat.people", "500000", unit="count"),
+    )
+
+
+def estimate_source(**overrides) -> dict:
+    value = {
+        "report_url": REPORT_URL,
+        "report_sha256": "c" * 64,
+        "table": "A3.4",
+        "table_row": 3,
+        "variable": "tin_s",
+        "simulated": "Y",
+        "pdf_page": 41,
+        "printed_value": "74,963",
+        "printed_unit": "million national currency per year",
+    }
+    value.update(overrides)
+    return value
+
+
+def euromod_payload() -> dict:
+    return {
+        "schema_version": CHECKPOINT_SCHEMA,
+        "source_id": "euromod_fr2026_jrc_silc",
+        "label": "EUROMOD FR_2026 on EU-SILC (JRC country report 2026)",
+        "engine": "EUROMOD FR_2026",
+        "dataset": "EU-SILC 2023 (uprated)",
+        "jurisdiction": "FR",
+        "population_year": 2023,
+        "provenance": (
+            "EUROMOD totals simulated on uprated EU-SILC survey input, not "
+            "administrative statistics."
+        ),
+        "presentation": {
+            "input_basis": "EUROMOD totals simulated on uprated EU-SILC input.",
+            "system_year": "2026",
+            "input_period": "EU-SILC 2023, income reference year 2022",
+        },
+        "benchmark_sources": ["eurostat"],
+        "rows": [
+            {
+                "row_key": "a3_4_tin_s_2023",
+                "role": "validation",
+                "concept": "personal income tax",
+                "period": 2023,
+                "chronicle_record_ids": ["eurostat.tax"],
+                "benchmark_value": 74963000000,
+                "estimate": 74963000000,
+                "estimate_basis": "engine_simulated",
+                "unit": "eur",
+                "note": "JRC country report table A3.4",
+                "estimate_source": estimate_source(),
+            },
+            {
+                "row_key": "a3_6_bfa_2023",
+                "role": "validation",
+                "concept": "family benefits",
+                "period": 2023,
+                "chronicle_record_ids": ["eurostat.benefit"],
+                "benchmark_value": 8000000000,
+                "estimate": "7612.5e6",
+                "estimate_basis": "input_carried",
+                "unit": "eur",
+                "note": "JRC country report table A3.6",
+                "estimate_source": estimate_source(
+                    table="A3.6",
+                    variable="bfa",
+                    simulated="N",
+                    printed_value="7,612.5",
+                ),
+            },
+            {
+                "row_key": "a3_2_recipients_2023",
+                "role": "validation",
+                "concept": "recipients",
+                "period": 2023,
+                "chronicle_record_ids": ["eurostat.people"],
+                "benchmark_value": 500000,
+                "estimate": None,
+                "estimate_basis": "unsupported",
+                "unit": "persons",
+                "note": "Not comparable with the benchmark universe",
+                "estimate_source": estimate_source(
+                    table="A3.2",
+                    simulated="not_printed",
+                    printed_value="n/a",
+                    printed_unit="thousand persons",
+                ),
+            },
+        ],
+    }
+
+
+def euromod_source() -> EvaluationSourceManifest:
+    return replace(
+        source(),
+        source_id="euromod_fr2026_jrc_silc",
+        jurisdictions=frozenset({"FR"}),
+        native_fact_periods=frozenset({"calendar_year:2023"}),
+        entities=frozenset({"government"}),
+    )
+
+
+def load_euromod(tmp_path: Path, payload: dict, facts=None):
+    path = tmp_path / "euromod.json"
+    write_checkpoint(path, payload)
+    return load_precomputed_checkpoint(path, facts or eu_facts())
+
+
+def test_checkpoint_carries_presentation_benchmark_sources_and_estimate_source(
+    tmp_path: Path,
+) -> None:
+    payload = euromod_payload()
+    checkpoint = load_euromod(tmp_path, payload)
+    assert checkpoint.presentation == payload["presentation"]
+    assert checkpoint.benchmark_sources == ("eurostat",)
+    by_row = {entry.row_key: entry for entry in checkpoint.entries}
+    assert by_row["a3_4_tin_s_2023"].estimate_source == estimate_source()
+    assert by_row["a3_6_bfa_2023"].estimate == Decimal("7612500000")
+
+    manifest = euromod_source()
+    capabilities = tuple(
+        CapabilityResult.unsupported(
+            snapshot_id="snapshot-fr",
+            fact=row,
+            source_id=manifest.source_id,
+            source_type=manifest.source_type,
+            mapping_release="empty-mappings",
+            status=CapabilityStatus.UNSUPPORTED_CONCEPT,
+            reason_code="mapping_not_found",
+            reason_detail="No ordinary mapping exists.",
+        )
+        for row in eu_facts()
+    )
+    _, results = materialize_precomputed_checkpoint_results(
+        capabilities, checkpoint, source=manifest
+    )
+    result_by_fact = {row.fact_key: row for row in results}
+    assert set(result_by_fact) == {"fact-tax", "fact-benefit"}
+    assert result_by_fact["fact-tax"].estimate_source == estimate_source()
+    assert result_by_fact["fact-benefit"].estimate_source["simulated"] == "N"
+    assert result_by_fact["fact-benefit"].estimate_basis == "input_carried"
+
+
+def test_checkpoint_without_new_fields_keeps_its_shape(tmp_path: Path) -> None:
+    checkpoint_path = tmp_path / "checkpoint.json"
+    write_checkpoint(checkpoint_path)
+    checkpoint = load_precomputed_checkpoint(checkpoint_path, fixture_facts())
+    assert checkpoint.presentation is None
+    assert checkpoint.benchmark_sources is None
+    assert all(entry.estimate_source is None for entry in checkpoint.entries)
+
+
+@pytest.mark.parametrize(
+    ("presentation", "match"),
+    [
+        ({}, "non-empty object"),
+        ("EUROMOD", "non-empty object"),
+        ({"input_basis": ""}, "non-empty string"),
+        ({"system_year": 2026}, "non-empty string"),
+        ({"input_basis": "x", "colour": "red"}, "unknown fields"),
+    ],
+)
+def test_checkpoint_rejects_malformed_presentation(
+    tmp_path: Path, presentation: object, match: str
+) -> None:
+    payload = euromod_payload()
+    payload["presentation"] = presentation
+    with pytest.raises(ValueError, match=match):
+        load_euromod(tmp_path, payload)
+
+
+def test_checkpoint_accepts_partial_presentation(tmp_path: Path) -> None:
+    payload = euromod_payload()
+    payload["presentation"] = {"system_year": "2026"}
+    assert load_euromod(tmp_path, payload).presentation == {"system_year": "2026"}
+
+
+def test_checkpoint_rejects_printed_value_that_is_not_the_estimate(
+    tmp_path: Path,
+) -> None:
+    payload = euromod_payload()
+    payload["rows"][0]["estimate"] = 74963000001
+    with pytest.raises(ValueError, match="not the row estimate"):
+        load_euromod(tmp_path, payload)
+
+
+def test_checkpoint_scales_thousand_persons_exactly(tmp_path: Path) -> None:
+    payload = euromod_payload()
+    row = payload["rows"][2]
+    row.update(
+        {
+            "estimate": 512300,
+            "estimate_basis": "engine_simulated",
+            "estimate_source": estimate_source(
+                printed_value="512.3", printed_unit="thousand persons"
+            ),
+        }
+    )
+    checkpoint = load_euromod(tmp_path, payload)
+    assert checkpoint.entries[2].estimate == Decimal("512300")
+    row["estimate"] = 512000
+    with pytest.raises(ValueError, match="not the row estimate"):
+        load_euromod(tmp_path, payload)
+
+
+@pytest.mark.parametrize(
+    ("row_index", "basis", "simulated"),
+    [
+        # A cell EUROMOD does not simulate cannot claim engine_simulated.
+        (0, "engine_simulated", "N"),
+        # An input-carried row must cite a cell printed as not simulated.
+        (1, "input_carried", "Y"),
+        (1, "input_carried", "not_printed"),
+        # An unsimulated cell is input_carried, never another basis.
+        (2, "unsupported", "N"),
+    ],
+)
+def test_checkpoint_rejects_simulated_flag_that_disagrees_with_basis(
+    tmp_path: Path, row_index: int, basis: str, simulated: str
+) -> None:
+    payload = euromod_payload()
+    row = payload["rows"][row_index]
+    row["estimate_basis"] = basis
+    row["estimate_source"]["simulated"] = simulated
+    with pytest.raises(ValueError, match="disagrees with estimate_basis"):
+        load_euromod(tmp_path, payload)
+
+
+@pytest.mark.parametrize(
+    ("overrides", "match"),
+    [
+        ({"report_url": "Y16_CR_FR.pdf"}, "https URL"),
+        ({"report_url": "http://example.test/Y16_CR_FR.pdf"}, "https URL"),
+        ({"report_sha256": "C" * 64}, "hex"),
+        ({"report_sha256": "c" * 63}, "hex"),
+        ({"table": ""}, "table"),
+        ({"variable": 7}, "variable"),
+        ({"table_row": 0}, "table_row"),
+        ({"pdf_page": True}, "pdf_page"),
+        ({"pdf_page": "41"}, "pdf_page"),
+        ({"simulated": "yes"}, "simulated"),
+        ({"printed_value": 74963}, "printed_value"),
+        ({"printed_value": "74.963,0"}, "printed number"),
+        ({"printed_value": "7,49,63"}, "printed number"),
+        ({"printed_unit": "EUR million"}, "printed_unit"),
+        ({"printed_unit": "thousand persons"}, "does not fit row unit"),
+        ({"note": "free text"}, "unknown"),
+    ],
+)
+def test_checkpoint_validates_estimate_source_types(
+    tmp_path: Path, overrides: dict, match: str
+) -> None:
+    payload = euromod_payload()
+    payload["rows"][0]["estimate_source"] = estimate_source(**overrides)
+    with pytest.raises(ValueError, match=match):
+        load_euromod(tmp_path, payload)
+
+
+def test_checkpoint_requires_every_estimate_source_field(tmp_path: Path) -> None:
+    payload = euromod_payload()
+    del payload["rows"][0]["estimate_source"]["pdf_page"]
+    with pytest.raises(ValueError, match="missing=\\['pdf_page'\\]"):
+        load_euromod(tmp_path, payload)
+    payload["rows"][0]["estimate_source"] = "Y16_CR_FR.pdf p. 41"
+    with pytest.raises(ValueError, match="must be an object"):
+        load_euromod(tmp_path, payload)
+
+
+@pytest.mark.parametrize(
+    "provenance_class", ["survey_aggregate", "model_output", "census"]
+)
+def test_benchmark_sources_refuse_non_administrative_benchmarks(
+    tmp_path: Path, provenance_class: str
+) -> None:
+    with pytest.raises(ValueError, match="administrative facts only"):
+        load_euromod(
+            tmp_path,
+            euromod_payload(),
+            eu_facts(provenance_class=provenance_class),
+        )
+
+
+def test_benchmark_sources_refuse_other_sources_even_on_unsupported_rows(
+    tmp_path: Path,
+) -> None:
+    facts = (
+        eu_fact("fact-tax", "eurostat.tax", "74963000000"),
+        eu_fact("fact-benefit", "eurostat.benefit", "8000000000"),
+        eu_fact(
+            "fact-people",
+            "eurostat.people",
+            "500000",
+            unit="count",
+            source="insee.recipients",
+        ),
+    )
+    with pytest.raises(ValueError, match="outside benchmark_sources"):
+        load_euromod(tmp_path, euromod_payload(), facts)
+
+
+def test_benchmark_sources_match_dotted_source_names_by_root(
+    tmp_path: Path,
+) -> None:
+    checkpoint = load_euromod(
+        tmp_path,
+        euromod_payload(),
+        eu_facts(source="eurostat.gov_10a_taxag"),
+    )
+    assert checkpoint.resolved_row_count == 3
+
+
+@pytest.mark.parametrize(
+    "benchmark_sources",
+    [[], "eurostat", ["eurostat", "eurostat"], ["eurostat.gov_10a_taxag"], [""]],
+)
+def test_checkpoint_rejects_malformed_benchmark_sources(
+    tmp_path: Path, benchmark_sources: object
+) -> None:
+    payload = euromod_payload()
+    payload["benchmark_sources"] = benchmark_sources
+    with pytest.raises(ValueError, match="benchmark_sources"):
+        load_euromod(tmp_path, payload)
+
+
+def test_survey_benchmarks_still_load_without_benchmark_sources(
+    tmp_path: Path,
+) -> None:
+    # Checkpoints that do not name benchmark sources (the Belgium Microcosm
+    # checkpoints) keep their earlier behaviour.
+    payload = euromod_payload()
+    del payload["benchmark_sources"]
+    checkpoint = load_euromod(
+        tmp_path, payload, eu_facts(provenance_class="survey_aggregate")
+    )
+    assert checkpoint.resolved_row_count == 3

@@ -616,3 +616,262 @@ def test_frontend_bundle_partitions_rejects_noncanonical_manifests(
     manifest["partitions"]["groups"]["path"] = "summary.json"
     with pytest.raises(ValueError, match="paths must be unique"):
         frontend_bundle_partitions(manifest)
+
+
+def test_us_fixture_run_and_bundle_bytes_are_unchanged(tmp_path: Path) -> None:
+    # Pinned before results gained the optional estimate_source field and
+    # source summaries gained checkpoint presentation: a run that uses
+    # neither keeps its run ID, estimate bytes and bundle partitions.
+    snapshot, run = published_inputs(tmp_path)
+    run_manifest = json.loads((run / "run_manifest.json").read_text())
+    assert run_manifest["run_id"] == "evaluation-db1cb26389e97989a790d8f4"
+    assert run_manifest["estimates_sha256"] == (
+        "ec5c302a752e1c8c38e68e727771d626fb314c5220ad8eda32b6aff7cafb1ec5"
+    )
+    assert "estimate_source" not in (run / "estimates.jsonl").read_text()
+    manifest = publish_frontend_bundle(snapshot, run, tmp_path / "frontend")
+    partitions = manifest["partitions"]
+    assert partitions["summary"]["sha256"] == (
+        "9d273c5d8f60a891480f3a9b6f3c81137e1d7a62dda5dc3f617b3ba66ee0548b"
+    )
+    assert partitions["groups"]["sha256"] == (
+        "371fe6dd13cde6aea9a7933e3044a4fbc1e174e63a8d06be62caa1b88346c62b"
+    )
+    assert partitions["facts"][0]["sha256"] == (
+        "18abfb846a32a5999814e02d433a21f35b6a42c2348c9510940b2f7cb80469b9"
+    )
+
+
+STANDALONE_SOURCE = "euromod_fr2026_jrc_silc"
+ESTIMATE_SOURCE = {
+    "report_url": "https://example.test/Y16_CR_FR.pdf",
+    "report_sha256": "c" * 64,
+    "table": "A3.4",
+    "table_row": 3,
+    "variable": "tin_s",
+    "simulated": "Y",
+    "pdf_page": 41,
+    "printed_value": "120",
+    "printed_unit": "million national currency per year",
+}
+
+
+def standalone_inputs(
+    tmp_path: Path,
+    *,
+    checkpoint_summary: dict[str, Any] | None = None,
+) -> tuple[Path, Path]:
+    facts = tuple(
+        fact(
+            key,
+            source="eurostat",
+            measure="eurostat.gov_10a_taxag.revenue",
+            period="calendar_year:2023",
+            geography_id="FR",
+            entity="government",
+            unit="eur",
+            value=value,
+            jurisdiction="FR",
+        )
+        for key, value in (("fact-a", "100"), ("fact-b", "200"), ("fact-c", "300"))
+    )
+    snapshot = tmp_path / "snapshot"
+    snapshot.mkdir(parents=True)
+    facts_text = "".join(f"{item.to_json()}\n" for item in facts)
+    (snapshot / "facts.jsonl").write_text(facts_text)
+    (snapshot / "snapshot_manifest.json").write_text(
+        json.dumps(
+            {
+                "schema_version": SNAPSHOT_SCHEMA,
+                "snapshot_id": "chronicle-test",
+                "fact_count": len(facts),
+                "normalized_facts_sha256": hashlib.sha256(
+                    facts_text.encode()
+                ).hexdigest(),
+            }
+        )
+    )
+    first, second = (
+        replace(
+            supported(row, STANDALONE_SOURCE),
+            calibration_exposure=CalibrationExposure.OUT_OF_SAMPLE,
+        )
+        for row in facts[:2]
+    )
+    capabilities = (
+        first,
+        second,
+        unsupported(
+            facts[2],
+            STANDALONE_SOURCE,
+            status=CapabilityStatus.UNSUPPORTED_CONCEPT,
+            reason_code="checkpoint_estimate_unsupported",
+        ),
+    )
+    # The first result has no report cell, so the Parquet writer must not
+    # take its column set from the first row.
+    results = (
+        result(first, "90"),
+        replace(
+            result(second, "120000000"),
+            estimate_basis="engine_simulated",
+            estimate_source=dict(ESTIMATE_SOURCE),
+        ),
+    )
+    scores = build_scored_results(facts, capabilities, results, ())
+    summary = build_run_summary(facts, capabilities, results, scores)
+    summary["evaluation_scope"] = {
+        "jurisdictions": ["FR"],
+        "source_snapshot_fact_count": len(facts),
+        "included_fact_count": len(facts),
+        "excluded_fact_count": 0,
+        "excluded_geography_ids": [],
+        "excluded_geography_fact_count": 0,
+    }
+    summary["precomputed_checkpoints"] = {
+        STANDALONE_SOURCE: checkpoint_summary
+        if checkpoint_summary is not None
+        else {
+            "label": "EUROMOD FR_2026 on EU-SILC (JRC country report 2026)",
+            "provenance": "EUROMOD totals simulated on uprated EU-SILC input.",
+            "presentation": {
+                "input_basis": "EUROMOD totals on uprated EU-SILC input.",
+                "system_year": "2026",
+                "input_period": "EU-SILC 2023, income reference year 2022",
+            },
+        }
+    }
+    run = tmp_path / "run"
+    publish_run(run, capabilities, results, scores=scores, summary=summary)
+    return snapshot, run
+
+
+def test_frontend_bundle_without_microcosm_has_no_sample_groups(
+    tmp_path: Path,
+) -> None:
+    snapshot, run = standalone_inputs(tmp_path)
+    output = tmp_path / "frontend"
+
+    manifest = publish_frontend_bundle(snapshot, run, output)
+
+    assert verify_frontend_bundle(output) == manifest
+    assert manifest["jurisdictions"] == ["FR"]
+    assert manifest["source_ids"] == [STANDALONE_SOURCE]
+    groups = json.loads((output / "groups.json").read_text())["groups"]
+    dimensions = {row["dimension"] for row in groups}
+    assert "populace_calibration_sample" not in dimensions
+    assert "geography_populace_calibration_sample" not in dimensions
+    assert {"ledger_source", "calibration_exposure"} <= dimensions
+
+    summary = json.loads((output / "summary.json").read_text())
+    (source_summary,) = summary["sources"]
+    assert source_summary["label"] == (
+        "EUROMOD FR_2026 on EU-SILC (JRC country report 2026)"
+    )
+    assert source_summary["provenance"] == (
+        "EUROMOD totals simulated on uprated EU-SILC input."
+    )
+    assert source_summary["presentation"] == {
+        "input_basis": "EUROMOD totals on uprated EU-SILC input.",
+        "system_year": "2026",
+        "input_period": "EU-SILC 2023, income reference year 2022",
+    }
+
+    rows = {
+        row["fact_key"]: row
+        for row in json.loads((output / "facts" / "00001.json").read_text())["rows"]
+    }
+    assert rows["fact-b"]["sources"][STANDALONE_SOURCE]["estimate_source"] == (
+        ESTIMATE_SOURCE
+    )
+    assert "estimate_source" not in rows["fact-a"]["sources"][STANDALONE_SOURCE]
+    assert "estimate_source" not in rows["fact-c"]["sources"][STANDALONE_SOURCE]
+
+
+def test_run_rows_omit_estimate_source_only_when_absent(tmp_path: Path) -> None:
+    import pyarrow.parquet as pq
+
+    _, run = standalone_inputs(tmp_path)
+    estimates = [
+        json.loads(line) for line in (run / "estimates.jsonl").read_text().splitlines()
+    ]
+    by_fact = {row["fact_key"]: row for row in estimates}
+    assert "estimate_source" not in by_fact["fact-a"]
+    assert by_fact["fact-b"]["estimate_source"] == ESTIMATE_SOURCE
+    table = pq.read_table(run / "estimates.parquet")
+    assert "estimate_source" in table.column_names
+    parquet_sources = dict(
+        zip(table.column("fact_key").to_pylist(), table.column("estimate_source").to_pylist())
+    )
+    assert parquet_sources["fact-a"] is None
+    assert json.loads(parquet_sources["fact-b"]) == ESTIMATE_SOURCE
+
+
+def test_frontend_bundle_labels_prefer_explicit_then_checkpoint_labels(
+    tmp_path: Path,
+) -> None:
+    snapshot, run = standalone_inputs(tmp_path)
+    publish_frontend_bundle(
+        snapshot,
+        run,
+        tmp_path / "frontend",
+        source_labels={STANDALONE_SOURCE: "Explicit label"},
+    )
+    summary = json.loads((tmp_path / "frontend" / "summary.json").read_text())
+    assert summary["sources"][0]["label"] == "Explicit label"
+
+
+def test_frontend_bundle_omits_absent_checkpoint_presentation(
+    tmp_path: Path,
+) -> None:
+    snapshot, run = standalone_inputs(tmp_path, checkpoint_summary={})
+    publish_frontend_bundle(snapshot, run, tmp_path / "frontend")
+    summary = json.loads((tmp_path / "frontend" / "summary.json").read_text())
+    (source_summary,) = summary["sources"]
+    assert "presentation" not in source_summary
+    assert "provenance" not in source_summary
+    assert source_summary["label"] == "Euromod Fr2026 Jrc Silc"
+
+
+@pytest.mark.parametrize(
+    "checkpoint_summary",
+    [
+        {"presentation": {"system_year": ""}},
+        {"presentation": "2026"},
+        {"provenance": ""},
+    ],
+)
+def test_frontend_bundle_rejects_malformed_checkpoint_display_fields(
+    tmp_path: Path, checkpoint_summary: dict[str, Any]
+) -> None:
+    snapshot, run = standalone_inputs(tmp_path, checkpoint_summary=checkpoint_summary)
+    with pytest.raises(ValueError, match="malformed"):
+        publish_frontend_bundle(snapshot, run, tmp_path / "frontend")
+
+
+def test_publish_script_keeps_checkpoint_labels_from_the_run_summary(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
+) -> None:
+    from scripts import publish_cross_dataset_frontend_bundle
+
+    snapshot, run = standalone_inputs(tmp_path)
+    output = tmp_path / "frontend"
+    monkeypatch.setattr(
+        "sys.argv",
+        [
+            "publish_cross_dataset_frontend_bundle.py",
+            "--snapshot",
+            str(snapshot),
+            "--run",
+            str(run),
+            "--output",
+            str(output),
+        ],
+    )
+    publish_cross_dataset_frontend_bundle.main()
+    capsys.readouterr()
+    summary = json.loads((output / "summary.json").read_text())
+    assert summary["sources"][0]["label"] == (
+        "EUROMOD FR_2026 on EU-SILC (JRC country report 2026)"
+    )
+    assert summary["sources"][0]["presentation"]["system_year"] == "2026"

@@ -44,6 +44,22 @@ DEFAULT_SOURCE_LABELS = {
 }
 
 
+_MICROCOSM_SOURCE_ID_MARKERS = ("populace", "microcosm")
+
+
+def is_microcosm_source_id(source_id: str) -> bool:
+    """Whether a source ID names a Microcosm build.
+
+    Microcosm sources define the shared calibration sample; every other
+    source (for example a standalone EUROMOD-on-EU-SILC checkpoint) is scored
+    without one.  Deprecated artifact identifier: US bundles still name the
+    Microcosm source ``populace_*``.
+    """
+
+    lowered = source_id.lower()
+    return any(marker in lowered for marker in _MICROCOSM_SOURCE_ID_MARKERS)
+
+
 def _sha256(value: bytes) -> str:
     return hashlib.sha256(value).hexdigest()
 
@@ -203,6 +219,7 @@ def _source_cell(
                 "standard_error": result.get("standard_error"),
                 "margin_of_error_90": result.get("margin_of_error_90"),
                 "estimate_basis": result.get("estimate_basis"),
+                "estimate_source": result.get("estimate_source"),
             }
         )
     if score is not None:
@@ -453,26 +470,24 @@ def _build_groups(
                 }
             )
     microcosm_source_ids = [
-        source_id
-        for source_id in source_ids
-        if any(name in source_id.lower() for name in ("populace", "microcosm"))
+        source_id for source_id in source_ids if is_microcosm_source_id(source_id)
     ]
-    if not microcosm_source_ids:
-        raise ValueError(
-            "frontend bundle requires a Microcosm source to define the "
-            "shared calibration sample"
-        )
     all_fact_keys = {fact.fact_key for fact in fact_values}
-    in_sample_fact_keys = {
-        row["fact_key"]
-        for source_id in microcosm_source_ids
-        for row in capabilities_by_source[source_id]
-        if row.get("calibration_exposure") == "direct_calibration_target"
-    }
-    sample_fact_keys = {
-        "in_sample": in_sample_fact_keys,
-        "out_of_sample": all_fact_keys - in_sample_fact_keys,
-    }
+    # Only a Microcosm source defines the shared calibration sample.  A bundle
+    # without one (for example standalone EUROMOD-on-EU-SILC sources) has no
+    # sample groups at all, rather than an empty in-sample partition.
+    sample_fact_keys: dict[str, set[str]] = {}
+    if microcosm_source_ids:
+        in_sample_fact_keys = {
+            row["fact_key"]
+            for source_id in microcosm_source_ids
+            for row in capabilities_by_source[source_id]
+            if row.get("calibration_exposure") == "direct_calibration_target"
+        }
+        sample_fact_keys = {
+            "in_sample": in_sample_fact_keys,
+            "out_of_sample": all_fact_keys - in_sample_fact_keys,
+        }
     # Deprecated artifact identifier: bundle v1 names the Microcosm calibration
     # partition with its published identifier.
     for sample, fact_keys in sample_fact_keys.items():
@@ -628,6 +643,43 @@ def _build_groups(
     return groups
 
 
+def _checkpoint_summaries(run_summary: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    value = run_summary.get("precomputed_checkpoints", {})
+    if not isinstance(value, dict) or any(
+        not isinstance(row, dict) for row in value.values()
+    ):
+        raise ValueError("evaluation run has malformed precomputed_checkpoints")
+    return value
+
+
+def _source_presentation(
+    source_id: str, checkpoint: dict[str, Any]
+) -> dict[str, Any]:
+    """Return the checkpoint's display fields that a source summary carries."""
+
+    fields: dict[str, Any] = {}
+    presentation = checkpoint.get("presentation")
+    if presentation is not None:
+        if (
+            not isinstance(presentation, dict)
+            or not presentation
+            or any(
+                not isinstance(text, str) or not text.strip()
+                for text in presentation.values()
+            )
+        ):
+            raise ValueError(
+                f"source {source_id} has a malformed checkpoint presentation"
+            )
+        fields["presentation"] = presentation
+    provenance = checkpoint.get("provenance")
+    if provenance is not None:
+        if not isinstance(provenance, str) or not provenance.strip():
+            raise ValueError(f"source {source_id} has a malformed provenance")
+        fields["provenance"] = provenance
+    return fields
+
+
 def _write_partition(path: Path, value: dict[str, Any]) -> dict[str, str]:
     content = _document(value)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -679,7 +731,15 @@ def publish_frontend_bundle(
     if len(alignment_by_id) != len(alignments_values):
         raise ValueError("evaluation run has duplicate alignment IDs")
 
-    labels = {**DEFAULT_SOURCE_LABELS, **(source_labels or {})}
+    checkpoint_summaries = _checkpoint_summaries(run_summary)
+    # A label passed here wins over the checkpoint's own label in the run
+    # summary, which wins over the built-in default.
+    checkpoint_labels = {
+        source_id: row["label"]
+        for source_id, row in checkpoint_summaries.items()
+        if isinstance(row.get("label"), str) and row["label"].strip()
+    }
+    labels = {**DEFAULT_SOURCE_LABELS, **checkpoint_labels, **(source_labels or {})}
     source_summaries: list[dict[str, Any]] = []
     for source_id in source_ids:
         source_capabilities = [
@@ -691,6 +751,9 @@ def publish_frontend_bundle(
             {
                 "source_id": source_id,
                 "label": labels.get(source_id, _display_label(source_id)),
+                **_source_presentation(
+                    source_id, checkpoint_summaries.get(source_id, {})
+                ),
                 "source_type": source_capabilities[0]["source_type"],
                 "dataset_version": dataset_version,
                 "model_version": model_version,

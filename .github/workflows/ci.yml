@@ -27,6 +27,19 @@ jobs:
       - run: uv run --no-sync python frontend/scripts/verify_hosted_runtime.py
       - run: uv run --no-sync python -m pytest frontend/tests -q
 
+  evaluation-harness:
+    name: evaluation harness · tests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v6
+        with:
+          python-version: "3.12"
+      # The root lock covers the harness and its dev group only. Tests that
+      # need the optional microcosm or publish extras skip themselves.
+      - run: uv sync --frozen --group dev
+      - run: uv run --frozen pytest -q
+
   frontend-tests:
     name: frontend · tests
     runs-on: ubuntu-latest

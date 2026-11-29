@@ -192,7 +192,227 @@ def test_load_consumer_rows_does_not_default_unknown_facts_to_be(
         with_manifest=False,
     )
     facts, _ = load_consumer_rows(bundle)
-    assert [fact.jurisdiction for fact in facts] == ["unknown", "unknown"]
+    assert [fact.jurisdiction for fact in facts] == ["unknown", "FR"]
+
+
+def eurostat_row(fact_key: str, geo: str, *, geography_id: str | None = None) -> dict:
+    row = consumer_row(
+        fact_key,
+        geography_id=geography_id if geography_id is not None else geo,
+        source_name="eurostat",
+        unit="eur",
+    )
+    row["dimensions"]["geo"] = geo
+    return row
+
+
+def test_load_consumer_rows_maps_eurostat_member_states_to_their_codes(
+    tmp_path: Path,
+) -> None:
+    rows = [
+        eurostat_row("ledger.aggregate_fact.v2:aaaaaaaaaaaaaaaaaaaaaaaa", "FR"),
+        eurostat_row("ledger.aggregate_fact.v2:bbbbbbbbbbbbbbbbbbbbbbbb", "EL"),
+        eurostat_row("ledger.aggregate_fact.v2:cccccccccccccccccccccccc", "EU27_2020"),
+        eurostat_row("ledger.aggregate_fact.v2:dddddddddddddddddddddddd", "EA20"),
+        # Eurostat writes Greece as EL; GR is not a Eurostat member-state code.
+        eurostat_row("ledger.aggregate_fact.v2:eeeeeeeeeeeeeeeeeeeeeeee", "GR"),
+        # The geo dimension decides, even when the geography id is opaque.
+        eurostat_row(
+            "ledger.aggregate_fact.v2:ffffffffffffffffffffffff",
+            "IE",
+            geography_id="opaque-country-code",
+        ),
+    ]
+    bundle = write_bundle(tmp_path / "bundle", rows, with_manifest=False)
+    facts, _ = load_consumer_rows(bundle)
+    assert {fact.fact_key[-1]: fact.jurisdiction for fact in facts} == {
+        "a": "FR",
+        "b": "EL",
+        "c": "unknown",
+        "d": "unknown",
+        "e": "unknown",
+        "f": "IE",
+    }
+
+
+def test_load_consumer_rows_needs_eurostat_geo_evidence_for_eu_codes(
+    tmp_path: Path,
+) -> None:
+    # A member-state code from a non-Eurostat source, or in a package id the
+    # explicit map does not name, is not jurisdiction evidence.
+    country_code = consumer_row(
+        "ledger.aggregate_fact.v2:aaaaaaaaaaaaaaaaaaaaaaaa",
+        geography_id="LT",
+        source_name="opaque_source",
+    )
+    geo_dimension_elsewhere = consumer_row(
+        "ledger.aggregate_fact.v2:bbbbbbbbbbbbbbbbbbbbbbbb",
+        geography_id="opaque-country-code",
+        source_name="opaque_source",
+    )
+    geo_dimension_elsewhere["dimensions"]["geo"] = "NL"
+    unmapped_package = consumer_row(
+        "ledger.aggregate_fact.v2:cccccccccccccccccccccccc",
+        geography_id="opaque-country-code",
+        source_name="opaque_source",
+    )
+    unmapped_package["source"]["raw_r2_key"] = "raw/france/package/2026/sha/fr.csv"
+    bundle = write_bundle(
+        tmp_path / "bundle",
+        [country_code, geo_dimension_elsewhere, unmapped_package],
+        with_manifest=False,
+    )
+    facts, _ = load_consumer_rows(bundle)
+    assert [fact.jurisdiction for fact in facts] == ["unknown", "unknown", "unknown"]
+
+
+def test_load_consumer_rows_keeps_us_and_uk_classification(tmp_path: Path) -> None:
+    us_country = consumer_row("ledger.aggregate_fact.v2:aaaaaaaaaaaaaaaaaaaaaaaa")
+    us_state = consumer_row(
+        "ledger.aggregate_fact.v2:bbbbbbbbbbbbbbbbbbbbbbbb",
+        geography_level="state",
+        geography_id="0400000US06",
+    )
+    # Eurostat's euro/dollar exchange rate carries no member-state geo.
+    eurostat_exchange_rate = consumer_row(
+        "ledger.aggregate_fact.v2:cccccccccccccccccccccccc",
+        geography_level="statistical_scope",
+        geography_id="eurostat:ert_bil_eur_a:USD",
+        source_name="eurostat",
+    )
+    uk_source = consumer_row(
+        "ledger.aggregate_fact.v2:dddddddddddddddddddddddd",
+        geography_id="opaque",
+        source_name="hmrc",
+    )
+    uk_geography = consumer_row(
+        "ledger.aggregate_fact.v2:eeeeeeeeeeeeeeeeeeeeeeee",
+        geography_id="E06000001",
+        source_name="opaque_source",
+    )
+    # UK evidence keeps precedence over every EU rule.
+    uk_before_eu = consumer_row(
+        "ledger.aggregate_fact.v2:ffffffffffffffffffffffff",
+        geography_id="K02000001",
+        source_name="eurostat",
+    )
+    uk_before_eu["dimensions"]["geo"] = "IE"
+    bundle = write_bundle(
+        tmp_path / "bundle",
+        [
+            us_country,
+            us_state,
+            eurostat_exchange_rate,
+            uk_source,
+            uk_geography,
+            uk_before_eu,
+        ],
+        with_manifest=False,
+    )
+    facts, _ = load_consumer_rows(bundle)
+    assert [fact.jurisdiction for fact in facts] == [
+        "US",
+        "US",
+        "US",
+        "UK",
+        "UK",
+        "UK",
+    ]
+
+
+@pytest.mark.parametrize(
+    "row_contract",
+    [
+        "ledger.consumer_fact.v1",
+        "chronicle.consumer_fact.v2",
+        "chronicle.consumer_fact.v3",
+        "chronicle.consumer_fact.v4",
+        "chronicle.consumer_fact.v5",
+    ],
+)
+def test_load_accepts_every_chronicle_row_contract(
+    tmp_path: Path, row_contract: str
+) -> None:
+    row = consumer_row("ledger.aggregate_fact.v2:aaaaaaaaaaaaaaaaaaaaaaaa")
+    row["schema_version"] = row_contract
+    if row_contract != "ledger.consumer_fact.v1":
+        # Later contracts add optional labels and a geography name.
+        row["geography"]["name"] = "United States"
+        row["dimension_labels"] = {"filing_status": "Filing status"}
+    bundle = write_bundle(tmp_path / "bundle", [row], with_manifest=False)
+    facts, _ = load_consumer_rows(bundle)
+    assert [fact.jurisdiction for fact in facts] == ["US"]
+
+
+def test_load_accepts_facts_only_v2_artifact_manifest(tmp_path: Path) -> None:
+    row = consumer_row("ledger.aggregate_fact.v2:aaaaaaaaaaaaaaaaaaaaaaaa")
+    row["schema_version"] = "chronicle.consumer_fact.v5"
+    bundle = write_bundle(tmp_path / "bundle", [row], with_manifest=False)
+    facts_path = bundle / "consumer_facts.jsonl"
+    (bundle / "manifest.json").write_text(
+        json.dumps(
+            {
+                "schema_version": "policyengine_ledger.consumer_artifact.v2",
+                "consumer_fact_schema_versions": ["chronicle.consumer_fact.v5"],
+                "consumer_fact_schema_sha256": "b" * 64,
+                "fact_row_count": 1,
+                "facts_sha256": hashlib.sha256(facts_path.read_bytes()).hexdigest(),
+            }
+        )
+    )
+    facts, metadata = load_consumer_rows(bundle)
+    assert len(facts) == 1
+    assert metadata["chronicle_commit"] is None
+    assert metadata["input_manifest_sha256"] is not None
+    compiled = compile_snapshot(bundle, tmp_path / "snapshot")
+    assert compiled.manifest["consumer_schema_version"] == "ledger.consumer_fact.v1"
+
+
+@pytest.mark.parametrize(
+    ("field", "value"),
+    [
+        ("schema_version", "policyengine_chronicle.consumer_artifact.v9"),
+        ("consumer_fact_schema_versions", ["chronicle.consumer_fact.v9"]),
+        ("consumer_fact_schema_versions", "chronicle.consumer_fact.v5"),
+    ],
+)
+def test_load_rejects_unknown_artifact_or_declared_row_contract(
+    tmp_path: Path, field: str, value: object
+) -> None:
+    bundle = write_bundle(
+        tmp_path / "bundle",
+        [consumer_row("ledger.aggregate_fact.v2:aaaaaaaaaaaaaaaaaaaaaaaa")],
+    )
+    manifest_path = bundle / "manifest.json"
+    manifest = json.loads(manifest_path.read_text())
+    manifest[field] = value
+    manifest_path.write_text(json.dumps(manifest))
+    with pytest.raises(ValueError, match="schema"):
+        load_consumer_rows(bundle)
+
+
+def test_snapshot_identity_is_unchanged_for_existing_v1_bundles(
+    tmp_path: Path,
+) -> None:
+    # Pinned before the later Chronicle contracts were accepted: an existing
+    # v1 bundle keeps its snapshot ID.
+    with_manifest = write_bundle(
+        tmp_path / "with-manifest",
+        [consumer_row("ledger.aggregate_fact.v2:aaaaaaaaaaaaaaaaaaaaaaaa")],
+    )
+    without_manifest = write_bundle(
+        tmp_path / "without-manifest",
+        [consumer_row("ledger.aggregate_fact.v2:aaaaaaaaaaaaaaaaaaaaaaaa")],
+        with_manifest=False,
+    )
+    assert (
+        compile_snapshot(with_manifest, tmp_path / "s1").manifest["snapshot_id"]
+        == "chronicle-c54f660e871ad58219c06d0f"
+    )
+    assert (
+        compile_snapshot(without_manifest, tmp_path / "s2").manifest["snapshot_id"]
+        == "chronicle-c51ad9104e9857d654192475"
+    )
 
 
 def test_load_rejects_unknown_consumer_schema(tmp_path: Path) -> None:
