@@ -1,0 +1,102 @@
+{
+  "schema_version": "microcosm_be.evaluation_source_checkpoint.v1",
+  "source_id": "euromod_nl2026_jrc_silc",
+  "label": "EUROMOD J2.0+ on EU-SILC (JRC country report 2026)",
+  "engine": "EUROMOD J2.0+, tax-benefit systems 2022–2025",
+  "dataset": "EU-SILC 2024 (UDB), uprated (JRC input, not held)",
+  "jurisdiction": "NL",
+  "population_year": 2024,
+  "provenance": "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics (JRC EUROMOD Country Report Netherlands 2026, Annex 3, tables A3.4 and A3.6). Each total is scored against the Eurostat administrative total for the same concept and year.",
+  "presentation": {
+    "input_basis": "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics.",
+    "system_year": "2022–2025 (one row per tax-benefit system year)",
+    "input_period": "EU-SILC 2024 (UDB), income reference year 2023"
+  },
+  "benchmark_sources": [
+    "eurostat"
+  ],
+  "inputs": {
+    "cells_csv_sha256": "5b20a93dea77b57b48bd5cc130e44eb25335c53f1f1160ae019c4c84fe9ce5c8",
+    "mappings_sha256": "1e127e74686b4b4ab4ab97372e30d5373161fe8974c90a4bf66f9e606213cef6",
+    "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_NL.pdf",
+    "report_sha256": "b83f548c2943be7a66644e5f0adbdad2905bfad16f7637c7ff30c2d6f1c54e43",
+    "chronicle_snapshot_id": "chronicle-5def8696d8a618d35db26bcb"
+  },
+  "rows": [
+    {
+      "row_key": "a3_4_r01_tin_s_2022",
+      "role": "validation",
+      "concept": "Taxes on individual or household income including holding gains (D51A_C1)",
+      "period": 2022,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2022.household_tax_and_contribution_revenue.nl.d51a_c1_nl.revenue"
+      ],
+      "benchmark_value": 77910000000,
+      "estimate": 76785000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD tin_s, tax : income tax : simulated (tin_s): JRC EUROMOD country report 2026, table A3.4, row 1.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_NL.pdf",
+        "report_sha256": "b83f548c2943be7a66644e5f0adbdad2905bfad16f7637c7ff30c2d6f1c54e43",
+        "table": "A3.4",
+        "table_row": 1,
+        "variable": "tin_s",
+        "simulated": "Y",
+        "pdf_page": 89,
+        "printed_value": "76,785",
+        "printed_unit": "million national currency per year"
+      }
+    },
+    {
+      "row_key": "a3_4_r01_tin_s_2023",
+      "role": "validation",
+      "concept": "Taxes on individual or household income including holding gains (D51A_C1)",
+      "period": 2023,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2023.household_tax_and_contribution_revenue.nl.d51a_c1_nl.revenue"
+      ],
+      "benchmark_value": 95853000000,
+      "estimate": 92404000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD tin_s, tax : income tax : simulated (tin_s): JRC EUROMOD country report 2026, table A3.4, row 1.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_NL.pdf",
+        "report_sha256": "b83f548c2943be7a66644e5f0adbdad2905bfad16f7637c7ff30c2d6f1c54e43",
+        "table": "A3.4",
+        "table_row": 1,
+        "variable": "tin_s",
+        "simulated": "Y",
+        "pdf_page": 89,
+        "printed_value": "92,404",
+        "printed_unit": "million national currency per year"
+      }
+    },
+    {
+      "row_key": "a3_4_r01_tin_s_2024",
+      "role": "validation",
+      "concept": "Taxes on individual or household income including holding gains (D51A_C1)",
+      "period": 2024,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2024.household_tax_and_contribution_revenue.nl.d51a_c1_nl.revenue"
+      ],
+      "benchmark_value": 109881000000,
+      "estimate": 99985000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD tin_s, tax : income tax : simulated (tin_s): JRC EUROMOD country report 2026, table A3.4, row 1.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_NL.pdf",
+        "report_sha256": "b83f548c2943be7a66644e5f0adbdad2905bfad16f7637c7ff30c2d6f1c54e43",
+        "table": "A3.4",
+        "table_row": 1,
+        "variable": "tin_s",
+        "simulated": "Y",
+        "pdf_page": 89,
+        "printed_value": "99,985",
+        "printed_unit": "million national currency per year"
+      }
+    }
+  ]
+}

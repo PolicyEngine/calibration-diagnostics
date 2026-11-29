@@ -1,0 +1,177 @@
+{
+  "schema_version": "microcosm_be.evaluation_source_checkpoint.v1",
+  "source_id": "euromod_ie2026_jrc_silc",
+  "label": "EUROMOD J2.0+ on EU-SILC (JRC country report 2026)",
+  "engine": "EUROMOD J2.0+, tax-benefit systems 2022–2025",
+  "dataset": "EU-SILC 2024 (IE_2024_b1), uprated (JRC input, not held)",
+  "jurisdiction": "IE",
+  "population_year": 2024,
+  "provenance": "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics (JRC EUROMOD Country Report Ireland 2026, Annex 3, tables A3.4 and A3.6). Each total is scored against the Eurostat administrative total for the same concept and year.",
+  "presentation": {
+    "input_basis": "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics.",
+    "system_year": "2022–2025 (one row per tax-benefit system year)",
+    "input_period": "EU-SILC 2024 (IE_2024_b1), income reference period the previous calendar year (2023)"
+  },
+  "benchmark_sources": [
+    "eurostat"
+  ],
+  "inputs": {
+    "cells_csv_sha256": "d23c5d7161a05cedf23e3b4a4d23d6825ae1c53b72ce673eb575866f091e8fa5",
+    "mappings_sha256": "1e127e74686b4b4ab4ab97372e30d5373161fe8974c90a4bf66f9e606213cef6",
+    "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_IE.pdf",
+    "report_sha256": "1062839d14a4da72d34828650e2a2b2c8ebd516d1999722aa8ced7212351c842",
+    "chronicle_snapshot_id": "chronicle-5def8696d8a618d35db26bcb"
+  },
+  "rows": [
+    {
+      "row_key": "a3_4_r11_tscse00_s_2022",
+      "role": "validation",
+      "concept": "Compulsory actual social contributions by the self-employed (D613CS)",
+      "period": 2022,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2022.household_tax_and_contribution_revenue.ie.d613cs_ie.revenue"
+      ],
+      "benchmark_value": 631000000,
+      "estimate": 613000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD tscse00_s, self-employed PRSI (tscse00_s): JRC EUROMOD country report 2026, table A3.4, row 11.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_IE.pdf",
+        "report_sha256": "1062839d14a4da72d34828650e2a2b2c8ebd516d1999722aa8ced7212351c842",
+        "table": "A3.4",
+        "table_row": 11,
+        "variable": "tscse00_s",
+        "simulated": "Y",
+        "pdf_page": 121,
+        "printed_value": "613",
+        "printed_unit": "million national currency per year"
+      }
+    },
+    {
+      "row_key": "a3_4_r11_tscse00_s_2023",
+      "role": "validation",
+      "concept": "Compulsory actual social contributions by the self-employed (D613CS)",
+      "period": 2023,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2023.household_tax_and_contribution_revenue.ie.d613cs_ie.revenue"
+      ],
+      "benchmark_value": 714500000,
+      "estimate": 725000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD tscse00_s, self-employed PRSI (tscse00_s): JRC EUROMOD country report 2026, table A3.4, row 11.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_IE.pdf",
+        "report_sha256": "1062839d14a4da72d34828650e2a2b2c8ebd516d1999722aa8ced7212351c842",
+        "table": "A3.4",
+        "table_row": 11,
+        "variable": "tscse00_s",
+        "simulated": "Y",
+        "pdf_page": 121,
+        "printed_value": "725",
+        "printed_unit": "million national currency per year"
+      }
+    },
+    {
+      "row_key": "a3_4_r11_tscse00_s_2024",
+      "role": "validation",
+      "concept": "Compulsory actual social contributions by the self-employed (D613CS)",
+      "period": 2024,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2024.household_tax_and_contribution_revenue.ie.d613cs_ie.revenue"
+      ],
+      "benchmark_value": 793800000,
+      "estimate": 765000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD tscse00_s, self-employed PRSI (tscse00_s): JRC EUROMOD country report 2026, table A3.4, row 11.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_IE.pdf",
+        "report_sha256": "1062839d14a4da72d34828650e2a2b2c8ebd516d1999722aa8ced7212351c842",
+        "table": "A3.4",
+        "table_row": 11,
+        "variable": "tscse00_s",
+        "simulated": "Y",
+        "pdf_page": 121,
+        "printed_value": "765",
+        "printed_unit": "million national currency per year"
+      }
+    },
+    {
+      "row_key": "a3_4_r14_tscer_s_2022",
+      "role": "validation",
+      "concept": "Compulsory employers' actual social contributions (D611C)",
+      "period": 2022,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2022.household_tax_and_contribution_revenue.ie.d611c_ie.revenue"
+      ],
+      "benchmark_value": 9916600000,
+      "estimate": 12137000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD tscer_s, employer PRSI (tscer_s): JRC EUROMOD country report 2026, table A3.4, row 14.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_IE.pdf",
+        "report_sha256": "1062839d14a4da72d34828650e2a2b2c8ebd516d1999722aa8ced7212351c842",
+        "table": "A3.4",
+        "table_row": 14,
+        "variable": "tscer_s",
+        "simulated": "Y",
+        "pdf_page": 121,
+        "printed_value": "12,137",
+        "printed_unit": "million national currency per year"
+      }
+    },
+    {
+      "row_key": "a3_4_r14_tscer_s_2023",
+      "role": "validation",
+      "concept": "Compulsory employers' actual social contributions (D611C)",
+      "period": 2023,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2023.household_tax_and_contribution_revenue.ie.d611c_ie.revenue"
+      ],
+      "benchmark_value": 10709800000,
+      "estimate": 13477000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD tscer_s, employer PRSI (tscer_s): JRC EUROMOD country report 2026, table A3.4, row 14.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_IE.pdf",
+        "report_sha256": "1062839d14a4da72d34828650e2a2b2c8ebd516d1999722aa8ced7212351c842",
+        "table": "A3.4",
+        "table_row": 14,
+        "variable": "tscer_s",
+        "simulated": "Y",
+        "pdf_page": 121,
+        "printed_value": "13,477",
+        "printed_unit": "million national currency per year"
+      }
+    },
+    {
+      "row_key": "a3_4_r14_tscer_s_2024",
+      "role": "validation",
+      "concept": "Compulsory employers' actual social contributions (D611C)",
+      "period": 2024,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2024.household_tax_and_contribution_revenue.ie.d611c_ie.revenue"
+      ],
+      "benchmark_value": 11680900000,
+      "estimate": 14159000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD tscer_s, employer PRSI (tscer_s): JRC EUROMOD country report 2026, table A3.4, row 14.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_IE.pdf",
+        "report_sha256": "1062839d14a4da72d34828650e2a2b2c8ebd516d1999722aa8ced7212351c842",
+        "table": "A3.4",
+        "table_row": 14,
+        "variable": "tscer_s",
+        "simulated": "Y",
+        "pdf_page": 121,
+        "printed_value": "14,159",
+        "printed_unit": "million national currency per year"
+      }
+    }
+  ]
+}

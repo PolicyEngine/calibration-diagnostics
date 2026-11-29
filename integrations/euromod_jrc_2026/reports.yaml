@@ -1,0 +1,69 @@
+# JRC EUROMOD country reports 2026 (Y16), Annex 3 validation tables.
+#
+# EUROMOD totals simulated on uprated EU-SILC survey input, not administrative
+# statistics. Each report prints, for the 2022 to 2025 tax-benefit systems,
+# EUROMOD's recipients/payers (thousands) and annual amounts (millions of
+# national currency), each row flagged Simulated Y or N. An N row is an EU-SILC
+# input that EUROMOD uprates and carries, not a simulation.
+#
+# scripts/build_euromod_jrc_checkpoints.py reads each PDF below, verifies its
+# SHA-256, and writes cells/<cc>.csv.
+report_series: JRC EUROMOD country reports 2026 (Y16)
+source_page: https://euromod-web.jrc.ec.europa.eu/resources/country-reports
+license: >-
+  CC BY 4.0 (European Union, 2026; Commission Decision 2011/833/EU on the reuse
+  of Commission documents)
+euromod_version: EUROMOD J2.0+
+system_years: [2022, 2023, 2024, 2025]
+input_basis: >-
+  EUROMOD totals simulated on uprated EU-SILC survey input, not administrative
+  statistics.
+countries:
+  BE:
+    name: Belgium
+    report_url: https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf
+    report_sha256: f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45
+    population_year: 2024
+    input_dataset: EU-SILC 2024 (BE_2024_c1)
+    input_period: EU-SILC 2024 (BE_2024_c1), income reference year 2023
+  ES:
+    name: Spain
+    report_url: https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_ES.pdf
+    report_sha256: 57d022751a6f69959d0a8281300ce1b5aae7b539205ce78373039cffbeef2dde
+    population_year: 2024
+    input_dataset: EU-SILC 2023 (ES_2023_b1) and EU-SILC 2024 (ES_2024_b1)
+    input_period: >-
+      EU-SILC 2023 (ES_2023_b1, income reference year 2022) and EU-SILC 2024
+      (ES_2024_b1, income reference year 2023); the report lists both and does
+      not say which one feeds Annex 3, so the population year shown is the
+      later one, 2024
+  FR:
+    name: France
+    report_url: https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_FR.pdf
+    report_sha256: 2c417a32a8152625bd0160a28a396068c53c80eacc69cf3c6e65aefffac3f55e
+    population_year: 2024
+    input_dataset: EU-SILC 2024 (FR_2024_c1)
+    input_period: EU-SILC 2024 (FR_2024_c1), income reference year 2023
+  IE:
+    name: Ireland
+    report_url: https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_IE.pdf
+    report_sha256: 1062839d14a4da72d34828650e2a2b2c8ebd516d1999722aa8ced7212351c842
+    population_year: 2024
+    input_dataset: EU-SILC 2024 (IE_2024_b1)
+    input_period: >-
+      EU-SILC 2024 (IE_2024_b1), income reference period the previous calendar
+      year (2023)
+  LT:
+    name: Lithuania
+    report_url: https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_LT.pdf
+    report_sha256: 7f0480dbdd22bb79cf36e0ba4686afb070b0b18452031be26d847d8595600e3c
+    population_year: 2024
+    input_dataset: EU-SILC 2024 (LT_2024_c1)
+    input_period: EU-SILC 2024 (LT_2024_c1), income reference year 2023
+  NL:
+    name: Netherlands
+    report_url: https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_NL.pdf
+    report_sha256: b83f548c2943be7a66644e5f0adbdad2905bfad16f7637c7ff30c2d6f1c54e43
+    population_year: 2024
+    input_dataset: EU-SILC 2024 (UDB)
+    input_period: EU-SILC 2024 (UDB), income reference year 2023

@@ -9,7 +9,9 @@ artifacts; an HTTP request never imports or runs a microsimulation model. Every
 bundle records its explicit `jurisdictions` list, and the runner selects that
 jurisdiction's source-plan registry before loading any source adapter. The
 default remains `US`. A `--jurisdictions BE` run selects only the Belgium
-registry, so it does not authenticate or execute any US source.
+registry, so it does not authenticate or execute any US source. Any other EU
+member state runs only the standalone checkpoints given for it (see
+[Standalone EUROMOD sources](#standalone-euromod-sources)).
 
 The US registry contains Microcosm + PolicyEngine-US, Public CPS +
 Tax-Calculator, Yale Tax-Data + Tax-Simulator (reconstruction), and raw 2024 ACS
@@ -19,21 +21,193 @@ be reproduced from public inputs alone. The US run filters its immutable
 Chronicle snapshot to US facts and explicitly excludes unsupported territory
 geography IDs.
 
-The Belgium registry contains these three immutable precomputed sources:
+The Belgium registry always contains the two Microcosm checkpoints below and
+one or more standalone checkpoints. The published Belgium run uses these three
+immutable precomputed sources:
 
 - `microcosm_be_v04_axiom` — Microcosm-BE v0.4 × Axiom rules engine. Provenance:
   Microcosm-BE: synthetic Belgian population calibrated to Belgian administrative and national-accounts targets (sums of Chronicle facts; surveys validation-only). Support records: US survey donor pool, reweighted; a Belgian donor pool is the planned upgrade.
 - `microcosm_be_v04_euromod` — Microcosm-BE v0.4 × EUROMOD BE_2025. Provenance:
   Microcosm-BE: synthetic Belgian population calibrated to Belgian administrative and national-accounts targets (sums of Chronicle facts; surveys validation-only). Support records: US survey donor pool, reweighted; a Belgian donor pool is the planned upgrade.
-- `euromod_be2025_jrc_silc` — EUROMOD BE_2025 on EU-SILC (JRC country report
-  2025). Provenance:
-  Microcosm-BE: synthetic Belgian population calibrated to Belgian administrative and national-accounts targets (sums of Chronicle facts; surveys validation-only). Support records: US survey donor pool, reweighted; a Belgian donor pool is the planned upgrade.
+- `euromod_be2026_jrc_silc` — EUROMOD J2.0+ on EU-SILC (JRC country report
+  2026). Provenance: EUROMOD totals simulated on uprated EU-SILC survey input,
+  not administrative statistics (JRC EUROMOD Country Report Belgium 2026,
+  Annex 3, tables A3.4 and A3.6), each scored against the Eurostat
+  administrative total for the same concept and year. It replaces
+  `euromod_be2025_jrc_silc` (JRC country report 2025), whose rows were scored
+  against the report's External column. See
+  [JRC EUROMOD country reports 2026](#jrc-euromod-country-reports-2026).
 
-Belgium jurisdiction is derived only from Chronicle producer evidence: source
-package ID `belgium`, Eurostat `geo=BE`, or a NIS geography vintage. Unknown or
-foreign comparator rows are not defaulted to Belgium. Each checkpoint row joins
-to snapshot facts through `lineage.source_record_id`; multi-record rows use one
+The two Microcosm checkpoints must describe the same Chronicle row surface,
+and only they are checked against the Microcosm release's Chronicle commit and
+receive its calibration-target record IDs. A standalone checkpoint (any source
+ID that names neither `microcosm` nor `populace`) keeps its own row surface and
+is loaded with an empty calibration-target set, so every one of its rows is
+`out_of_sample`. The run summary's `microcosm_be_release` records this in
+`calibration_exposure_source_ids`.
+
+Jurisdictions are derived only from Chronicle producer evidence. UK evidence
+is checked first. Belgium comes from the source package ID `belgium` or a NIS
+geography vintage. A Eurostat fact whose `geo` dimension is one of the 27 EU
+member-state codes takes that code; Eurostat writes Greece as `EL`, and the
+jurisdiction keeps `EL`. Aggregates such as `EU27_2020` or `EA20`, and
+member-state codes from any other source, stay `unknown`. Unknown or foreign
+comparator rows are never defaulted to a country. Each checkpoint row joins to
+snapshot facts through `lineage.source_record_id`; multi-record rows use one
 score-eligible anchor and a semantic alignment to the exact Chronicle sum.
+
+`evaluation-harness chronicle snapshot --bundle` reads Chronicle consumer rows
+`ledger.consumer_fact.v1` and `chronicle.consumer_fact.v2` through `v5`, with
+an optional `policyengine_ledger.consumer_artifact.v1` or `v2` manifest. The
+snapshot identity namespace stays `ledger.consumer_fact.v1`, so snapshots
+compiled from unchanged inputs keep their IDs.
+
+## Standalone EUROMOD sources
+
+EUROMOD publishes, in each JRC country report's Annex 3, totals simulated on
+uprated EU-SILC survey input. A standalone checkpoint carries those totals for
+a country with no Microcosm build, and each total is scored against the
+administrative Chronicle fact (for example Eurostat) for the same concept and
+year. Run one country at a time:
+
+```bash
+uv run python scripts/run_full_chronicle_evaluation.py \
+  --jurisdiction FR \
+  --snapshot /path/to/chronicle-snapshot \
+  --checkpoint /path/to/euromod_fr2026_jrc_silc.json \
+  [--checkpoint /path/to/another-standalone-checkpoint.json] \
+  --output /path/to/evaluation-run
+```
+
+For every EU member-state code except `BE` (Greece is `EL`), the plan is
+exactly the checkpoints given. No Microcosm release is read, and
+`--microcosm-release-dir` is refused. Each
+checkpoint must declare the run's jurisdiction and a source ID that names
+neither `microcosm` nor `populace`. Every row is `out_of_sample`. The run
+summary records `evaluation_scope.jurisdictions` as `[<CC>]` and, under
+`precomputed_checkpoints.<source_id>`, the checkpoint's `label`, `provenance`,
+`checkpoint_sha256`, row counts, and `presentation` and `benchmark_sources`
+when the checkpoint has them. The runner then publishes and verifies the
+frontend bundle.
+
+Belgium keeps its Microcosm pair and accepts standalone checkpoints alongside
+it, still with the earlier option names:
+
+```bash
+uv run python scripts/run_full_chronicle_evaluation.py \
+  --jurisdictions BE \
+  --snapshot /path/to/chronicle-snapshot \
+  --precomputed-checkpoint /path/to/microcosm_be_v04_axiom.json \
+  --precomputed-checkpoint /path/to/microcosm_be_v04_euromod.json \
+  --precomputed-checkpoint integrations/euromod_jrc_2026/checkpoints/euromod_be2026_jrc_silc.json \
+  --microcosm-release-dir /path/to/microcosm-be-release \
+  --output /path/to/evaluation-run
+```
+
+`--jurisdiction` and `--jurisdictions`, and `--checkpoint` and
+`--precomputed-checkpoint`, are the same options.
+
+### JRC EUROMOD country reports 2026
+
+`integrations/euromod_jrc_2026/` holds the standalone EUROMOD sources for BE,
+ES, FR, IE, LT and NL:
+
+- `reports.yaml`: each country report's URL, SHA-256, input dataset and input
+  period. EUROMOD J2.0+ prints the 2022 to 2025 tax-benefit systems.
+- `cells/<cc>.csv`: every EUROMOD cell the report prints in Annex 3 tables
+  A3.1 to A3.6 (3,522 cells in all), with the row's Simulated flag, its PDF
+  page, and the report's External value for the same row and year. Income-list
+  totals (`ils_sic*`) print no flag; `components_simulated` records whether
+  every component row under them is flagged Y.
+- `mappings.yaml`: for each country, the EUROMOD amount rows that describe a
+  Eurostat administrative category (`gov_10a_taxag` taxes and social
+  contributions, ESSPROS periodic cash benefits), and the concept-gate
+  tolerance.
+- `checkpoints/`: the built checkpoints and `gate_report.csv`.
+
+Rebuild them with:
+
+```bash
+uv run python scripts/build_euromod_jrc_checkpoints.py extract \
+  --pdf-dir /path/to/Y16-reports [--check]
+uv run python scripts/build_euromod_jrc_checkpoints.py build \
+  --snapshot /path/to/chronicle-snapshot \
+  --output integrations/euromod_jrc_2026/checkpoints
+```
+
+`extract` checks each PDF's SHA-256 and reads it with `pdftotext -layout` and
+`scripts/jrc_euromod_annex.py`; `--check` fails if a committed cell file
+differs. `build` resolves each benchmark in the snapshot by Eurostat dataset,
+item code, geo and year, and needs exactly one administrative EUR fact.
+
+A (row, year) becomes a checkpoint row only when the report prints an External
+value for it and |Eurostat benchmark / External − 1| ≤ 0.10. The External
+value is the report's own comparator for exactly that row, so the gate checks
+that the Eurostat category describes the same concept. It never becomes a
+benchmark. `gate_report.csv` lists every candidate cell with its status
+(`scored`, `excluded_concept_gap`, `excluded_no_external_value`,
+`excluded_no_eurostat_fact` or `excluded_total_flag_unverified`) and its
+ratio. Report rows flagged N become `input_carried`; rows flagged Y, and
+totals whose components are all Y, become `engine_simulated`.
+
+### Checkpoint fields
+
+Checkpoints keep the schema `microcosm_be.evaluation_source_checkpoint.v1`.
+Three optional fields describe where a standalone source's numbers come from.
+A checkpoint without them loads exactly as before.
+
+- `presentation` (top level): an object with any of `input_basis`,
+  `system_year` and `input_period`, each a non-empty string, for example
+  `{"input_basis": "EUROMOD totals simulated on uprated EU-SILC survey input,
+  not administrative statistics.", "system_year": "2026", "input_period":
+  "EU-SILC 2023, income reference year 2022"}`. Other keys and an empty object
+  are refused.
+- `benchmark_sources` (top level): a non-empty list of Chronicle source-name
+  roots, for example `["eurostat"]`. When present, every resolved benchmark
+  fact, including those on unsupported rows, must come from a listed root and
+  have `provenance_class` `administrative`; `survey_aggregate`, `model_output`
+  and `census` benchmarks are refused.
+- `estimate_source` (per row): the report cell behind the estimate, with all
+  of these fields and no others:
+
+  | Field | Type |
+  | --- | --- |
+  | `report_url` | https URL of the report |
+  | `report_sha256` | 64 lower-case hex characters |
+  | `table` | non-empty string, for example `A3.4` |
+  | `table_row` | integer, at least 1 |
+  | `variable` | the EUROMOD variable code |
+  | `simulated` | `Y`, `N` or `not_printed`, as the report prints it |
+  | `pdf_page` | integer, at least 1 |
+  | `printed_value` | the value as printed, for example `74,963` |
+  | `printed_unit` | `thousand persons` or `million national currency per year` |
+
+  `simulated` is `N` if and only if the row's `estimate_basis` is
+  `input_carried`. A `thousand persons` cell needs a count row unit, and a
+  currency cell a non-count unit. On a supported row, `printed_value` must be
+  a plain printed number (digits, optional thousands commas, optional decimal
+  part and leading minus), and its value without commas times 1,000
+  (`thousand persons`) or 1,000,000 (`million national currency per year`)
+  must equal the row's `estimate` exactly.
+
+For a cell the report prints with Simulated = Y, use `estimate_basis`
+`engine_simulated`; for Simulated = N, the uprated EU-SILC input value, use
+`input_carried`.
+
+### Bundle fields
+
+Each `summary.json` source carries `presentation` and `provenance` from its
+checkpoint when they exist, and its label comes from the checkpoint label in
+the run summary unless a label is passed to the publisher. A cell whose
+estimate comes from a row with an `estimate_source` carries that object
+unchanged as `estimate_source` (unsupported rows have no estimate, so their
+cells carry only the row note). A
+bundle with no Microcosm source has no `populace_calibration_sample` or
+`geography_populace_calibration_sample` groups. Rows and summaries without
+these optional fields are serialized as before, so existing US, UK and Belgium
+runs keep their estimate bytes and run IDs; a Belgium re-run changes, because
+its standalone source is now out of sample and recompiled snapshots classify
+non-Belgian Eurostat rows by country.
 
 ## Publish frontend partitions
 
@@ -79,7 +253,8 @@ alone. The dataset layout is:
 ```
 
 `<cc>` is the dashboard country code: the lower-case jurisdiction (`us`, `uk`,
-`be`), with `GB`-coded bundles published under `uk`. The command:
+`be`, `fr`, `el`, ...), with `GB`-coded bundles published under `uk`. The
+command:
 
 1. verifies the bundle locally: `schema_version` must be
    `cross_dataset.frontend_bundle.v1`, the manifest's `jurisdictions` must
@@ -116,13 +291,23 @@ manifest does not list are reported and never uploaded.
 
 Configure at most one local directory or remote base URL for each country. The
 unsuffixed variables remain the US configuration so existing deployments keep
-working; UK and Belgium use country suffixes:
+working; every other country uses its upper-case country-code suffix:
 
 | Country | Local bundle | Remote bundle | Optional pinned run |
 | --- | --- | --- | --- |
 | US | `CROSS_DATASET_ARTIFACT_DIR` | `CROSS_DATASET_ARTIFACT_BASE_URL` | `CROSS_DATASET_EXPECTED_RUN_ID` |
 | UK | `CROSS_DATASET_ARTIFACT_DIR_UK` | `CROSS_DATASET_ARTIFACT_BASE_URL_UK` | `CROSS_DATASET_EXPECTED_RUN_ID_UK` |
 | Belgium | `CROSS_DATASET_ARTIFACT_DIR_BE` | `CROSS_DATASET_ARTIFACT_BASE_URL_BE` | `CROSS_DATASET_EXPECTED_RUN_ID_BE` |
+| France | `CROSS_DATASET_ARTIFACT_DIR_FR` | `CROSS_DATASET_ARTIFACT_BASE_URL_FR` | `CROSS_DATASET_EXPECTED_RUN_ID_FR` |
+| Ireland | `CROSS_DATASET_ARTIFACT_DIR_IE` | `CROSS_DATASET_ARTIFACT_BASE_URL_IE` | `CROSS_DATASET_EXPECTED_RUN_ID_IE` |
+| Lithuania | `CROSS_DATASET_ARTIFACT_DIR_LT` | `CROSS_DATASET_ARTIFACT_BASE_URL_LT` | `CROSS_DATASET_EXPECTED_RUN_ID_LT` |
+| Netherlands | `CROSS_DATASET_ARTIFACT_DIR_NL` | `CROSS_DATASET_ARTIFACT_BASE_URL_NL` | `CROSS_DATASET_EXPECTED_RUN_ID_NL` |
+| Spain | `CROSS_DATASET_ARTIFACT_DIR_ES` | `CROSS_DATASET_ARTIFACT_BASE_URL_ES` | `CROSS_DATASET_EXPECTED_RUN_ID_ES` |
+| Other EU member state `<CC>` | `CROSS_DATASET_ARTIFACT_DIR_<CC>` | `CROSS_DATASET_ARTIFACT_BASE_URL_<CC>` | `CROSS_DATASET_EXPECTED_RUN_ID_<CC>` |
+
+A country's page also needs the country's dashboard registration with the
+`cross_dataset` capability. A standalone bundle's jurisdiction is the Eurostat
+code, so a Greek bundle declares `EL`.
 
 Setting both the directory and URL for the same country is invalid. Configuring
 different countries at the same time is valid. If neither location is set for
@@ -160,7 +345,8 @@ make dev
 A missing, stale, partial, malformed, or hash-mismatched bundle returns HTTP
 503 rather than serving mixed results. The API also verifies the selected
 country against the manifest and fails closed on a mismatch: US requires `US`,
-Belgium requires `BE`, and UK accepts either `UK` or `GB`.
+Belgium requires `BE`, UK accepts either `UK` or `GB`, and every other country
+requires its upper-case code or a registered alias.
 
 ## Read the API
 
@@ -210,4 +396,5 @@ the union of its Axiom and EUROMOD Microcosm source rows. The publisher
 materializes both sets, and their geography intersections, for every source.
 Selecting a sample therefore scores all models and standalone datasets against
 the same facts rather than applying each source's own calibration-exposure
-labels.
+labels. A run with no Microcosm source, such as a standalone EUROMOD country,
+has no calibration sample, so its bundle has no sample groups.

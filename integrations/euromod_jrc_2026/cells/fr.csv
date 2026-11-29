@@ -1,0 +1,546 @@
+table,table_row,variable,row_label,row_kind,simulated,components_simulated,year,euromod_printed,external_printed,unit,pdf_page
+A3.1,1,yse,Self-employment income (yse),component,N,,2022,"2,689","3,275",thousand persons,169
+A3.1,1,yse,Self-employment income (yse),component,N,,2023,"2,857","3,349",thousand persons,169
+A3.1,1,yse,Self-employment income (yse),component,N,,2024,"2,857",,thousand persons,169
+A3.1,1,yse,Self-employment income (yse),component,N,,2025,"2,857",,thousand persons,169
+A3.1,2,yem00,Regular hours employment income (yem00),component,N,,2022,"30,268","26,844",thousand persons,169
+A3.1,2,yem00,Regular hours employment income (yem00),component,N,,2023,"30,261","26,998",thousand persons,169
+A3.1,2,yem00,Regular hours employment income (yem00),component,N,,2024,"30,261","27,136",thousand persons,169
+A3.1,2,yem00,Regular hours employment income (yem00),component,N,,2025,"30,261",,thousand persons,169
+A3.1,3,yemxp,Overtime pay (yemxp),component,N,,2022,"13,774",,thousand persons,169
+A3.1,3,yemxp,Overtime pay (yemxp),component,N,,2023,"13,339",,thousand persons,169
+A3.1,3,yemxp,Overtime pay (yemxp),component,N,,2024,"13,339",,thousand persons,169
+A3.1,3,yemxp,Overtime pay (yemxp),component,N,,2025,"13,339",,thousand persons,169
+A3.1,4,yemmc_s,Covid-19 compensation paid by the firm (yemmc_s),component,Y,,2022,0,,thousand persons,169
+A3.1,4,yemmc_s,Covid-19 compensation paid by the firm (yemmc_s),component,Y,,2023,0,,thousand persons,169
+A3.1,4,yemmc_s,Covid-19 compensation paid by the firm (yemmc_s),component,Y,,2024,0,,thousand persons,169
+A3.1,4,yemmc_s,Covid-19 compensation paid by the firm (yemmc_s),component,Y,,2025,0,,thousand persons,169
+A3.1,5,ypp,income from private pensions (ypp),component,N,,2022,403,"1,610",thousand persons,169
+A3.1,5,ypp,income from private pensions (ypp),component,N,,2023,0,"1,730",thousand persons,169
+A3.1,5,ypp,income from private pensions (ypp),component,N,,2024,0,,thousand persons,169
+A3.1,5,ypp,income from private pensions (ypp),component,N,,2025,0,,thousand persons,169
+A3.1,6,yiy,income from investments (yiy),component,N,,2022,"38,129",,thousand persons,169
+A3.1,6,yiy,income from investments (yiy),component,N,,2023,"39,508",,thousand persons,169
+A3.1,6,yiy,income from investments (yiy),component,N,,2024,"39,508",,thousand persons,169
+A3.1,6,yiy,income from investments (yiy),component,N,,2025,"39,508",,thousand persons,169
+A3.1,7,ypr,income from rent (ypr),component,N,,2022,"7,599",,thousand persons,169
+A3.1,7,ypr,income from rent (ypr),component,N,,2023,"7,774",,thousand persons,169
+A3.1,7,ypr,income from rent (ypr),component,N,,2024,"7,774",,thousand persons,169
+A3.1,7,ypr,income from rent (ypr),component,N,,2025,"7,774",,thousand persons,169
+A3.1,8,yot,income received by children under 16 (yot),component,N,,2022,"1,107",,thousand persons,169
+A3.1,8,yot,income received by children under 16 (yot),component,N,,2023,"1,104",,thousand persons,169
+A3.1,8,yot,income received by children under 16 (yot),component,N,,2024,"1,104",,thousand persons,169
+A3.1,8,yot,income received by children under 16 (yot),component,N,,2025,"1,104",,thousand persons,169
+A3.1,9,ypt,income received through private transfers (ypt),component,N,,2022,"2,529",,thousand persons,169
+A3.1,9,ypt,income received through private transfers (ypt),component,N,,2023,"2,647",,thousand persons,169
+A3.1,9,ypt,income received through private transfers (ypt),component,N,,2024,"2,647",,thousand persons,169
+A3.1,9,ypt,income received through private transfers (ypt),component,N,,2025,"2,647",,thousand persons,169
+A3.1,10,xmp,maintainance payments (xmp),component,N,,2022,"6,009",,thousand persons,169
+A3.1,10,xmp,maintainance payments (xmp),component,N,,2023,"5,955",,thousand persons,169
+A3.1,10,xmp,maintainance payments (xmp),component,N,,2024,"5,955",,thousand persons,169
+A3.1,10,xmp,maintainance payments (xmp),component,N,,2025,"5,955",,thousand persons,169
+A3.2,1,yse,Self-employment income (yse),component,N,,2022,"85,087","131,800",million national currency per year,171
+A3.2,1,yse,Self-employment income (yse),component,N,,2023,"84,803","137,300",million national currency per year,171
+A3.2,1,yse,Self-employment income (yse),component,N,,2024,"86,683","138,055",million national currency per year,171
+A3.2,1,yse,Self-employment income (yse),component,N,,2025,"88,857",,million national currency per year,171
+A3.2,2,yem00,Regular hours employment income (yem00),component,N,,2022,"830,534","1,019,600",million national currency per year,171
+A3.2,2,yem00,Regular hours employment income (yem00),component,N,,2023,"871,794","1,070,800",million national currency per year,171
+A3.2,2,yem00,Regular hours employment income (yem00),component,N,,2024,"891,006","1,122,198",million national currency per year,171
+A3.2,2,yem00,Regular hours employment income (yem00),component,N,,2025,"913,348","1,137,909",million national currency per year,171
+A3.2,3,yemxp,Overtime pay (yemxp),component,N,,2022,"145,480",,million national currency per year,171
+A3.2,3,yemxp,Overtime pay (yemxp),component,N,,2023,"151,257",,million national currency per year,171
+A3.2,3,yemxp,Overtime pay (yemxp),component,N,,2024,"154,731",,million national currency per year,171
+A3.2,3,yemxp,Overtime pay (yemxp),component,N,,2025,"158,611",,million national currency per year,171
+A3.2,4,yemmc_s,Covid-19 compensation paid by the firm (yemmc_s),component,Y,,2022,0,,million national currency per year,171
+A3.2,4,yemmc_s,Covid-19 compensation paid by the firm (yemmc_s),component,Y,,2023,0,,million national currency per year,171
+A3.2,4,yemmc_s,Covid-19 compensation paid by the firm (yemmc_s),component,Y,,2024,0,,million national currency per year,171
+A3.2,4,yemmc_s,Covid-19 compensation paid by the firm (yemmc_s),component,Y,,2025,0,,million national currency per year,171
+A3.2,5,ypp,income from private pensions (ypp),component,N,,2022,773,"1,600",million national currency per year,171
+A3.2,5,ypp,income from private pensions (ypp),component,N,,2023,0,,million national currency per year,171
+A3.2,5,ypp,income from private pensions (ypp),component,N,,2024,0,,million national currency per year,171
+A3.2,5,ypp,income from private pensions (ypp),component,N,,2025,0,,million national currency per year,171
+A3.2,6,yiy,income from investments (yiy),component,N,,2022,"87,165","115,400",million national currency per year,171
+A3.2,6,yiy,income from investments (yiy),component,N,,2023,"114,668","136,500",million national currency per year,171
+A3.2,6,yiy,income from investments (yiy),component,N,,2024,"116,017","144,281",million national currency per year,171
+A3.2,6,yiy,income from investments (yiy),component,N,,2025,"116,692","143,992",million national currency per year,171
+A3.2,7,ypr,income from rent (ypr),component,N,,2022,"38,151","224,000",million national currency per year,171
+A3.2,7,ypr,income from rent (ypr),component,N,,2023,"39,220","262,000",million national currency per year,171
+A3.2,7,ypr,income from rent (ypr),component,N,,2024,"40,301",,million national currency per year,171
+A3.2,7,ypr,income from rent (ypr),component,N,,2025,"40,728",,million national currency per year,171
+A3.2,8,yot,income received by children under 16 (yot),component,N,,2022,214,,million national currency per year,171
+A3.2,8,yot,income received by children under 16 (yot),component,N,,2023,236,,million national currency per year,171
+A3.2,8,yot,income received by children under 16 (yot),component,N,,2024,236,,million national currency per year,171
+A3.2,8,yot,income received by children under 16 (yot),component,N,,2025,236,,million national currency per year,171
+A3.2,9,ypt,income received through private transfers (ypt),component,N,,2022,"8,205",,million national currency per year,171
+A3.2,9,ypt,income received through private transfers (ypt),component,N,,2023,"9,227",,million national currency per year,171
+A3.2,9,ypt,income received through private transfers (ypt),component,N,,2024,"9,431",,million national currency per year,171
+A3.2,9,ypt,income received through private transfers (ypt),component,N,,2025,"9,668",,million national currency per year,171
+A3.2,10,xmp,maintainance payments (xmp),component,N,,2022,"20,057",,million national currency per year,171
+A3.2,10,xmp,maintainance payments (xmp),component,N,,2023,"19,584",,million national currency per year,171
+A3.2,10,xmp,maintainance payments (xmp),component,N,,2024,"20,037",,million national currency per year,171
+A3.2,10,xmp,maintainance payments (xmp),component,N,,2025,"20,226",,million national currency per year,171
+A3.3,1,tin_s,Personal income tax (IRPP) (tin_s),component,Y,,2022,"17,466","18,245",thousand persons,172
+A3.3,1,tin_s,Personal income tax (IRPP) (tin_s),component,Y,,2023,"19,621","18,674",thousand persons,172
+A3.3,1,tin_s,Personal income tax (IRPP) (tin_s),component,Y,,2024,"19,272",,thousand persons,172
+A3.3,1,tin_s,Personal income tax (IRPP) (tin_s),component,Y,,2025,"19,410",,thousand persons,172
+A3.3,2,tpr,Property taxes (tpr),component,N,,2022,"27,635",,thousand persons,172
+A3.3,2,tpr,Property taxes (tpr),component,N,,2023,"27,249",,thousand persons,172
+A3.3,2,tpr,Property taxes (tpr),component,N,,2024,"27,249",,thousand persons,172
+A3.3,2,tpr,Property taxes (tpr),component,N,,2025,"27,249",,thousand persons,172
+A3.3,3,tscxc_s,Generalized social contributions (CSG) (tscxc_s),component,Y,,2022,"48,386",,thousand persons,172
+A3.3,3,tscxc_s,Generalized social contributions (CSG) (tscxc_s),component,Y,,2023,"48,605",,thousand persons,172
+A3.3,3,tscxc_s,Generalized social contributions (CSG) (tscxc_s),component,Y,,2024,"48,599",,thousand persons,172
+A3.3,3,tscxc_s,Generalized social contributions (CSG) (tscxc_s),component,Y,,2025,"48,553",,thousand persons,172
+A3.3,4,tscdf_s,Contributions for debt repayment (CRDS) (tscdf_s),component,Y,,2022,"50,404",,thousand persons,172
+A3.3,4,tscdf_s,Contributions for debt repayment (CRDS) (tscdf_s),component,Y,,2023,"50,295",,thousand persons,172
+A3.3,4,tscdf_s,Contributions for debt repayment (CRDS) (tscdf_s),component,Y,,2024,"50,295",,thousand persons,172
+A3.3,4,tscdf_s,Contributions for debt repayment (CRDS) (tscdf_s),component,Y,,2025,"50,295",,thousand persons,172
+A3.3,5,tsckt_s,Social insurance contributions on capital income (tsckt_s),component,Y,,2022,"38,347",,thousand persons,172
+A3.3,5,tsckt_s,Social insurance contributions on capital income (tsckt_s),component,Y,,2023,"39,726",,thousand persons,172
+A3.3,5,tsckt_s,Social insurance contributions on capital income (tsckt_s),component,Y,,2024,"39,726",,thousand persons,172
+A3.3,5,tsckt_s,Social insurance contributions on capital income (tsckt_s),component,Y,,2025,"39,726",,thousand persons,172
+A3.3,6,tinto_s,Exceptional contributions on high income earners (CEHR) (tinto_s),component,Y,,2022,27,,thousand persons,172
+A3.3,6,tinto_s,Exceptional contributions on high income earners (CEHR) (tinto_s),component,Y,,2023,42,,thousand persons,172
+A3.3,6,tinto_s,Exceptional contributions on high income earners (CEHR) (tinto_s),component,Y,,2024,45,,thousand persons,172
+A3.3,6,tinto_s,Exceptional contributions on high income earners (CEHR) (tinto_s),component,Y,,2025,51,,thousand persons,172
+A3.3,7,tinto01_s,Differential contribution on high income (CDHR) (tinto01_s),component,Y,,2022,0,,thousand persons,172
+A3.3,7,tinto01_s,Differential contribution on high income (CDHR) (tinto01_s),component,Y,,2023,0,,thousand persons,172
+A3.3,7,tinto01_s,Differential contribution on high income (CDHR) (tinto01_s),component,Y,,2024,0,,thousand persons,172
+A3.3,7,tinto01_s,Differential contribution on high income (CDHR) (tinto01_s),component,Y,,2025,9,,thousand persons,172
+A3.3,8,twl,Wealth tax (ISF) (twl),component,N,,2022,"17,812",,thousand persons,172
+A3.3,8,twl,Wealth tax (ISF) (twl),component,N,,2023,"28,235",,thousand persons,172
+A3.3,8,twl,Wealth tax (ISF) (twl),component,N,,2024,"28,235",,thousand persons,172
+A3.3,8,twl,Wealth tax (ISF) (twl),component,N,,2025,"28,235",,thousand persons,172
+A3.3,9,tmu,Residential tax (TH) (tmu),component,N,,2022,0,,thousand persons,172
+A3.3,9,tmu,Residential tax (TH) (tmu),component,N,,2023,0,,thousand persons,172
+A3.3,9,tmu,Residential tax (TH) (tmu),component,N,,2024,0,,thousand persons,172
+A3.3,9,tmu,Residential tax (TH) (tmu),component,N,,2025,0,,thousand persons,172
+A3.3,10,ils_sicee,Employee Social Insurance Contributions (ils_sicee),aggregate,not_printed,Y,2022,"30,268","26,844",thousand persons,172
+A3.3,10,ils_sicee,Employee Social Insurance Contributions (ils_sicee),aggregate,not_printed,Y,2023,"30,261","26,998",thousand persons,172
+A3.3,10,ils_sicee,Employee Social Insurance Contributions (ils_sicee),aggregate,not_printed,Y,2024,"30,261","27,136",thousand persons,172
+A3.3,11,tsceesi_s,Sinckness insurance contributions (tsceesi_s),component,Y,,2022,0,,thousand persons,172
+A3.3,11,tsceesi_s,Sinckness insurance contributions (tsceesi_s),component,Y,,2023,0,,thousand persons,172
+A3.3,11,tsceesi_s,Sinckness insurance contributions (tsceesi_s),component,Y,,2024,0,,thousand persons,172
+A3.3,11,tsceesi_s,Sinckness insurance contributions (tsceesi_s),component,Y,,2025,0,,thousand persons,172
+A3.3,12,tsceepi_s,Pension insurance contributions (tsceepi_s),component,Y,,2022,"30,268",,thousand persons,172
+A3.3,12,tsceepi_s,Pension insurance contributions (tsceepi_s),component,Y,,2023,"30,261",,thousand persons,172
+A3.3,12,tsceepi_s,Pension insurance contributions (tsceepi_s),component,Y,,2024,"30,261",,thousand persons,172
+A3.3,12,tsceepi_s,Pension insurance contributions (tsceepi_s),component,Y,,2025,"30,261",,thousand persons,172
+A3.3,13,tsceeui_s,Unemployment insurance contributions (tsceeui_s),component,Y,,2022,"12,827",,thousand persons,172
+A3.3,13,tsceeui_s,Unemployment insurance contributions (tsceeui_s),component,Y,,2023,"13,333",,thousand persons,172
+A3.3,13,tsceeui_s,Unemployment insurance contributions (tsceeui_s),component,Y,,2024,"13,342",,thousand persons,172
+A3.3,13,tsceeui_s,Unemployment insurance contributions (tsceeui_s),component,Y,,2025,"13,346",,thousand persons,172
+A3.3,14,ils_sicse,Self-employed Social Insurance Contributions (ils_sicse),aggregate,not_printed,Y,2022,"2,811","3,275",thousand persons,172
+A3.3,14,ils_sicse,Self-employed Social Insurance Contributions (ils_sicse),aggregate,not_printed,Y,2023,"2,965","3,349",thousand persons,172
+A3.3,15,tscsefa_s,Family benefits insurance contributions (tscsefa_s),component,Y,,2022,583,,thousand persons,172
+A3.3,15,tscsefa_s,Family benefits insurance contributions (tscsefa_s),component,Y,,2023,525,,thousand persons,172
+A3.3,15,tscsefa_s,Family benefits insurance contributions (tscsefa_s),component,Y,,2024,506,,thousand persons,172
+A3.3,15,tscsefa_s,Family benefits insurance contributions (tscsefa_s),component,Y,,2025,508,,thousand persons,172
+A3.3,16,tscsesi_s,Sickness insurance contributions (tscsesi_s),component,Y,,2022,"2,811",,thousand persons,172
+A3.3,16,tscsesi_s,Sickness insurance contributions (tscsesi_s),component,Y,,2023,"2,809",,thousand persons,172
+A3.3,16,tscsesi_s,Sickness insurance contributions (tscsesi_s),component,Y,,2024,"2,805",,thousand persons,172
+A3.3,16,tscsesi_s,Sickness insurance contributions (tscsesi_s),component,Y,,2025,"2,809",,thousand persons,172
+A3.3,17,tscsepi_s,Pension insurance contributions (tscsepi_s),component,Y,,2022,"2,811",,thousand persons,172
+A3.3,17,tscsepi_s,Pension insurance contributions (tscsepi_s),component,Y,,2023,"2,965",,thousand persons,172
+A3.3,17,tscsepi_s,Pension insurance contributions (tscsepi_s),component,Y,,2024,"2,965",,thousand persons,172
+A3.3,17,tscsepi_s,Pension insurance contributions (tscsepi_s),component,Y,,2025,"2,965",,thousand persons,172
+A3.3,18,tscsedi_s,Death & invalidity insurance (tscsedi_s),component,Y,,2022,"2,689",,thousand persons,172
+A3.3,18,tscsedi_s,Death & invalidity insurance (tscsedi_s),component,Y,,2023,"2,857",,thousand persons,172
+A3.3,18,tscsedi_s,Death & invalidity insurance (tscsedi_s),component,Y,,2024,"2,857",,thousand persons,172
+A3.3,18,tscsedi_s,Death & invalidity insurance (tscsedi_s),component,Y,,2025,"2,857",,thousand persons,172
+A3.3,19,tscseir_s,Professional training contribution (only for artisans & I&T) (tscseir_s),component,Y,,2022,"2,446",,thousand persons,172
+A3.3,19,tscseir_s,Professional training contribution (only for artisans & I&T) (tscseir_s),component,Y,,2023,"2,587",,thousand persons,172
+A3.3,19,tscseir_s,Professional training contribution (only for artisans & I&T) (tscseir_s),component,Y,,2024,"2,587",,thousand persons,172
+A3.3,19,tscseir_s,Professional training contribution (only for artisans & I&T) (tscseir_s),component,Y,,2025,"2,587",,thousand persons,172
+A3.3,20,ils_sicer,Employer Social Insurance Contributions (ils_sicer),aggregate,not_printed,Y,2022,"24,399","26,844",thousand persons,173
+A3.3,20,ils_sicer,Employer Social Insurance Contributions (ils_sicer),aggregate,not_printed,Y,2023,"30,244","26,998",thousand persons,173
+A3.3,20,ils_sicer,Employer Social Insurance Contributions (ils_sicer),aggregate,not_printed,Y,2024,"30,250","27,136",thousand persons,173
+A3.3,21,tscersi_s,Sickness insurance contributions (tscersi_s),component,Y,,2022,"30,268",,thousand persons,173
+A3.3,21,tscersi_s,Sickness insurance contributions (tscersi_s),component,Y,,2023,"30,261",,thousand persons,173
+A3.3,21,tscersi_s,Sickness insurance contributions (tscersi_s),component,Y,,2024,"30,261",,thousand persons,173
+A3.3,21,tscersi_s,Sickness insurance contributions (tscersi_s),component,Y,,2025,"30,261",,thousand persons,173
+A3.3,22,tscerfa_s,Family benefits insurance contributions (tscerfa_s),component,Y,,2022,"30,268",,thousand persons,173
+A3.3,22,tscerfa_s,Family benefits insurance contributions (tscerfa_s),component,Y,,2023,"30,261",,thousand persons,173
+A3.3,22,tscerfa_s,Family benefits insurance contributions (tscerfa_s),component,Y,,2024,"30,261",,thousand persons,173
+A3.3,22,tscerfa_s,Family benefits insurance contributions (tscerfa_s),component,Y,,2025,"30,261",,thousand persons,173
+A3.3,23,tscerho_s,Housing benefits insurance contributions (tscerho_s),component,Y,,2022,"30,255",,thousand persons,173
+A3.3,23,tscerho_s,Housing benefits insurance contributions (tscerho_s),component,Y,,2023,"30,229",,thousand persons,173
+A3.3,23,tscerho_s,Housing benefits insurance contributions (tscerho_s),component,Y,,2024,"30,229",,thousand persons,173
+A3.3,23,tscerho_s,Housing benefits insurance contributions (tscerho_s),component,Y,,2025,"30,229",,thousand persons,173
+A3.3,24,tscerpi_s,"""Pension insurance contributions (includes main contribution, CET & AGF)"" (tscerpi_s)",component,Y,,2022,"30,268",,thousand persons,173
+A3.3,24,tscerpi_s,"""Pension insurance contributions (includes main contribution, CET & AGF)"" (tscerpi_s)",component,Y,,2023,"30,261",,thousand persons,173
+A3.3,24,tscerpi_s,"""Pension insurance contributions (includes main contribution, CET & AGF)"" (tscerpi_s)",component,Y,,2024,"30,261",,thousand persons,173
+A3.3,24,tscerpi_s,"""Pension insurance contributions (includes main contribution, CET & AGF)"" (tscerpi_s)",component,Y,,2025,"30,261",,thousand persons,173
+A3.3,25,tscerot_s,Contingency insurance for white collar workers (tscerot_s),component,Y,,2022,"13,130",,thousand persons,173
+A3.3,25,tscerot_s,Contingency insurance for white collar workers (tscerot_s),component,Y,,2023,"13,681",,thousand persons,173
+A3.3,25,tscerot_s,Contingency insurance for white collar workers (tscerot_s),component,Y,,2024,"13,681",,thousand persons,173
+A3.3,25,tscerot_s,Contingency insurance for white collar workers (tscerot_s),component,Y,,2025,"13,681",,thousand persons,173
+A3.3,26,tscerui_s,Unemployment insurance contributions (tscerui_s),component,Y,,2022,"30,268",,thousand persons,173
+A3.3,26,tscerui_s,Unemployment insurance contributions (tscerui_s),component,Y,,2023,"30,261",,thousand persons,173
+A3.3,26,tscerui_s,Unemployment insurance contributions (tscerui_s),component,Y,,2024,"30,261",,thousand persons,173
+A3.3,26,tscerui_s,Unemployment insurance contributions (tscerui_s),component,Y,,2025,"30,261",,thousand persons,173
+A3.3,27,tscerir_s,Professional training (tscerir_s),component,Y,,2022,"30,268",,thousand persons,173
+A3.3,27,tscerir_s,Professional training (tscerir_s),component,Y,,2023,"30,229",,thousand persons,173
+A3.3,27,tscerir_s,Professional training (tscerir_s),component,Y,,2024,"30,229",,thousand persons,173
+A3.3,27,tscerir_s,Professional training (tscerir_s),component,Y,,2025,"30,229",,thousand persons,173
+A3.3,28,tscerap_s,Apprenticeship tax (tscerap_s),component,Y,,2022,"30,268",,thousand persons,173
+A3.3,28,tscerap_s,Apprenticeship tax (tscerap_s),component,Y,,2023,"30,261",,thousand persons,173
+A3.3,28,tscerap_s,Apprenticeship tax (tscerap_s),component,Y,,2024,"30,261",,thousand persons,173
+A3.3,28,tscerap_s,Apprenticeship tax (tscerap_s),component,Y,,2025,"30,261",,thousand persons,173
+A3.3,29,tscerrd_s,Reductions in employers’ social security contributions (Fillon reduction) (tscerrd_s),component,Y,,2022,"17,828",,thousand persons,173
+A3.3,29,tscerrd_s,Reductions in employers’ social security contributions (Fillon reduction) (tscerrd_s),component,Y,,2023,"17,999",,thousand persons,173
+A3.3,29,tscerrd_s,Reductions in employers’ social security contributions (Fillon reduction) (tscerrd_s),component,Y,,2024,"17,985",,thousand persons,173
+A3.3,29,tscerrd_s,Reductions in employers’ social security contributions (Fillon reduction) (tscerrd_s),component,Y,,2025,"17,804",,thousand persons,173
+A3.4,1,tin_s,Personal income tax (IRPP) (tin_s),component,Y,,2022,"77,395","82,075",million national currency per year,176
+A3.4,1,tin_s,Personal income tax (IRPP) (tin_s),component,Y,,2023,"82,096","83,547",million national currency per year,176
+A3.4,1,tin_s,Personal income tax (IRPP) (tin_s),component,Y,,2024,"82,719",,million national currency per year,176
+A3.4,1,tin_s,Personal income tax (IRPP) (tin_s),component,Y,,2025,"85,543",,million national currency per year,176
+A3.4,2,tpr,Property taxes (tpr),component,N,,2022,"32,924",,million national currency per year,176
+A3.4,2,tpr,Property taxes (tpr),component,N,,2023,"20,996",,million national currency per year,176
+A3.4,2,tpr,Property taxes (tpr),component,N,,2024,"21,915",,million national currency per year,176
+A3.4,2,tpr,Property taxes (tpr),component,N,,2025,"22,120",,million national currency per year,176
+A3.4,3,tscxc_s,Generalized social contributions (CSG) (tscxc_s),component,Y,,2022,"133,454","141,064",million national currency per year,176
+A3.4,3,tscxc_s,Generalized social contributions (CSG) (tscxc_s),component,Y,,2023,"142,294","147,450",million national currency per year,176
+A3.4,3,tscxc_s,Generalized social contributions (CSG) (tscxc_s),component,Y,,2024,"146,101","153,131",million national currency per year,176
+A3.4,3,tscxc_s,Generalized social contributions (CSG) (tscxc_s),component,Y,,2025,"148,915",,million national currency per year,176
+A3.4,4,tscdf_s,Contributions for debt repayment (CRDS) (tscdf_s),component,Y,,2022,"7,944","8,338",million national currency per year,176
+A3.4,4,tscdf_s,Contributions for debt repayment (CRDS) (tscdf_s),component,Y,,2023,"8,412","8,727",million national currency per year,176
+A3.4,4,tscdf_s,Contributions for debt repayment (CRDS) (tscdf_s),component,Y,,2024,"8,659","9,084",million national currency per year,176
+A3.4,4,tscdf_s,Contributions for debt repayment (CRDS) (tscdf_s),component,Y,,2025,"8,855",,million national currency per year,176
+A3.4,5,tsckt_s,Social insurance contributions on capital income (tsckt_s),component,Y,,2022,"9,399","7,203",million national currency per year,176
+A3.4,5,tsckt_s,Social insurance contributions on capital income (tsckt_s),component,Y,,2023,"11,542","7,167",million national currency per year,176
+A3.4,5,tsckt_s,Social insurance contributions on capital income (tsckt_s),component,Y,,2024,"11,724","6,899",million national currency per year,176
+A3.4,5,tsckt_s,Social insurance contributions on capital income (tsckt_s),component,Y,,2025,"11,806","7,731",million national currency per year,176
+A3.4,6,tinto_s,Exceptional contributions on high income earners (CEHR) (tinto_s),component,Y,,2022,135,,million national currency per year,176
+A3.4,6,tinto_s,Exceptional contributions on high income earners (CEHR) (tinto_s),component,Y,,2023,259,,million national currency per year,176
+A3.4,6,tinto_s,Exceptional contributions on high income earners (CEHR) (tinto_s),component,Y,,2024,276,,million national currency per year,176
+A3.4,6,tinto_s,Exceptional contributions on high income earners (CEHR) (tinto_s),component,Y,,2025,294,,million national currency per year,176
+A3.4,7,tinto01_s,Differential contribution on high income (CDHR) (tinto01_s),component,Y,,2025,137,,million national currency per year,176
+A3.4,8,twl,Wealth tax (ISF) (twl),component,N,,2022,"19,927","2,270",million national currency per year,176
+A3.4,8,twl,Wealth tax (ISF) (twl),component,N,,2023,"21,009","2,296",million national currency per year,176
+A3.4,8,twl,Wealth tax (ISF) (twl),component,N,,2024,"24,663","2,678",million national currency per year,176
+A3.4,8,twl,Wealth tax (ISF) (twl),component,N,,2025,"24,937",,million national currency per year,176
+A3.4,9,tmu,Residential tax (TH) (tmu),component,N,,2022,0,"5,468",million national currency per year,176
+A3.4,9,tmu,Residential tax (TH) (tmu),component,N,,2023,0,"2,754",million national currency per year,176
+A3.4,9,tmu,Residential tax (TH) (tmu),component,N,,2024,0,"3,317",million national currency per year,176
+A3.4,9,tmu,Residential tax (TH) (tmu),component,N,,2025,0,,million national currency per year,176
+A3.4,10,ils_sicee,Employee Social Insurance Contributions (ils_sicee),aggregate,not_printed,Y,2022,"93,678","96,734",million national currency per year,176
+A3.4,10,ils_sicee,Employee Social Insurance Contributions (ils_sicee),aggregate,not_printed,Y,2023,"97,919","101,910",million national currency per year,176
+A3.4,11,tsceesi_s,Sinckness insurance contributions (tsceesi_s),component,Y,,2022,0,,million national currency per year,176
+A3.4,11,tsceesi_s,Sinckness insurance contributions (tsceesi_s),component,Y,,2023,0,,million national currency per year,176
+A3.4,11,tsceesi_s,Sinckness insurance contributions (tsceesi_s),component,Y,,2024,0,,million national currency per year,176
+A3.4,11,tsceesi_s,Sinckness insurance contributions (tsceesi_s),component,Y,,2025,0,,million national currency per year,176
+A3.4,12,tsceepi_s,Pension insurance contributions (tsceepi_s),component,Y,,2022,"93,585",,million national currency per year,176
+A3.4,12,tsceepi_s,Pension insurance contributions (tsceepi_s),component,Y,,2023,"97,819",,million national currency per year,176
+A3.4,12,tsceepi_s,Pension insurance contributions (tsceepi_s),component,Y,,2024,"100,079",,million national currency per year,176
+A3.4,12,tsceepi_s,Pension insurance contributions (tsceepi_s),component,Y,,2025,"102,555",,million national currency per year,176
+A3.4,13,tsceeui_s,Unemployment insurance contributions (tsceeui_s),component,Y,,2022,93,,million national currency per year,176
+A3.4,13,tsceeui_s,Unemployment insurance contributions (tsceeui_s),component,Y,,2023,100,,million national currency per year,176
+A3.4,13,tsceeui_s,Unemployment insurance contributions (tsceeui_s),component,Y,,2024,102,,million national currency per year,176
+A3.4,13,tsceeui_s,Unemployment insurance contributions (tsceeui_s),component,Y,,2025,105,,million national currency per year,176
+A3.4,14,ils_sicse,Self-employed Social Insurance Contributions (ils_sicse),aggregate,not_printed,Y,2022,"22,893","16,100",million national currency per year,176
+A3.4,14,ils_sicse,Self-employed Social Insurance Contributions (ils_sicse),aggregate,not_printed,Y,2023,"23,216","15,180",million national currency per year,176
+A3.4,14,ils_sicse,Self-employed Social Insurance Contributions (ils_sicse),aggregate,not_printed,Y,2024,"23,848","16,446",million national currency per year,176
+A3.4,14,ils_sicse,Self-employed Social Insurance Contributions (ils_sicse),aggregate,not_printed,Y,2025,"24,412","18,822",million national currency per year,176
+A3.4,15,tscsefa_s,Family benefits insurance contributions (tscsefa_s),component,Y,,2022,"1,531",,million national currency per year,176
+A3.4,15,tscsefa_s,Family benefits insurance contributions (tscsefa_s),component,Y,,2023,"1,369",,million national currency per year,176
+A3.4,15,tscsefa_s,Family benefits insurance contributions (tscsefa_s),component,Y,,2024,"1,358",,million national currency per year,176
+A3.4,15,tscsefa_s,Family benefits insurance contributions (tscsefa_s),component,Y,,2025,"1,405",,million national currency per year,176
+A3.4,16,tscsesi_s,Sickness insurance contributions (tscsesi_s),component,Y,,2022,"5,507",,million national currency per year,176
+A3.4,16,tscsesi_s,Sickness insurance contributions (tscsesi_s),component,Y,,2023,"5,157",,million national currency per year,176
+A3.4,16,tscsesi_s,Sickness insurance contributions (tscsesi_s),component,Y,,2024,"5,239",,million national currency per year,176
+A3.4,16,tscsesi_s,Sickness insurance contributions (tscsesi_s),component,Y,,2025,"5,375",,million national currency per year,176
+A3.4,17,tscsepi_s,Pension insurance contributions (tscsepi_s),component,Y,,2022,"15,460",,million national currency per year,176
+A3.4,17,tscsepi_s,Pension insurance contributions (tscsepi_s),component,Y,,2023,"16,246",,million national currency per year,176
+A3.4,17,tscsepi_s,Pension insurance contributions (tscsepi_s),component,Y,,2024,"16,782",,million national currency per year,176
+A3.4,17,tscsepi_s,Pension insurance contributions (tscsepi_s),component,Y,,2025,"17,156",,million national currency per year,176
+A3.4,18,tscsedi_s,Death & invalidity insurance (tscsedi_s),component,Y,,2022,138,,million national currency per year,176
+A3.4,18,tscsedi_s,Death & invalidity insurance (tscsedi_s),component,Y,,2023,155,,million national currency per year,176
+A3.4,18,tscsedi_s,Death & invalidity insurance (tscsedi_s),component,Y,,2024,163,,million national currency per year,176
+A3.4,18,tscsedi_s,Death & invalidity insurance (tscsedi_s),component,Y,,2025,166,,million national currency per year,176
+A3.4,19,tscseir_s,Professional training contribution (only for artisans & I&T) (tscseir_s),component,Y,,2022,257,,million national currency per year,176
+A3.4,19,tscseir_s,Professional training contribution (only for artisans & I&T) (tscseir_s),component,Y,,2023,290,,million national currency per year,176
+A3.4,19,tscseir_s,Professional training contribution (only for artisans & I&T) (tscseir_s),component,Y,,2024,306,,million national currency per year,176
+A3.4,19,tscseir_s,Professional training contribution (only for artisans & I&T) (tscseir_s),component,Y,,2025,310,,million national currency per year,176
+A3.4,20,ils_sicer,Employer Social Insurance Contributions (ils_sicer),aggregate,not_printed,Y,2023,"313,636","281,881",million national currency per year,177
+A3.4,21,tscersi_s,Sickness insurance contributions (tscersi_s),component,Y,,2022,"90,919",,million national currency per year,177
+A3.4,21,tscersi_s,Sickness insurance contributions (tscersi_s),component,Y,,2023,"94,707",,million national currency per year,177
+A3.4,21,tscersi_s,Sickness insurance contributions (tscersi_s),component,Y,,2024,"96,850",,million national currency per year,177
+A3.4,21,tscersi_s,Sickness insurance contributions (tscersi_s),component,Y,,2025,"103,832",,million national currency per year,177
+A3.4,22,tscerfa_s,Family benefits insurance contributions (tscerfa_s),component,Y,,2022,"37,605",,million national currency per year,177
+A3.4,22,tscerfa_s,Family benefits insurance contributions (tscerfa_s),component,Y,,2023,"39,390",,million national currency per year,177
+A3.4,22,tscerfa_s,Family benefits insurance contributions (tscerfa_s),component,Y,,2024,"40,261",,million national currency per year,177
+A3.4,22,tscerfa_s,Family benefits insurance contributions (tscerfa_s),component,Y,,2025,"41,831",,million national currency per year,177
+A3.4,23,tscerho_s,Housing benefits insurance contributions (tscerho_s),component,Y,,2022,"4,880",,million national currency per year,177
+A3.4,23,tscerho_s,Housing benefits insurance contributions (tscerho_s),component,Y,,2023,"5,115",,million national currency per year,177
+A3.4,23,tscerho_s,Housing benefits insurance contributions (tscerho_s),component,Y,,2024,"5,229",,million national currency per year,177
+A3.4,23,tscerho_s,Housing benefits insurance contributions (tscerho_s),component,Y,,2025,"5,360",,million national currency per year,177
+A3.4,24,tscerpi_s,"""Pension insurance contributions (includes main contribution, CET & AGF)"" (tscerpi_s)",component,Y,,2022,"163,399",,million national currency per year,177
+A3.4,24,tscerpi_s,"""Pension insurance contributions (includes main contribution, CET & AGF)"" (tscerpi_s)",component,Y,,2023,"170,698",,million national currency per year,177
+A3.4,24,tscerpi_s,"""Pension insurance contributions (includes main contribution, CET & AGF)"" (tscerpi_s)",component,Y,,2024,"175,815",,million national currency per year,177
+A3.4,24,tscerpi_s,"""Pension insurance contributions (includes main contribution, CET & AGF)"" (tscerpi_s)",component,Y,,2025,"180,198",,million national currency per year,177
+A3.4,25,tscerot_s,Contingency insurance for white collar workers (tscerot_s),component,Y,,2022,"4,920",,million national currency per year,177
+A3.4,25,tscerot_s,Contingency insurance for white collar workers (tscerot_s),component,Y,,2023,"5,387",,million national currency per year,177
+A3.4,25,tscerot_s,Contingency insurance for white collar workers (tscerot_s),component,Y,,2024,"5,603",,million national currency per year,177
+A3.4,25,tscerot_s,Contingency insurance for white collar workers (tscerot_s),component,Y,,2025,"5,714",,million national currency per year,177
+A3.4,26,tscerui_s,Unemployment insurance contributions (tscerui_s),component,Y,,2022,"40,206",,million national currency per year,177
+A3.4,26,tscerui_s,Unemployment insurance contributions (tscerui_s),component,Y,,2023,"41,880",,million national currency per year,177
+A3.4,26,tscerui_s,Unemployment insurance contributions (tscerui_s),component,Y,,2024,"43,288",,million national currency per year,177
+A3.4,26,tscerui_s,Unemployment insurance contributions (tscerui_s),component,Y,,2025,"44,811",,million national currency per year,177
+A3.4,27,tscerir_s,Professional training (tscerir_s),component,Y,,2022,"14,152",,million national currency per year,177
+A3.4,27,tscerir_s,Professional training (tscerir_s),component,Y,,2023,"4,604",,million national currency per year,177
+A3.4,27,tscerir_s,Professional training (tscerir_s),component,Y,,2024,"4,706",,million national currency per year,177
+A3.4,27,tscerir_s,Professional training (tscerir_s),component,Y,,2025,"4,824",,million national currency per year,177
+A3.4,28,tscerap_s,Apprenticeship tax (tscerap_s),component,Y,,2022,"6,637",,million national currency per year,177
+A3.4,28,tscerap_s,Apprenticeship tax (tscerap_s),component,Y,,2023,"6,957",,million national currency per year,177
+A3.4,28,tscerap_s,Apprenticeship tax (tscerap_s),component,Y,,2024,"7,111",,million national currency per year,177
+A3.4,28,tscerap_s,Apprenticeship tax (tscerap_s),component,Y,,2025,"7,289",,million national currency per year,177
+A3.4,29,tscerrd_s,Reductions in employers’ social security contributions (Fillon reduction) (tscerrd_s),component,Y,,2022,"58,439",,million national currency per year,177
+A3.4,29,tscerrd_s,Reductions in employers’ social security contributions (Fillon reduction) (tscerrd_s),component,Y,,2023,"55,101",,million national currency per year,177
+A3.4,29,tscerrd_s,Reductions in employers’ social security contributions (Fillon reduction) (tscerrd_s),component,Y,,2024,"56,375",,million national currency per year,177
+A3.4,29,tscerrd_s,Reductions in employers’ social security contributions (Fillon reduction) (tscerrd_s),component,Y,,2025,"56,422",,million national currency per year,177
+A3.5,1,poa00,old-age pensions (poa00),component,N,,2022,"16,484","16,062",thousand persons,178
+A3.5,1,poa00,old-age pensions (poa00),component,N,,2023,"16,436","17,198",thousand persons,178
+A3.5,1,poa00,old-age pensions (poa00),component,N,,2024,"16,436",,thousand persons,178
+A3.5,1,poa00,old-age pensions (poa00),component,N,,2025,"16,436",,thousand persons,178
+A3.5,2,pdi00,disability pensions (pdi00),component,N,,2022,"1,381",721,thousand persons,178
+A3.5,2,pdi00,disability pensions (pdi00),component,N,,2023,"1,392",703,thousand persons,178
+A3.5,2,pdi00,disability pensions (pdi00),component,N,,2024,"1,392",,thousand persons,178
+A3.5,2,pdi00,disability pensions (pdi00),component,N,,2025,"1,392",,thousand persons,178
+A3.5,3,psu,survivor pensions (psu),component,N,,2022,"2,171",480,thousand persons,178
+A3.5,3,psu,survivor pensions (psu),component,N,,2023,"2,105",463,thousand persons,178
+A3.5,3,psu,survivor pensions (psu),component,N,,2024,"2,105",,thousand persons,178
+A3.5,3,psu,survivor pensions (psu),component,N,,2025,"2,105",,thousand persons,178
+A3.5,4,bchyc_s,Means-tested benefit for young children (PAJE) (bchyc_s),component,Y,,2022,811,"1,366",thousand persons,178
+A3.5,4,bchyc_s,Means-tested benefit for young children (PAJE) (bchyc_s),component,Y,,2023,971,"1,317",thousand persons,178
+A3.5,4,bchyc_s,Means-tested benefit for young children (PAJE) (bchyc_s),component,Y,,2024,"1,011","1,286",thousand persons,178
+A3.5,4,bchyc_s,Means-tested benefit for young children (PAJE) (bchyc_s),component,Y,,2025,"1,033","1,222",thousand persons,178
+A3.5,5,bsuwd_s,Means-tested Survivor Minimum Pension (Allocation veuvage AV) (bsuwd_s),component,Y,,2022,0,,thousand persons,178
+A3.5,5,bsuwd_s,Means-tested Survivor Minimum Pension (Allocation veuvage AV) (bsuwd_s),component,Y,,2023,0,,thousand persons,178
+A3.5,5,bsuwd_s,Means-tested Survivor Minimum Pension (Allocation veuvage AV) (bsuwd_s),component,Y,,2024,0,,thousand persons,178
+A3.5,5,bsuwd_s,Means-tested Survivor Minimum Pension (Allocation veuvage AV) (bsuwd_s),component,Y,,2025,0,,thousand persons,178
+A3.5,6,bunmt_s,Unemployment assitance Benefit (Allocation de solidarité spécifique ASS) (bunmt_s),component,Y,,2022,888,306,thousand persons,178
+A3.5,6,bunmt_s,Unemployment assitance Benefit (Allocation de solidarité spécifique ASS) (bunmt_s),component,Y,,2023,520,265,thousand persons,178
+A3.5,6,bunmt_s,Unemployment assitance Benefit (Allocation de solidarité spécifique ASS) (bunmt_s),component,Y,,2024,543,257,thousand persons,178
+A3.5,6,bunmt_s,Unemployment assitance Benefit (Allocation de solidarité spécifique ASS) (bunmt_s),component,Y,,2025,538,279,thousand persons,178
+A3.5,7,bchlg_s,Means-tested benefit for large families (CF) (bchlg_s),component,Y,,2022,"1,003",829,thousand persons,178
+A3.5,7,bchlg_s,Means-tested benefit for large families (CF) (bchlg_s),component,Y,,2023,904,815,thousand persons,178
+A3.5,7,bchlg_s,Means-tested benefit for large families (CF) (bchlg_s),component,Y,,2024,914,814,thousand persons,178
+A3.5,7,bchlg_s,Means-tested benefit for large families (CF) (bchlg_s),component,Y,,2025,918,,thousand persons,178
+A3.5,8,bched_s,Means tested educational grant (ARS) (bched_s),component,Y,,2022,"2,389","2,775",thousand persons,178
+A3.5,8,bched_s,Means tested educational grant (ARS) (bched_s),component,Y,,2023,"2,371","2,705",thousand persons,178
+A3.5,8,bched_s,Means tested educational grant (ARS) (bched_s),component,Y,,2024,"2,438","2,700",thousand persons,178
+A3.5,8,bched_s,Means tested educational grant (ARS) (bched_s),component,Y,,2025,"2,500",,thousand persons,178
+A3.5,9,bchba_s,Means tested birth grant (PN) (bchba_s),component,Y,,2022,206,494,thousand persons,178
+A3.5,9,bchba_s,Means tested birth grant (PN) (bchba_s),component,Y,,2023,331,446,thousand persons,178
+A3.5,9,bchba_s,Means tested birth grant (PN) (bchba_s),component,Y,,2024,340,441,thousand persons,178
+A3.5,9,bchba_s,Means tested birth grant (PN) (bchba_s),component,Y,,2025,345,,thousand persons,178
+A3.5,10,bsaoa_s,Means-tested allowance for the elderly (ASPA) (bsaoa_s),component,Y,,2022,536,691,thousand persons,178
+A3.5,10,bsaoa_s,Means-tested allowance for the elderly (ASPA) (bsaoa_s),component,Y,,2023,524,723,thousand persons,178
+A3.5,10,bsaoa_s,Means-tested allowance for the elderly (ASPA) (bsaoa_s),component,Y,,2024,521,,thousand persons,178
+A3.5,10,bsaoa_s,Means-tested allowance for the elderly (ASPA) (bsaoa_s),component,Y,,2025,524,,thousand persons,178
+A3.5,11,bdi_s,Income tested disability benefit (AAH) (bdi_s),component,Y,,2022,493,"1,188",thousand persons,178
+A3.5,11,bdi_s,Income tested disability benefit (AAH) (bdi_s),component,Y,,2023,600,"1,197",thousand persons,178
+A3.5,11,bdi_s,Income tested disability benefit (AAH) (bdi_s),component,Y,,2024,877,"1,259",thousand persons,178
+A3.5,11,bdi_s,Income tested disability benefit (AAH) (bdi_s),component,Y,,2025,879,,thousand persons,178
+A3.5,12,bchlp_s,Means-tested assistance for lone parents (API) (bchlp_s),component,Y,,2022,0,,thousand persons,178
+A3.5,12,bchlp_s,Means-tested assistance for lone parents (API) (bchlp_s),component,Y,,2023,0,,thousand persons,178
+A3.5,12,bchlp_s,Means-tested assistance for lone parents (API) (bchlp_s),component,Y,,2024,0,,thousand persons,178
+A3.5,12,bchlp_s,Means-tested assistance for lone parents (API) (bchlp_s),component,Y,,2025,0,,thousand persons,178
+A3.5,13,bsa00_s,Means-tested guaranteed minimum income (RMI/RSA) (bsa00_s),component,Y,,2022,"1,772","1,661",thousand persons,178
+A3.5,13,bsa00_s,Means-tested guaranteed minimum income (RMI/RSA) (bsa00_s),component,Y,,2023,"1,718","1,633",thousand persons,178
+A3.5,13,bsa00_s,Means-tested guaranteed minimum income (RMI/RSA) (bsa00_s),component,Y,,2024,"1,736","1,612",thousand persons,178
+A3.5,13,bsa00_s,Means-tested guaranteed minimum income (RMI/RSA) (bsa00_s),component,Y,,2025,"1,713","1,631",thousand persons,178
+A3.5,14,bhotn_s,Income tested housing allowance for those renting (AL) (bhotn_s),component,Y,,2022,"5,027","5,080",thousand persons,178
+A3.5,14,bhotn_s,Income tested housing allowance for those renting (AL) (bhotn_s),component,Y,,2023,"5,236","4,816",thousand persons,178
+A3.5,14,bhotn_s,Income tested housing allowance for those renting (AL) (bhotn_s),component,Y,,2024,"5,297","4,920",thousand persons,178
+A3.5,14,bhotn_s,Income tested housing allowance for those renting (AL) (bhotn_s),component,Y,,2025,"5,273",,thousand persons,178
+A3.5,15,tinrf_s,Refund of the working tax credit (PPE) (tinrf_s),component,Y,,2022,0,,thousand persons,178
+A3.5,15,tinrf_s,Refund of the working tax credit (PPE) (tinrf_s),component,Y,,2023,0,,thousand persons,178
+A3.5,15,tinrf_s,Refund of the working tax credit (PPE) (tinrf_s),component,Y,,2024,0,,thousand persons,178
+A3.5,15,tinrf_s,Refund of the working tax credit (PPE) (tinrf_s),component,Y,,2025,0,,thousand persons,178
+A3.5,16,bchot_s,Other means-tested allowances for families with children (bchot_s),component,Y,,2022,"4,348","4,815",thousand persons,178
+A3.5,16,bchot_s,Other means-tested allowances for families with children (bchot_s),component,Y,,2023,"7,668","4,829",thousand persons,178
+A3.5,16,bchot_s,Other means-tested allowances for families with children (bchot_s),component,Y,,2024,"7,668","4,758",thousand persons,178
+A3.5,16,bchot_s,Other means-tested allowances for families with children (bchot_s),component,Y,,2025,"7,668",,thousand persons,178
+A3.5,17,bsaot,Other means-tested benefits (bsaot),component,N,,2022,"18,652",,thousand persons,178
+A3.5,17,bsaot,Other means-tested benefits (bsaot),component,N,,2023,"7,598",,thousand persons,178
+A3.5,17,bsaot,Other means-tested benefits (bsaot),component,N,,2024,"7,598",,thousand persons,178
+A3.5,17,bsaot,Other means-tested benefits (bsaot),component,N,,2025,"7,598",,thousand persons,178
+A3.5,18,bhoot,Other means-tested housing benefits (bhoot),component,N,,2022,"1,176",,thousand persons,178
+A3.5,18,bhoot,Other means-tested housing benefits (bhoot),component,N,,2023,"1,637",,thousand persons,178
+A3.5,18,bhoot,Other means-tested housing benefits (bhoot),component,N,,2024,"1,637",,thousand persons,178
+A3.5,18,bhoot,Other means-tested housing benefits (bhoot),component,N,,2025,"1,637",,thousand persons,178
+A3.5,19,bed,Scholarships (bed),component,N,,2022,741,,thousand persons,178
+A3.5,19,bed,Scholarships (bed),component,N,,2023,862,,thousand persons,178
+A3.5,19,bed,Scholarships (bed),component,N,,2024,862,,thousand persons,178
+A3.5,19,bed,Scholarships (bed),component,N,,2025,862,,thousand persons,178
+A3.5,20,bsawk_s,Activity allowance (bsawk_s),component,Y,,2022,"4,479","4,466",thousand persons,179
+A3.5,20,bsawk_s,Activity allowance (bsawk_s),component,Y,,2023,"4,594","4,409",thousand persons,179
+A3.5,20,bsawk_s,Activity allowance (bsawk_s),component,Y,,2024,"4,790","4,280",thousand persons,179
+A3.5,20,bsawk_s,Activity allowance (bsawk_s),component,Y,,2025,"4,654",,thousand persons,179
+A3.5,21,bsaeccm_s,Covid-19 social assistance (bsaeccm_s),component,Y,,2022,0,,thousand persons,179
+A3.5,21,bsaeccm_s,Covid-19 social assistance (bsaeccm_s),component,Y,,2023,0,,thousand persons,179
+A3.5,21,bsaeccm_s,Covid-19 social assistance (bsaeccm_s),component,Y,,2024,0,,thousand persons,179
+A3.5,21,bsaeccm_s,Covid-19 social assistance (bsaeccm_s),component,Y,,2025,0,,thousand persons,179
+A3.5,22,binxp_s,Inflation compensation (binxp_s),component,Y,,2022,"23,828",,thousand persons,179
+A3.5,22,binxp_s,Inflation compensation (binxp_s),component,Y,,2023,0,,thousand persons,179
+A3.5,22,binxp_s,Inflation compensation (binxp_s),component,Y,,2024,0,,thousand persons,179
+A3.5,22,binxp_s,Inflation compensation (binxp_s),component,Y,,2025,0,,thousand persons,179
+A3.5,23,bhoey_s,Energy voucher (bhoey_s),component,Y,,2022,"11,901",,thousand persons,179
+A3.5,23,bhoey_s,Energy voucher (bhoey_s),component,Y,,2023,"5,300",,thousand persons,179
+A3.5,23,bhoey_s,Energy voucher (bhoey_s),component,Y,,2024,"5,077",,thousand persons,179
+A3.5,23,bhoey_s,Energy voucher (bhoey_s),component,Y,,2025,"4,912",,thousand persons,179
+A3.5,24,binpb_s,Inflation compensation for civil servants (binpb_s),component,Y,,2022,0,,thousand persons,179
+A3.5,24,binpb_s,Inflation compensation for civil servants (binpb_s),component,Y,,2023,"1,571",,thousand persons,179
+A3.5,24,binpb_s,Inflation compensation for civil servants (binpb_s),component,Y,,2024,0,,thousand persons,179
+A3.5,24,binpb_s,Inflation compensation for civil servants (binpb_s),component,Y,,2025,0,,thousand persons,179
+A3.5,25,bhl,Contributory sickness benefit (bhl),component,N,,2022,948,,thousand persons,179
+A3.5,25,bhl,Contributory sickness benefit (bhl),component,N,,2023,883,,thousand persons,179
+A3.5,25,bhl,Contributory sickness benefit (bhl),component,N,,2024,883,,thousand persons,179
+A3.5,25,bhl,Contributory sickness benefit (bhl),component,N,,2025,883,,thousand persons,179
+A3.5,26,bunct_s,Contributory unemployment benefit (ARE) (bunct_s),component,Y,,2022,"4,019","2,905",thousand persons,179
+A3.5,26,bunct_s,Contributory unemployment benefit (ARE) (bunct_s),component,Y,,2023,"3,800","2,963",thousand persons,179
+A3.5,26,bunct_s,Contributory unemployment benefit (ARE) (bunct_s),component,Y,,2024,"3,800","3,009",thousand persons,179
+A3.5,26,bunct_s,Contributory unemployment benefit (ARE) (bunct_s),component,Y,,2025,"3,800","3,027",thousand persons,179
+A3.5,27,bch00_s,Universal child benefit (AF) (bch00_s),component,Y,,2022,"4,650","4,592",thousand persons,179
+A3.5,27,bch00_s,Universal child benefit (AF) (bch00_s),component,Y,,2023,"4,663","4,561",thousand persons,179
+A3.5,27,bch00_s,Universal child benefit (AF) (bch00_s),component,Y,,2024,"4,659","4,517",thousand persons,179
+A3.5,27,bch00_s,Universal child benefit (AF) (bch00_s),component,Y,,2025,"4,659",,thousand persons,179
+A3.5,28,bchcc_s,Supplement for free choice of activity (CLCA) (bchcc_s),component,Y,,2022,107,212,thousand persons,179
+A3.5,28,bchcc_s,Supplement for free choice of activity (CLCA) (bchcc_s),component,Y,,2023,197,201,thousand persons,179
+A3.5,28,bchcc_s,Supplement for free choice of activity (CLCA) (bchcc_s),component,Y,,2024,197,185,thousand persons,179
+A3.5,28,bchcc_s,Supplement for free choice of activity (CLCA) (bchcc_s),component,Y,,2025,197,,thousand persons,179
+A3.5,29,bchor_s,Family support allowance (ASF) (bchor_s),component,Y,,2022,166,727,thousand persons,179
+A3.5,29,bchor_s,Family support allowance (ASF) (bchor_s),component,Y,,2023,230,787,thousand persons,179
+A3.5,29,bchor_s,Family support allowance (ASF) (bchor_s),component,Y,,2024,230,819,thousand persons,179
+A3.5,29,bchor_s,Family support allowance (ASF) (bchor_s),component,Y,,2025,230,,thousand persons,179
+A3.5,30,bmact_s,Maternity allowance (PARBEN) (bmact_s),component,Y,,2022,0,,thousand persons,179
+A3.5,30,bmact_s,Maternity allowance (PARBEN) (bmact_s),component,Y,,2023,0,,thousand persons,179
+A3.5,30,bmact_s,Maternity allowance (PARBEN) (bmact_s),component,Y,,2024,0,,thousand persons,179
+A3.5,30,bmact_s,Maternity allowance (PARBEN) (bmact_s),component,Y,,2025,0,,thousand persons,179
+A3.5,31,bpact_s,Paternity allowance (PARBEN) (bpact_s),component,Y,,2022,0,,thousand persons,179
+A3.5,31,bpact_s,Paternity allowance (PARBEN) (bpact_s),component,Y,,2023,0,,thousand persons,179
+A3.5,31,bpact_s,Paternity allowance (PARBEN) (bpact_s),component,Y,,2024,0,,thousand persons,179
+A3.5,31,bpact_s,Paternity allowance (PARBEN) (bpact_s),component,Y,,2025,0,,thousand persons,179
+A3.5,32,bwkmcee_s,Covid-19 wage compensation paid by the state (bwkmcee_s),component,Y,,2022,0,,thousand persons,179
+A3.5,32,bwkmcee_s,Covid-19 wage compensation paid by the state (bwkmcee_s),component,Y,,2023,0,,thousand persons,179
+A3.5,32,bwkmcee_s,Covid-19 wage compensation paid by the state (bwkmcee_s),component,Y,,2024,0,,thousand persons,179
+A3.5,32,bwkmcee_s,Covid-19 wage compensation paid by the state (bwkmcee_s),component,Y,,2025,0,,thousand persons,179
+A3.5,33,bwkmcse_s,Covid-19 self-employment compensation paid by the state (bwkmcse_s),component,Y,,2022,0,,thousand persons,179
+A3.5,33,bwkmcse_s,Covid-19 self-employment compensation paid by the state (bwkmcse_s),component,Y,,2023,0,,thousand persons,179
+A3.5,33,bwkmcse_s,Covid-19 self-employment compensation paid by the state (bwkmcse_s),component,Y,,2024,0,,thousand persons,179
+A3.5,33,bwkmcse_s,Covid-19 self-employment compensation paid by the state (bwkmcse_s),component,Y,,2025,0,,thousand persons,179
+A3.5,34,bseec_s,Covid-19 exceptional support for self-employed (Aide CPSTI RCI COVID-19) (bseec_s),component,Y,,2022,68,,thousand persons,179
+A3.5,34,bseec_s,Covid-19 exceptional support for self-employed (Aide CPSTI RCI COVID-19) (bseec_s),component,Y,,2023,0,,thousand persons,179
+A3.5,34,bseec_s,Covid-19 exceptional support for self-employed (Aide CPSTI RCI COVID-19) (bseec_s),component,Y,,2024,0,,thousand persons,179
+A3.5,34,bseec_s,Covid-19 exceptional support for self-employed (Aide CPSTI RCI COVID-19) (bseec_s),component,Y,,2025,0,,thousand persons,179
+A3.6,1,poa00,old-age pensions (poa00),component,N,,2022,"314,969","314,800",million national currency per year,183
+A3.6,1,poa00,old-age pensions (poa00),component,N,,2023,"331,922","330,600",million national currency per year,183
+A3.6,1,poa00,old-age pensions (poa00),component,N,,2024,"349,514","353,081",million national currency per year,183
+A3.6,1,poa00,old-age pensions (poa00),component,N,,2025,"357,203","365,086",million national currency per year,183
+A3.6,2,pdi00,disability pensions (pdi00),component,N,,2022,"10,434","8,443",million national currency per year,183
+A3.6,2,pdi00,disability pensions (pdi00),component,N,,2023,"8,545","8,875",million national currency per year,183
+A3.6,2,pdi00,disability pensions (pdi00),component,N,,2024,"8,997","9,415",million national currency per year,183
+A3.6,2,pdi00,disability pensions (pdi00),component,N,,2025,"9,195","9,821",million national currency per year,183
+A3.6,3,psu,survivor pensions (psu),component,N,,2022,"24,879","10,869",million national currency per year,183
+A3.6,3,psu,survivor pensions (psu),component,N,,2023,"26,246","10,684",million national currency per year,183
+A3.6,3,psu,survivor pensions (psu),component,N,,2024,"27,637","10,695",million national currency per year,183
+A3.6,3,psu,survivor pensions (psu),component,N,,2025,"28,245","10,406",million national currency per year,183
+A3.6,4,bchyc_s,Means-tested benefit for young children (PAJE) (bchyc_s),component,Y,,2022,"1,526","2,785",million national currency per year,183
+A3.6,4,bchyc_s,Means-tested benefit for young children (PAJE) (bchyc_s),component,Y,,2023,"1,913","2,772",million national currency per year,183
+A3.6,4,bchyc_s,Means-tested benefit for young children (PAJE) (bchyc_s),component,Y,,2024,"2,102",,million national currency per year,183
+A3.6,4,bchyc_s,Means-tested benefit for young children (PAJE) (bchyc_s),component,Y,,2025,"2,199",,million national currency per year,183
+A3.6,5,bsuwd_s,Means-tested Survivor Minimum Pension (Allocation veuvage AV) (bsuwd_s),component,Y,,2022,0,,million national currency per year,183
+A3.6,5,bsuwd_s,Means-tested Survivor Minimum Pension (Allocation veuvage AV) (bsuwd_s),component,Y,,2023,0,,million national currency per year,183
+A3.6,5,bsuwd_s,Means-tested Survivor Minimum Pension (Allocation veuvage AV) (bsuwd_s),component,Y,,2024,0,,million national currency per year,183
+A3.6,5,bsuwd_s,Means-tested Survivor Minimum Pension (Allocation veuvage AV) (bsuwd_s),component,Y,,2025,0,,million national currency per year,183
+A3.6,6,bunmt_s,Unemployment assitance Benefit (Allocation de solidarité spécifique ASS) (bunmt_s),component,Y,,2022,"2,013","2,000",million national currency per year,183
+A3.6,6,bunmt_s,Unemployment assitance Benefit (Allocation de solidarité spécifique ASS) (bunmt_s),component,Y,,2023,"1,763","17,511",million national currency per year,183
+A3.6,6,bunmt_s,Unemployment assitance Benefit (Allocation de solidarité spécifique ASS) (bunmt_s),component,Y,,2024,"1,861",,million national currency per year,183
+A3.6,6,bunmt_s,Unemployment assitance Benefit (Allocation de solidarité spécifique ASS) (bunmt_s),component,Y,,2025,"1,885",,million national currency per year,183
+A3.6,7,bchlg_s,Means-tested benefit for large families (CF) (bchlg_s),component,Y,,2022,"2,801","2,234",million national currency per year,183
+A3.6,7,bchlg_s,Means-tested benefit for large families (CF) (bchlg_s),component,Y,,2023,"2,574","2,269",million national currency per year,183
+A3.6,7,bchlg_s,Means-tested benefit for large families (CF) (bchlg_s),component,Y,,2024,"2,742",,million national currency per year,183
+A3.6,7,bchlg_s,Means-tested benefit for large families (CF) (bchlg_s),component,Y,,2025,"2,812",,million national currency per year,183
+A3.6,8,bched_s,Means tested educational grant (ARS) (bched_s),component,Y,,2022,"1,607","1,958",million national currency per year,183
+A3.6,8,bched_s,Means tested educational grant (ARS) (bched_s),component,Y,,2023,"1,645","1,937",million national currency per year,183
+A3.6,8,bched_s,Means tested educational grant (ARS) (bched_s),component,Y,,2024,"1,783",,million national currency per year,183
+A3.6,8,bched_s,Means tested educational grant (ARS) (bched_s),component,Y,,2025,"1,856",,million national currency per year,183
+A3.6,9,bchba_s,Means tested birth grant (PN) (bchba_s),component,Y,,2022,204,499,million national currency per year,183
+A3.6,9,bchba_s,Means tested birth grant (PN) (bchba_s),component,Y,,2023,339,478,million national currency per year,183
+A3.6,9,bchba_s,Means tested birth grant (PN) (bchba_s),component,Y,,2024,364,,million national currency per year,183
+A3.6,9,bchba_s,Means tested birth grant (PN) (bchba_s),component,Y,,2025,376,,million national currency per year,183
+A3.6,10,bsaoa_s,Means-tested allowance for the elderly (ASPA) (bsaoa_s),component,Y,,2022,"5,280","3,817",million national currency per year,183
+A3.6,10,bsaoa_s,Means-tested allowance for the elderly (ASPA) (bsaoa_s),component,Y,,2023,"5,452","4,106",million national currency per year,183
+A3.6,10,bsaoa_s,Means-tested allowance for the elderly (ASPA) (bsaoa_s),component,Y,,2024,"5,700",,million national currency per year,183
+A3.6,10,bsaoa_s,Means-tested allowance for the elderly (ASPA) (bsaoa_s),component,Y,,2025,"5,876",,million national currency per year,183
+A3.6,11,bdi_s,Income tested disability benefit (AAH) (bdi_s),component,Y,,2022,"5,452","10,875",million national currency per year,183
+A3.6,11,bdi_s,Income tested disability benefit (AAH) (bdi_s),component,Y,,2023,"6,612","11,579",million national currency per year,183
+A3.6,11,bdi_s,Income tested disability benefit (AAH) (bdi_s),component,Y,,2024,"9,366",,million national currency per year,183
+A3.6,11,bdi_s,Income tested disability benefit (AAH) (bdi_s),component,Y,,2025,"9,519",,million national currency per year,183
+A3.6,13,bsa00_s,Means-tested guaranteed minimum income (RMI/RSA) (bsa00_s),component,Y,,2022,"9,449","10,495",million national currency per year,183
+A3.6,13,bsa00_s,Means-tested guaranteed minimum income (RMI/RSA) (bsa00_s),component,Y,,2023,"9,191","10,701",million national currency per year,183
+A3.6,13,bsa00_s,Means-tested guaranteed minimum income (RMI/RSA) (bsa00_s),component,Y,,2024,"9,578",,million national currency per year,183
+A3.6,13,bsa00_s,Means-tested guaranteed minimum income (RMI/RSA) (bsa00_s),component,Y,,2025,"9,659",,million national currency per year,183
+A3.6,14,bhotn_s,Income tested housing allowance for those renting (AL) (bhotn_s),component,Y,,2022,"13,058","13,302",million national currency per year,183
+A3.6,14,bhotn_s,Income tested housing allowance for those renting (AL) (bhotn_s),component,Y,,2023,"13,843","13,711",million national currency per year,183
+A3.6,14,bhotn_s,Income tested housing allowance for those renting (AL) (bhotn_s),component,Y,,2024,"14,485",,million national currency per year,183
+A3.6,14,bhotn_s,Income tested housing allowance for those renting (AL) (bhotn_s),component,Y,,2025,"14,770",,million national currency per year,183
+A3.6,16,bchot_s,Other means-tested allowances for families with children (bchot_s),component,Y,,2022,"7,831","9,514",million national currency per year,183
+A3.6,16,bchot_s,Other means-tested allowances for families with children (bchot_s),component,Y,,2023,"9,736","10,943",million national currency per year,183
+A3.6,16,bchot_s,Other means-tested allowances for families with children (bchot_s),component,Y,,2024,"10,222",,million national currency per year,183
+A3.6,16,bchot_s,Other means-tested allowances for families with children (bchot_s),component,Y,,2025,"10,396",,million national currency per year,183
+A3.6,17,bsaot,Other means-tested benefits (bsaot),component,N,,2022,"8,737",,million national currency per year,183
+A3.6,17,bsaot,Other means-tested benefits (bsaot),component,N,,2023,"5,540",,million national currency per year,183
+A3.6,17,bsaot,Other means-tested benefits (bsaot),component,N,,2024,"5,753",,million national currency per year,183
+A3.6,17,bsaot,Other means-tested benefits (bsaot),component,N,,2025,"5,915",,million national currency per year,183
+A3.6,18,bhoot,Other means-tested housing benefits (bhoot),component,N,,2022,"1,977",,million national currency per year,183
+A3.6,18,bhoot,Other means-tested housing benefits (bhoot),component,N,,2023,"1,645",,million national currency per year,183
+A3.6,18,bhoot,Other means-tested housing benefits (bhoot),component,N,,2024,"1,703",,million national currency per year,183
+A3.6,18,bhoot,Other means-tested housing benefits (bhoot),component,N,,2025,"1,776",,million national currency per year,183
+A3.6,19,bed,Scholarships (bed),component,N,,2022,"1,430",,million national currency per year,183
+A3.6,19,bed,Scholarships (bed),component,N,,2023,"1,782",,million national currency per year,183
+A3.6,19,bed,Scholarships (bed),component,N,,2024,"1,782",,million national currency per year,183
+A3.6,19,bed,Scholarships (bed),component,N,,2025,"1,782",,million national currency per year,183
+A3.6,20,bsawk_s,Activity allowance (bsawk_s),component,Y,,2022,"11,808","9,250",million national currency per year,183
+A3.6,20,bsawk_s,Activity allowance (bsawk_s),component,Y,,2023,"12,267","9,735",million national currency per year,183
+A3.6,20,bsawk_s,Activity allowance (bsawk_s),component,Y,,2024,"13,374",,million national currency per year,183
+A3.6,20,bsawk_s,Activity allowance (bsawk_s),component,Y,,2025,"13,091",,million national currency per year,183
+A3.6,22,binxp_s,Inflation compensation (binxp_s),component,Y,,2022,"3,841",,million national currency per year,184
+A3.6,23,bhoey_s,Energy voucher (bhoey_s),component,Y,,2022,"2,563",,million national currency per year,184
+A3.6,23,bhoey_s,Energy voucher (bhoey_s),component,Y,,2023,848,,million national currency per year,184
+A3.6,23,bhoey_s,Energy voucher (bhoey_s),component,Y,,2024,821,,million national currency per year,184
+A3.6,23,bhoey_s,Energy voucher (bhoey_s),component,Y,,2025,801,,million national currency per year,184
+A3.6,24,binpb_s,Inflation compensation for civil servants (binpb_s),component,Y,,2023,875,,million national currency per year,184
+A3.6,25,bhl,Contributory sickness benefit (bhl),component,N,,2022,"3,384","12,401",million national currency per year,184
+A3.6,25,bhl,Contributory sickness benefit (bhl),component,N,,2023,"3,532","10,955",million national currency per year,184
+A3.6,25,bhl,Contributory sickness benefit (bhl),component,N,,2024,"3,670","11,775",million national currency per year,184
+A3.6,25,bhl,Contributory sickness benefit (bhl),component,N,,2025,"3,751","12,075",million national currency per year,184
+A3.6,26,bunct_s,Contributory unemployment benefit (ARE) (bunct_s),component,Y,,2022,"33,606","29,847",million national currency per year,184
+A3.6,26,bunct_s,Contributory unemployment benefit (ARE) (bunct_s),component,Y,,2023,"35,153","31,239",million national currency per year,184
+A3.6,26,bunct_s,Contributory unemployment benefit (ARE) (bunct_s),component,Y,,2024,"36,390",,million national currency per year,184
+A3.6,26,bunct_s,Contributory unemployment benefit (ARE) (bunct_s),component,Y,,2025,"37,138",,million national currency per year,184
+A3.6,27,bch00_s,Universal child benefit (AF) (bch00_s),component,Y,,2022,"11,402","12,095",million national currency per year,184
+A3.6,27,bch00_s,Universal child benefit (AF) (bch00_s),component,Y,,2023,"11,797","12,406",million national currency per year,184
+A3.6,27,bch00_s,Universal child benefit (AF) (bch00_s),component,Y,,2024,"12,416",,million national currency per year,184
+A3.6,27,bch00_s,Universal child benefit (AF) (bch00_s),component,Y,,2025,"12,687",,million national currency per year,184
+A3.6,28,bchcc_s,Supplement for free choice of activity (CLCA) (bchcc_s),component,Y,,2022,429,728,million national currency per year,184
+A3.6,28,bchcc_s,Supplement for free choice of activity (CLCA) (bchcc_s),component,Y,,2023,717,715,million national currency per year,184
+A3.6,28,bchcc_s,Supplement for free choice of activity (CLCA) (bchcc_s),component,Y,,2024,750,,million national currency per year,184
+A3.6,28,bchcc_s,Supplement for free choice of activity (CLCA) (bchcc_s),component,Y,,2025,763,,million national currency per year,184
+A3.6,29,bchor_s,Family support allowance (ASF) (bchor_s),component,Y,,2022,455,"1,759",million national currency per year,184
+A3.6,29,bchor_s,Family support allowance (ASF) (bchor_s),component,Y,,2023,844,"2,682",million national currency per year,184
+A3.6,29,bchor_s,Family support allowance (ASF) (bchor_s),component,Y,,2024,883,,million national currency per year,184
+A3.6,29,bchor_s,Family support allowance (ASF) (bchor_s),component,Y,,2025,898,,million national currency per year,184
+A3.6,30,bmact_s,Maternity allowance (PARBEN) (bmact_s),component,Y,,2022,0,"3,293",million national currency per year,184
+A3.6,30,bmact_s,Maternity allowance (PARBEN) (bmact_s),component,Y,,2023,0,"3,247",million national currency per year,184
+A3.6,30,bmact_s,Maternity allowance (PARBEN) (bmact_s),component,Y,,2024,0,"3,261",million national currency per year,184
+A3.6,30,bmact_s,Maternity allowance (PARBEN) (bmact_s),component,Y,,2025,0,"3,292",million national currency per year,184
+A3.6,31,bpact_s,Paternity allowance (PARBEN) (bpact_s),component,Y,,2022,0,582,million national currency per year,184
+A3.6,31,bpact_s,Paternity allowance (PARBEN) (bpact_s),component,Y,,2023,0,603,million national currency per year,184
+A3.6,31,bpact_s,Paternity allowance (PARBEN) (bpact_s),component,Y,,2024,0,622,million national currency per year,184
+A3.6,31,bpact_s,Paternity allowance (PARBEN) (bpact_s),component,Y,,2025,0,620,million national currency per year,184
+A3.6,32,bwkmcee_s,Covid-19 wage compensation paid by the state (bwkmcee_s),component,Y,,2022,0,,million national currency per year,184
+A3.6,33,bwkmcse_s,Covid-19 self-employment compensation paid by the state (bwkmcse_s),component,Y,,2022,0,,million national currency per year,184
+A3.6,34,bseec_s,Covid-19 exceptional support for self-employed (Aide CPSTI RCI COVID-19) (bseec_s),component,Y,,2022,85,,million national currency per year,184

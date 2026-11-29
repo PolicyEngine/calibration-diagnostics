@@ -1,0 +1,561 @@
+"""Build standalone EUROMOD checkpoints from the JRC EUROMOD country reports 2026.
+
+EUROMOD totals are simulated on uprated EU-SILC survey input; they are not
+administrative statistics. Each JRC EUROMOD country report prints them in its
+Annex 3 tables A3.1 to A3.6 for the 2022 to 2025 tax-benefit systems, with a
+Simulated (Y/N) flag per row and, for many rows, an External comparator. This
+script has two steps.
+
+``extract`` reads each report PDF named in
+``integrations/euromod_jrc_2026/reports.yaml`` (SHA-256 checked, then
+``pdftotext -layout`` and ``scripts/jrc_euromod_annex.py``) and writes
+``integrations/euromod_jrc_2026/cells/<cc>.csv``: every printed EUROMOD cell,
+and the report's External value for the same row and year. ``--check``
+rebuilds the files in memory and fails if a committed file differs::
+
+    uv run python scripts/build_euromod_jrc_checkpoints.py extract --pdf-dir DIR [--check]
+
+``build`` joins those cells to a compiled Chronicle snapshot through
+``integrations/euromod_jrc_2026/mappings.yaml`` and writes, per country, a
+standalone checkpoint ``euromod_<cc>2026_jrc_silc.json`` and a gate report::
+
+    uv run python scripts/build_euromod_jrc_checkpoints.py build \\
+        --snapshot SNAPSHOT --output DIR [--country FR ...]
+
+A (row, year) becomes a checkpoint row only when the report prints an External
+value for it and the Eurostat benchmark lies within the mapping's tolerance of
+that External value, which checks that both describe the same concept. The
+External value never becomes a benchmark. Benchmarks are the Chronicle facts
+themselves, so every checkpoint declares ``benchmark_sources: [eurostat]`` and
+the adapter refuses any non-administrative benchmark.
+"""
+
+from __future__ import annotations
+
+import argparse
+import csv
+import hashlib
+import io
+import json
+import re
+import subprocess
+import sys
+from collections import defaultdict
+from dataclasses import dataclass
+from decimal import Decimal
+from pathlib import Path
+from typing import Any, Iterable
+
+import yaml
+
+ROOT = Path(__file__).resolve().parents[1]
+if str(ROOT) not in sys.path:
+    sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+import jrc_euromod_annex as annex  # noqa: E402
+
+from evaluation_harness.adapters.precomputed_checkpoint import (  # noqa: E402
+    CHECKPOINT_SCHEMA,
+)
+from evaluation_harness.contracts import FactContract  # noqa: E402
+from evaluation_harness.full_run import load_snapshot_facts  # noqa: E402
+
+INTEGRATION = ROOT / "integrations" / "euromod_jrc_2026"
+REPORTS_PATH = INTEGRATION / "reports.yaml"
+MAPPINGS_PATH = INTEGRATION / "mappings.yaml"
+CELLS_DIR = INTEGRATION / "cells"
+
+TABLES = (1, 2, 3, 4, 5, 6)
+COUNT_TABLES = {1, 3, 5}
+THOUSAND_PERSONS = "thousand persons"
+MILLION_CURRENCY = "million national currency per year"
+NOT_PRINTED = "not_printed"
+BENCHMARK_SOURCE = "eurostat"
+BENCHMARK_UNIT = "eur"
+MILLION = Decimal(1_000_000)
+# The adapter accepts printed numbers in exactly this form.
+_PRINTED = re.compile(r"^-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$")
+
+CELL_COLUMNS = (
+    "table",
+    "table_row",
+    "variable",
+    "row_label",
+    "row_kind",
+    "simulated",
+    "components_simulated",
+    "year",
+    "euromod_printed",
+    "external_printed",
+    "unit",
+    "pdf_page",
+)
+GATE_COLUMNS = (
+    "country",
+    "table",
+    "table_row",
+    "variable",
+    "year",
+    "status",
+    "euromod_eur",
+    "external_eur",
+    "benchmark_eur",
+    "benchmark_over_external",
+    "chronicle_record_ids",
+)
+
+# Gate statuses, in the order they are checked.
+SCORED = "scored"
+NO_EXTERNAL = "excluded_no_external_value"
+NO_BENCHMARK = "excluded_no_eurostat_fact"
+CONCEPT_GAP = "excluded_concept_gap"
+UNVERIFIED_TOTAL = "excluded_total_flag_unverified"
+
+
+@dataclass(frozen=True)
+class Cell:
+    table: str
+    table_row: int
+    variable: str
+    row_label: str
+    row_kind: str
+    simulated: str
+    components_simulated: str
+    year: int
+    euromod_printed: str
+    external_printed: str
+    unit: str
+    pdf_page: int
+
+
+def _sha256(data: bytes) -> str:
+    return hashlib.sha256(data).hexdigest()
+
+
+def load_yaml(path: Path) -> dict[str, Any]:
+    payload = yaml.safe_load(path.read_text())
+    if not isinstance(payload, dict):
+        raise ValueError(f"{path} must hold a mapping")
+    return payload
+
+
+def _decimal(printed: str) -> Decimal:
+    return Decimal(printed.replace(",", ""))
+
+
+# --- extract -----------------------------------------------------------------
+
+
+def pdf_text(pdf: Path) -> str:
+    result = subprocess.run(
+        ["pdftotext", "-layout", str(pdf), "-"], check=True, capture_output=True
+    )
+    return result.stdout.decode("utf-8", errors="replace")
+
+
+def _series_offsets(number: int, header: list[str]) -> tuple[int, int]:
+    """Return the raw-token offsets of the EUROMOD and External blocks."""
+
+    expected = (
+        ["EUROMOD", "External"] if number in (1, 2) else ["EUROMOD", "SILC", "External"]
+    )
+    if header and header != expected:
+        raise ValueError(f"A3.{number}: unexpected header groups {header}")
+    # A3.1/A3.2: EUROMOD x4 | External x4 | Ratio x4.
+    # A3.3-A3.6: EUROMOD x4 | SILC x4 | Ratio x4 | External x4 | Ratio x4.
+    return 0, (4 if number in (1, 2) else 12)
+
+
+def _normalized(text: str) -> str:
+    return " ".join(text.split())
+
+
+def extract_cells(code: str, text: str, system_years: Iterable[int]) -> list[Cell]:
+    years = tuple(system_years)
+    tables, _blocks, _issues, _lines = annex.parse_text(text, set(TABLES))
+    missing = [number for number in TABLES if number not in tables]
+    if missing:
+        raise ValueError(f"{code}: tables {missing} not found in the report text")
+    cells: list[Cell] = []
+    for number in TABLES:
+        table = tables[number]
+        if [int(year) for year in table["years"][: len(years)]] != list(years):
+            raise ValueError(f"{code} A3.{number}: EUROMOD years {table['years'][:4]}")
+        euromod_offset, external_offset = _series_offsets(number, table["series"])
+        rows = table["rows"]
+        for row in rows:
+            variable = annex.find_code(row.label)
+            if not variable:
+                raise ValueError(f"{code} A3.{number}: row without a code: {row.label!r}")
+            label = _normalized(row.label)
+            simulated = row.flag if row.flag in ("Y", "N") else NOT_PRINTED
+            components_simulated = ""
+            if row.kind == "aggregate":
+                flags = [
+                    other.flag
+                    for other in rows
+                    if other.kind == "component"
+                    and _normalized(other.group) == label
+                ]
+                if flags:
+                    components_simulated = (
+                        "Y" if all(flag == "Y" for flag in flags) else "N"
+                    )
+            for index, year in enumerate(years):
+                token = row.raw[euromod_offset + index]
+                if annex.parse_value(token) is None:
+                    continue
+                external = row.raw[external_offset + index]
+                for printed in (token, external):
+                    if printed != "NaN" and not _PRINTED.match(printed):
+                        raise ValueError(f"{code} A3.{number}: unexpected token {printed!r}")
+                cells.append(
+                    Cell(
+                        table=f"A3.{number}",
+                        table_row=row.idx + 1,
+                        variable=variable,
+                        row_label=label,
+                        row_kind=row.kind,
+                        simulated=simulated,
+                        components_simulated=components_simulated,
+                        year=year,
+                        euromod_printed=token,
+                        external_printed=(
+                            external if annex.parse_value(external) is not None else ""
+                        ),
+                        unit=THOUSAND_PERSONS if number in COUNT_TABLES else MILLION_CURRENCY,
+                        pdf_page=row.page,
+                    )
+                )
+    return cells
+
+
+def cells_csv(cells: Iterable[Cell]) -> bytes:
+    buffer = io.StringIO()
+    writer = csv.writer(buffer, lineterminator="\n")
+    writer.writerow(CELL_COLUMNS)
+    for cell in cells:
+        writer.writerow([getattr(cell, column) for column in CELL_COLUMNS])
+    return buffer.getvalue().encode("utf-8")
+
+
+def read_cells(path: Path) -> list[Cell]:
+    with path.open(newline="") as handle:
+        reader = csv.DictReader(handle)
+        if tuple(reader.fieldnames or ()) != CELL_COLUMNS:
+            raise ValueError(f"{path} columns {reader.fieldnames} != {CELL_COLUMNS}")
+        return [
+            Cell(
+                **{
+                    **row,
+                    "table_row": int(row["table_row"]),
+                    "year": int(row["year"]),
+                    "pdf_page": int(row["pdf_page"]),
+                }
+            )
+            for row in reader
+        ]
+
+
+def extract(pdf_dir: Path, countries: Iterable[str], check: bool) -> int:
+    reports = load_yaml(REPORTS_PATH)
+    years = reports["system_years"]
+    differences = []
+    for code in countries:
+        report = reports["countries"][code]
+        pdf = pdf_dir / Path(report["report_url"]).name
+        digest = _sha256(pdf.read_bytes())
+        if digest != report["report_sha256"]:
+            raise ValueError(f"{pdf}: sha256 {digest} != {report['report_sha256']}")
+        data = cells_csv(extract_cells(code, pdf_text(pdf), years))
+        target = CELLS_DIR / f"{code.lower()}.csv"
+        if check:
+            if not target.exists() or target.read_bytes() != data:
+                differences.append(str(target))
+            continue
+        target.parent.mkdir(parents=True, exist_ok=True)
+        target.write_bytes(data)
+        count = len(data.splitlines()) - 1
+        print(f"{code}: {count} cells -> {target.relative_to(ROOT)}")
+    if differences:
+        print("cells differ from the reports: " + ", ".join(differences))
+        return 1
+    return 0
+
+
+# --- build -------------------------------------------------------------------
+
+FactIndex = dict[tuple[str, str, str, str, str], list[FactContract]]
+
+
+def index_facts(facts: Iterable[FactContract]) -> FactIndex:
+    """Index Eurostat facts by (dataset, item dimension, code, geo, year)."""
+
+    index: FactIndex = defaultdict(list)
+    for fact in facts:
+        record_id = fact.lineage.get("source_record_id", "")
+        root, _, rest = record_id.partition(".")
+        if root != BENCHMARK_SOURCE:
+            continue
+        dataset = rest.split(".", 1)[0]
+        geo = fact.dimensions.get("geo")
+        for dimension in ("na_item", "spdep"):
+            code = fact.dimensions.get(dimension)
+            if code is not None and geo is not None:
+                index[(dataset, dimension, str(code), str(geo), fact.period.value)].append(
+                    fact
+                )
+    return index
+
+
+def _resolve(index: FactIndex, benchmark: dict[str, str], geo: str, year: int):
+    key = (benchmark["dataset"], benchmark["dimension"], benchmark["code"], geo, str(year))
+    matches = index.get(key, [])
+    if len(matches) > 1:
+        ids = sorted(fact.lineage["source_record_id"] for fact in matches)
+        raise ValueError(f"{key} matches several Chronicle facts: {ids}")
+    if not matches:
+        return None
+    fact = matches[0]
+    if fact.provenance_class != "administrative" or fact.unit != BENCHMARK_UNIT:
+        raise ValueError(
+            f"{fact.lineage['source_record_id']} is {fact.provenance_class} in "
+            f"{fact.unit}; benchmarks must be administrative EUR facts"
+        )
+    return fact
+
+
+def _json_number(value: Decimal) -> int | str:
+    if value != value.to_integral_value():
+        return str(value)
+    return int(value)
+
+
+def _basis(cell: Cell) -> str | None:
+    if cell.simulated == "Y":
+        return "engine_simulated"
+    if cell.simulated == "N":
+        return "input_carried"
+    # Income-list totals carry no printed flag. They are simulated only when
+    # every component row the report prints under them is flagged Y.
+    return "engine_simulated" if cell.components_simulated == "Y" else None
+
+
+def _note(cell: Cell) -> str:
+    note = (
+        f"EUROMOD {cell.variable}, {cell.row_label}: JRC EUROMOD country report "
+        f"2026, table {cell.table}, row {cell.table_row}."
+    )
+    if cell.simulated == "N":
+        note += (
+            " Flagged N: an EU-SILC input that EUROMOD uprates and carries, "
+            "not a simulation."
+        )
+    elif cell.simulated == NOT_PRINTED:
+        note += (
+            " Income-list total with no printed flag; every component row "
+            "under it is flagged Y."
+        )
+    return note
+
+
+def build_country(
+    code: str,
+    reports: dict[str, Any],
+    mappings: dict[str, Any],
+    cells: list[Cell],
+    index: FactIndex,
+    *,
+    snapshot_id: str,
+    inputs: dict[str, str],
+) -> tuple[dict[str, Any], list[dict[str, Any]]]:
+    report = reports["countries"][code]
+    tolerance = Decimal(str(mappings["tolerance"]))
+    benchmarks = mappings["benchmarks"]
+    by_row: dict[tuple[str, int], list[Cell]] = defaultdict(list)
+    for cell in cells:
+        by_row[(cell.table, cell.table_row)].append(cell)
+
+    rows: list[dict[str, Any]] = []
+    gate: list[dict[str, Any]] = []
+    for candidate in mappings["countries"][code]:
+        row_cells = by_row.get((candidate["table"], candidate["row"]))
+        if not row_cells:
+            raise ValueError(f"{code} {candidate}: no extracted cells")
+        variables = {cell.variable for cell in row_cells}
+        if variables != {candidate["variable"]}:
+            raise ValueError(f"{code} {candidate}: extracted variables {variables}")
+        if any(cell.unit != MILLION_CURRENCY for cell in row_cells):
+            raise ValueError(f"{code} {candidate}: only amount tables can be mapped")
+        specs = [benchmarks[name] for name in candidate["benchmarks"]]
+        for cell in sorted(row_cells, key=lambda item: item.year):
+            estimate = _decimal(cell.euromod_printed) * MILLION
+            facts = [_resolve(index, spec, code, cell.year) for spec in specs]
+            record_ids = [
+                fact.lineage["source_record_id"] for fact in facts if fact is not None
+            ]
+            external = (
+                _decimal(cell.external_printed) * MILLION
+                if cell.external_printed
+                else None
+            )
+            benchmark = (
+                sum((fact.value for fact in facts), Decimal(0))
+                if all(fact is not None for fact in facts)
+                else None
+            )
+            ratio = (
+                benchmark / external
+                if benchmark is not None and external not in (None, Decimal(0))
+                else None
+            )
+            basis = _basis(cell)
+            if external is None:
+                status = NO_EXTERNAL
+            elif benchmark is None:
+                status = NO_BENCHMARK
+            elif abs(ratio - 1) > tolerance:
+                status = CONCEPT_GAP
+            elif basis is None:
+                status = UNVERIFIED_TOTAL
+            else:
+                status = SCORED
+            gate.append(
+                {
+                    "country": code,
+                    "table": cell.table,
+                    "table_row": cell.table_row,
+                    "variable": cell.variable,
+                    "year": cell.year,
+                    "status": status,
+                    "euromod_eur": _json_number(estimate),
+                    "external_eur": "" if external is None else _json_number(external),
+                    "benchmark_eur": "" if benchmark is None else _json_number(benchmark),
+                    "benchmark_over_external": (
+                        "" if ratio is None else f"{ratio:.4f}"
+                    ),
+                    "chronicle_record_ids": " ".join(record_ids),
+                }
+            )
+            if status != SCORED:
+                continue
+            rows.append(
+                {
+                    "row_key": (
+                        f"{cell.table.replace('.', '_').lower()}_r{cell.table_row:02d}_"
+                        f"{cell.variable.lower()}_{cell.year}"
+                    ),
+                    "role": "validation",
+                    "concept": " + ".join(spec["label"] for spec in specs),
+                    "period": cell.year,
+                    "chronicle_record_ids": record_ids,
+                    "benchmark_value": _json_number(benchmark),
+                    "estimate": _json_number(estimate),
+                    "estimate_basis": basis,
+                    "unit": BENCHMARK_UNIT,
+                    "note": _note(cell),
+                    "estimate_source": {
+                        "report_url": report["report_url"],
+                        "report_sha256": report["report_sha256"],
+                        "table": cell.table,
+                        "table_row": cell.table_row,
+                        "variable": cell.variable,
+                        "simulated": cell.simulated,
+                        "pdf_page": cell.pdf_page,
+                        "printed_value": cell.euromod_printed,
+                        "printed_unit": cell.unit,
+                    },
+                }
+            )
+    years = reports["system_years"]
+    system_years = f"{years[0]}–{years[-1]}"
+    input_basis = " ".join(reports["input_basis"].split())
+    checkpoint = {
+        "schema_version": CHECKPOINT_SCHEMA,
+        "source_id": f"euromod_{code.lower()}2026_jrc_silc",
+        "label": f"{reports['euromod_version']} on EU-SILC (JRC country report 2026)",
+        "engine": f"{reports['euromod_version']}, tax-benefit systems {system_years}",
+        "dataset": f"{report['input_dataset']}, uprated (JRC input, not held)",
+        "jurisdiction": code,
+        "population_year": report["population_year"],
+        "provenance": (
+            f"{input_basis[:-1]} (JRC EUROMOD Country Report {report['name']} 2026, "
+            "Annex 3, tables A3.4 and A3.6). Each total is scored against the "
+            "Eurostat administrative total for the same concept and year."
+        ),
+        "presentation": {
+            "input_basis": input_basis,
+            "system_year": f"{system_years} (one row per tax-benefit system year)",
+            "input_period": " ".join(report["input_period"].split()),
+        },
+        "benchmark_sources": [BENCHMARK_SOURCE],
+        "inputs": {
+            **inputs,
+            "report_url": report["report_url"],
+            "report_sha256": report["report_sha256"],
+            "chronicle_snapshot_id": snapshot_id,
+        },
+        "rows": rows,
+    }
+    return checkpoint, gate
+
+
+def build(snapshot: Path, output: Path, countries: Iterable[str]) -> int:
+    reports = load_yaml(REPORTS_PATH)
+    mappings = load_yaml(MAPPINGS_PATH)
+    facts, manifest = load_snapshot_facts(snapshot)
+    index = index_facts(facts)
+    output.mkdir(parents=True, exist_ok=True)
+    gate_rows: list[dict[str, Any]] = []
+    for code in countries:
+        cells_path = CELLS_DIR / f"{code.lower()}.csv"
+        inputs = {
+            "cells_csv_sha256": _sha256(cells_path.read_bytes()),
+            "mappings_sha256": _sha256(MAPPINGS_PATH.read_bytes()),
+        }
+        checkpoint, gate = build_country(
+            code,
+            reports,
+            mappings,
+            read_cells(cells_path),
+            index,
+            snapshot_id=manifest["snapshot_id"],
+            inputs=inputs,
+        )
+        if not checkpoint["rows"]:
+            raise ValueError(f"{code}: no row passed the concept gate")
+        path = output / f"{checkpoint['source_id']}.json"
+        path.write_text(json.dumps(checkpoint, indent=2, ensure_ascii=False) + "\n")
+        gate_rows.extend(gate)
+        print(
+            f"{code}: {len(checkpoint['rows'])} scored of {len(gate)} candidate "
+            f"cells -> {path}"
+        )
+    with (output / "gate_report.csv").open("w", newline="") as handle:
+        writer = csv.DictWriter(handle, fieldnames=GATE_COLUMNS, lineterminator="\n")
+        writer.writeheader()
+        writer.writerows(gate_rows)
+    return 0
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
+    commands = parser.add_subparsers(dest="command", required=True)
+    extract_parser = commands.add_parser("extract")
+    extract_parser.add_argument("--pdf-dir", type=Path, required=True)
+    extract_parser.add_argument("--check", action="store_true")
+    build_parser = commands.add_parser("build")
+    build_parser.add_argument("--snapshot", type=Path, required=True)
+    build_parser.add_argument("--output", type=Path, required=True)
+    for sub in (extract_parser, build_parser):
+        sub.add_argument("--country", action="append", type=str.upper)
+    args = parser.parse_args(argv)
+    countries = args.country or sorted(load_yaml(REPORTS_PATH)["countries"])
+    if args.command == "extract":
+        return extract(args.pdf_dir, countries, args.check)
+    return build(args.snapshot, args.output, countries)
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())

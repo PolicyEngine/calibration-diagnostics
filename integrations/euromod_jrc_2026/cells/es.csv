@@ -1,0 +1,688 @@
+table,table_row,variable,row_label,row_kind,simulated,components_simulated,year,euromod_printed,external_printed,unit,pdf_page
+A3.1,1,yem,employment income (rendimientos del trabajo por cuenta ajena) (yem),component,N,,2022,"22,647","19,629",thousand persons,255
+A3.1,1,yem,employment income (rendimientos del trabajo por cuenta ajena) (yem),component,N,,2023,"23,319","20,099",thousand persons,255
+A3.1,1,yem,employment income (rendimientos del trabajo por cuenta ajena) (yem),component,N,,2024,"23,319",,thousand persons,255
+A3.1,1,yem,employment income (rendimientos del trabajo por cuenta ajena) (yem),component,N,,2025,"23,319",,thousand persons,255
+A3.1,2,yse,self-employment income (rendimientos del trabajo por cuenta propia) (yse),component,N,,2022,"3,706","3,142",thousand persons,255
+A3.1,2,yse,self-employment income (rendimientos del trabajo por cuenta propia) (yse),component,N,,2023,"3,802","3,118",thousand persons,255
+A3.1,2,yse,self-employment income (rendimientos del trabajo por cuenta propia) (yse),component,N,,2024,"3,802",,thousand persons,255
+A3.1,2,yse,self-employment income (rendimientos del trabajo por cuenta propia) (yse),component,N,,2025,"3,802",,thousand persons,255
+A3.1,3,yemmc_s,covid-19 compensation paid by the firm [Note: equal to 0 in baseline] (yemmc_s),component,Y,,2022,0,,thousand persons,255
+A3.1,3,yemmc_s,covid-19 compensation paid by the firm [Note: equal to 0 in baseline] (yemmc_s),component,Y,,2023,0,,thousand persons,255
+A3.1,3,yemmc_s,covid-19 compensation paid by the firm [Note: equal to 0 in baseline] (yemmc_s),component,Y,,2024,0,,thousand persons,255
+A3.1,3,yemmc_s,covid-19 compensation paid by the firm [Note: equal to 0 in baseline] (yemmc_s),component,Y,,2025,0,,thousand persons,255
+A3.1,4,yiy,investment income (rendimientos del capital) (yiy),component,N,,2022,"7,971","8,467",thousand persons,255
+A3.1,4,yiy,investment income (rendimientos del capital) (yiy),component,N,,2023,"10,003","9,741",thousand persons,255
+A3.1,4,yiy,investment income (rendimientos del capital) (yiy),component,N,,2024,"10,003",,thousand persons,255
+A3.1,4,yiy,investment income (rendimientos del capital) (yiy),component,N,,2025,"10,003",,thousand persons,255
+A3.1,5,ypr,income from property (rendimientos por propiedad) (ypr),component,N,,2022,"5,023","3,019",thousand persons,255
+A3.1,5,ypr,income from property (rendimientos por propiedad) (ypr),component,N,,2023,"5,085","3,142",thousand persons,255
+A3.1,5,ypr,income from property (rendimientos por propiedad) (ypr),component,N,,2024,"5,085",,thousand persons,255
+A3.1,5,ypr,income from property (rendimientos por propiedad) (ypr),component,N,,2025,"5,085",,thousand persons,255
+A3.1,6,ypt,private transfers (transferencias privadas) (ypt),component,N,,2022,"1,114",,thousand persons,255
+A3.1,6,ypt,private transfers (transferencias privadas) (ypt),component,N,,2023,"1,065",,thousand persons,255
+A3.1,6,ypt,private transfers (transferencias privadas) (ypt),component,N,,2024,"1,065",,thousand persons,255
+A3.1,6,ypt,private transfers (transferencias privadas) (ypt),component,N,,2025,"1,065",,thousand persons,255
+A3.1,7,ypp,private pension (pension privada) (ypp),component,N,,2022,859,,thousand persons,255
+A3.1,7,ypp,private pension (pension privada) (ypp),component,N,,2023,870,,thousand persons,255
+A3.1,7,ypp,private pension (pension privada) (ypp),component,N,,2024,870,,thousand persons,255
+A3.1,7,ypp,private pension (pension privada) (ypp),component,N,,2025,870,,thousand persons,255
+A3.1,8,yot,income of children under 16 (ingresos de menores de 16 años) (yot),component,N,,2022,225,,thousand persons,255
+A3.1,8,yot,income of children under 16 (ingresos de menores de 16 años) (yot),component,N,,2023,308,,thousand persons,255
+A3.1,8,yot,income of children under 16 (ingresos de menores de 16 años) (yot),component,N,,2024,308,,thousand persons,255
+A3.1,8,yot,income of children under 16 (ingresos de menores de 16 años) (yot),component,N,,2025,308,,thousand persons,255
+A3.1,9,xmp,maintenance payment (pago de transferencias privadas) (xmp),component,N,,2022,"2,580",,thousand persons,255
+A3.1,9,xmp,maintenance payment (pago de transferencias privadas) (xmp),component,N,,2023,"2,588",,thousand persons,255
+A3.1,9,xmp,maintenance payment (pago de transferencias privadas) (xmp),component,N,,2024,"2,588",,thousand persons,255
+A3.1,9,xmp,maintenance payment (pago de transferencias privadas) (xmp),component,N,,2025,"2,588",,thousand persons,255
+A3.2,1,yem,employment income (rendimientos del trabajo por cuenta ajena) (yem),component,N,,2022,"523,784","447,160",million national currency per year,257
+A3.2,1,yem,employment income (rendimientos del trabajo por cuenta ajena) (yem),component,N,,2023,"554,137","481,980",million national currency per year,257
+A3.2,1,yem,employment income (rendimientos del trabajo por cuenta ajena) (yem),component,N,,2024,"574,312",,million national currency per year,257
+A3.2,1,yem,employment income (rendimientos del trabajo por cuenta ajena) (yem),component,N,,2025,"592,193",,million national currency per year,257
+A3.2,2,yse,self-employment income (rendimientos del trabajo por cuenta propia) (yse),component,N,,2022,"57,822","44,707",million national currency per year,257
+A3.2,2,yse,self-employment income (rendimientos del trabajo por cuenta propia) (yse),component,N,,2023,"65,231","47,101",million national currency per year,257
+A3.2,2,yse,self-employment income (rendimientos del trabajo por cuenta propia) (yse),component,N,,2024,"67,712",,million national currency per year,257
+A3.2,2,yse,self-employment income (rendimientos del trabajo por cuenta propia) (yse),component,N,,2025,"69,879",,million national currency per year,257
+A3.2,3,yemmc_s,covid-19 compensation paid by the firm [Note: equal to 0 in baseline] (yemmc_s),component,Y,,2022,0,,million national currency per year,257
+A3.2,4,yiy,investment income (rendimientos del capital) (yiy),component,N,,2022,"8,754","17,355",million national currency per year,257
+A3.2,4,yiy,investment income (rendimientos del capital) (yiy),component,N,,2023,"11,543","20,176",million national currency per year,257
+A3.2,4,yiy,investment income (rendimientos del capital) (yiy),component,N,,2024,"18,388",,million national currency per year,257
+A3.2,4,yiy,investment income (rendimientos del capital) (yiy),component,N,,2025,"21,328",,million national currency per year,257
+A3.2,5,ypr,income from property (rendimientos por propiedad) (ypr),component,N,,2022,"16,816","26,862",million national currency per year,257
+A3.2,5,ypr,income from property (rendimientos por propiedad) (ypr),component,N,,2023,"18,183","29,502",million national currency per year,257
+A3.2,5,ypr,income from property (rendimientos por propiedad) (ypr),component,N,,2024,"18,183",,million national currency per year,257
+A3.2,5,ypr,income from property (rendimientos por propiedad) (ypr),component,N,,2025,"18,183",,million national currency per year,257
+A3.2,6,ypt,private transfers (transferencias privadas) (ypt),component,N,,2022,"3,241",,million national currency per year,257
+A3.2,6,ypt,private transfers (transferencias privadas) (ypt),component,N,,2023,"2,996",,million national currency per year,257
+A3.2,6,ypt,private transfers (transferencias privadas) (ypt),component,N,,2024,"3,110",,million national currency per year,257
+A3.2,6,ypt,private transfers (transferencias privadas) (ypt),component,N,,2025,"3,209",,million national currency per year,257
+A3.2,7,ypp,private pension (pension privada) (ypp),component,N,,2022,"6,587","6,244",million national currency per year,257
+A3.2,7,ypp,private pension (pension privada) (ypp),component,N,,2023,"5,937",,million national currency per year,257
+A3.2,7,ypp,private pension (pension privada) (ypp),component,N,,2024,"5,865",,million national currency per year,257
+A3.2,7,ypp,private pension (pension privada) (ypp),component,N,,2025,"5,870",,million national currency per year,257
+A3.2,8,yot,income of children under 16 (ingresos de menores de 16 años) (yot),component,N,,2022,276,,million national currency per year,257
+A3.2,8,yot,income of children under 16 (ingresos de menores de 16 años) (yot),component,N,,2023,365,,million national currency per year,257
+A3.2,8,yot,income of children under 16 (ingresos de menores de 16 años) (yot),component,N,,2024,365,,million national currency per year,257
+A3.2,8,yot,income of children under 16 (ingresos de menores de 16 años) (yot),component,N,,2025,365,,million national currency per year,257
+A3.2,9,xmp,maintenance payment (pago de transferencias privadas) (xmp),component,N,,2022,"5,517",,million national currency per year,257
+A3.2,9,xmp,maintenance payment (pago de transferencias privadas) (xmp),component,N,,2023,"5,565",,million national currency per year,257
+A3.2,9,xmp,maintenance payment (pago de transferencias privadas) (xmp),component,N,,2024,"5,720",,million national currency per year,257
+A3.2,9,xmp,maintenance payment (pago de transferencias privadas) (xmp),component,N,,2025,"5,869",,million national currency per year,257
+A3.3,1,tin_s,Personal income tax (tin_s),component,Y,,2022,"22,946","15,965",thousand persons,258
+A3.3,1,tin_s,Personal income tax (tin_s),component,Y,,2023,"23,411","16,624",thousand persons,258
+A3.3,1,tin_s,Personal income tax (tin_s),component,Y,,2024,"23,330",,thousand persons,258
+A3.3,1,tin_s,Personal income tax (tin_s),component,Y,,2025,"23,583",,thousand persons,258
+A3.3,2,twl,Wealth taxes (twl),component,N,,2022,"22,106","44,302",thousand persons,258
+A3.3,2,twl,Wealth taxes (twl),component,N,,2023,"21,682","44,440",thousand persons,258
+A3.3,2,twl,Wealth taxes (twl),component,N,,2024,"21,682","44,861",thousand persons,258
+A3.3,2,twl,Wealth taxes (twl),component,N,,2025,"21,682",,thousand persons,258
+A3.3,3,ils_sicee,Employee Social Insurance Contributions (ils_sicee),aggregate,not_printed,Y,2022,"22,647","18,605",thousand persons,258
+A3.3,3,ils_sicee,Employee Social Insurance Contributions (ils_sicee),aggregate,not_printed,Y,2023,"23,319","19,212",thousand persons,258
+A3.3,3,ils_sicee,Employee Social Insurance Contributions (ils_sicee),aggregate,not_printed,Y,2024,"23,319","19,760",thousand persons,258
+A3.3,4,tsceepi_s,employee pension social contribution (cotizacion social del empleado - pensiones) (tsceepi_s),component,Y,,2022,"22,647",,thousand persons,258
+A3.3,4,tsceepi_s,employee pension social contribution (cotizacion social del empleado - pensiones) (tsceepi_s),component,Y,,2023,"23,319",,thousand persons,258
+A3.3,4,tsceepi_s,employee pension social contribution (cotizacion social del empleado - pensiones) (tsceepi_s),component,Y,,2024,"23,319",,thousand persons,258
+A3.3,4,tsceepi_s,employee pension social contribution (cotizacion social del empleado - pensiones) (tsceepi_s),component,Y,,2025,"23,319",,thousand persons,258
+A3.3,5,tsceeui_s,employee unemployment social contribution (cotizacion social del empleado - desempleo) (tsceeui_s),component,Y,,2022,"22,647",,thousand persons,258
+A3.3,5,tsceeui_s,employee unemployment social contribution (cotizacion social del empleado - desempleo) (tsceeui_s),component,Y,,2023,"23,319",,thousand persons,258
+A3.3,5,tsceeui_s,employee unemployment social contribution (cotizacion social del empleado - desempleo) (tsceeui_s),component,Y,,2024,"23,319",,thousand persons,258
+A3.3,5,tsceeui_s,employee unemployment social contribution (cotizacion social del empleado - desempleo) (tsceeui_s),component,Y,,2025,"23,319",,thousand persons,258
+A3.3,6,tsceeot_s,other employee social contribution (cotizacion social del empleado - otras) (tsceeot_s),component,Y,,2022,"22,647",,thousand persons,258
+A3.3,6,tsceeot_s,other employee social contribution (cotizacion social del empleado - otras) (tsceeot_s),component,Y,,2023,"23,319",,thousand persons,258
+A3.3,6,tsceeot_s,other employee social contribution (cotizacion social del empleado - otras) (tsceeot_s),component,Y,,2024,"23,319",,thousand persons,258
+A3.3,6,tsceeot_s,other employee social contribution (cotizacion social del empleado - otras) (tsceeot_s),component,Y,,2025,"23,319",,thousand persons,258
+A3.3,7,tsceeie_s,employee social contribution intergenerational equity mechanism (tsceeie_s),component,Y,,2022,0,,thousand persons,258
+A3.3,7,tsceeie_s,employee social contribution intergenerational equity mechanism (tsceeie_s),component,Y,,2023,821,,thousand persons,258
+A3.3,7,tsceeie_s,employee social contribution intergenerational equity mechanism (tsceeie_s),component,Y,,2024,821,,thousand persons,258
+A3.3,7,tsceeie_s,employee social contribution intergenerational equity mechanism (tsceeie_s),component,Y,,2025,821,,thousand persons,258
+A3.3,8,tsceeas_s,employee social additional solidarity contribution (tsceeas_s),component,Y,,2022,0,,thousand persons,258
+A3.3,8,tsceeas_s,employee social additional solidarity contribution (tsceeas_s),component,Y,,2023,0,,thousand persons,258
+A3.3,8,tsceeas_s,employee social additional solidarity contribution (tsceeas_s),component,Y,,2024,0,,thousand persons,258
+A3.3,8,tsceeas_s,employee social additional solidarity contribution (tsceeas_s),component,Y,,2025,"1,712",,thousand persons,258
+A3.3,9,ils_sicse,Self-employed Social Insurance Contributions (ils_sicse),aggregate,not_printed,Y,2022,"3,706","3,331",thousand persons,258
+A3.3,9,ils_sicse,Self-employed Social Insurance Contributions (ils_sicse),aggregate,not_printed,Y,2023,"3,802","3,335",thousand persons,258
+A3.3,9,ils_sicse,Self-employed Social Insurance Contributions (ils_sicse),aggregate,not_printed,Y,2024,"3,802","3,369",thousand persons,258
+A3.3,10,tscsepi_s,self-employed pension social contribution (cotizacion social del trabajador autonomo - pension) (tscsepi_s),component,Y,,2022,"3,706",,thousand persons,258
+A3.3,10,tscsepi_s,self-employed pension social contribution (cotizacion social del trabajador autonomo - pension) (tscsepi_s),component,Y,,2023,"3,802",,thousand persons,258
+A3.3,10,tscsepi_s,self-employed pension social contribution (cotizacion social del trabajador autonomo - pension) (tscsepi_s),component,Y,,2024,"3,802",,thousand persons,258
+A3.3,10,tscsepi_s,self-employed pension social contribution (cotizacion social del trabajador autonomo - pension) (tscsepi_s),component,Y,,2025,"3,802",,thousand persons,258
+A3.3,11,tscsehl_s,self-employed health social contribution (cotizacion social del trabajador autonomo - enfermedad) (tscsehl_s),component,Y,,2022,"3,706",,thousand persons,258
+A3.3,11,tscsehl_s,self-employed health social contribution (cotizacion social del trabajador autonomo - enfermedad) (tscsehl_s),component,Y,,2023,"3,802",,thousand persons,258
+A3.3,11,tscsehl_s,self-employed health social contribution (cotizacion social del trabajador autonomo - enfermedad) (tscsehl_s),component,Y,,2024,"3,802",,thousand persons,258
+A3.3,11,tscsehl_s,self-employed health social contribution (cotizacion social del trabajador autonomo - enfermedad) (tscsehl_s),component,Y,,2025,"3,802",,thousand persons,258
+A3.3,12,tscseot_s,self-employed others: e.g. occupational trainings (formación y cese de actividad) - Compulsory since 2019 (tscseot_s),component,Y,,2022,"3,412",,thousand persons,258
+A3.3,12,tscseot_s,self-employed others: e.g. occupational trainings (formación y cese de actividad) - Compulsory since 2019 (tscseot_s),component,Y,,2023,"3,478",,thousand persons,258
+A3.3,12,tscseot_s,self-employed others: e.g. occupational trainings (formación y cese de actividad) - Compulsory since 2019 (tscseot_s),component,Y,,2024,"3,478",,thousand persons,258
+A3.3,12,tscseot_s,self-employed others: e.g. occupational trainings (formación y cese de actividad) - Compulsory since 2019 (tscseot_s),component,Y,,2025,"3,478",,thousand persons,258
+A3.3,13,tscseie_s,self-employment: intergenerational equity mechanism (tscseie_s),component,Y,,2022,0,,thousand persons,258
+A3.3,13,tscseie_s,self-employment: intergenerational equity mechanism (tscseie_s),component,Y,,2023,324,,thousand persons,258
+A3.3,13,tscseie_s,self-employment: intergenerational equity mechanism (tscseie_s),component,Y,,2024,324,,thousand persons,258
+A3.3,13,tscseie_s,self-employment: intergenerational equity mechanism (tscseie_s),component,Y,,2025,324,,thousand persons,258
+A3.3,14,ils_sicer,Employer Social Insurance Contributions (ils_sicer),aggregate,not_printed,Y,2022,"22,647","18,605",thousand persons,258
+A3.3,14,ils_sicer,Employer Social Insurance Contributions (ils_sicer),aggregate,not_printed,Y,2023,"23,319","19,212",thousand persons,258
+A3.3,14,ils_sicer,Employer Social Insurance Contributions (ils_sicer),aggregate,not_printed,Y,2024,"23,319","19,760",thousand persons,258
+A3.3,15,tscerpi_s,employer pension social contribution (tscerpi_s),component,Y,,2022,"22,647",,thousand persons,258
+A3.3,15,tscerpi_s,employer pension social contribution (tscerpi_s),component,Y,,2023,"23,319",,thousand persons,258
+A3.3,15,tscerpi_s,employer pension social contribution (tscerpi_s),component,Y,,2024,"23,319",,thousand persons,258
+A3.3,15,tscerpi_s,employer pension social contribution (tscerpi_s),component,Y,,2025,"23,319",,thousand persons,258
+A3.3,16,tscerui_s,employer unemployment social contribution (tscerui_s),component,Y,,2022,"22,647",,thousand persons,259
+A3.3,16,tscerui_s,employer unemployment social contribution (tscerui_s),component,Y,,2023,"23,319",,thousand persons,259
+A3.3,16,tscerui_s,employer unemployment social contribution (tscerui_s),component,Y,,2024,"23,319",,thousand persons,259
+A3.3,16,tscerui_s,employer unemployment social contribution (tscerui_s),component,Y,,2025,"23,319",,thousand persons,259
+A3.3,17,tscerot_s,other employer social contribution (tscerot_s),component,Y,,2022,"22,647",,thousand persons,259
+A3.3,17,tscerot_s,other employer social contribution (tscerot_s),component,Y,,2023,"23,319",,thousand persons,259
+A3.3,17,tscerot_s,other employer social contribution (tscerot_s),component,Y,,2024,"23,319",,thousand persons,259
+A3.3,17,tscerot_s,other employer social contribution (tscerot_s),component,Y,,2025,"23,319",,thousand persons,259
+A3.3,18,tscerie_s,tax : sic : employer : internet expenses : simulated (tscerie_s),component,Y,,2022,0,,thousand persons,259
+A3.3,18,tscerie_s,tax : sic : employer : internet expenses : simulated (tscerie_s),component,Y,,2023,821,,thousand persons,259
+A3.3,18,tscerie_s,tax : sic : employer : internet expenses : simulated (tscerie_s),component,Y,,2024,821,,thousand persons,259
+A3.3,18,tscerie_s,tax : sic : employer : internet expenses : simulated (tscerie_s),component,Y,,2025,821,,thousand persons,259
+A3.3,19,tsceras_s,employer social additional solidarity contribution (tsceras_s),component,Y,,2022,0,,thousand persons,259
+A3.3,19,tsceras_s,employer social additional solidarity contribution (tsceras_s),component,Y,,2023,0,,thousand persons,259
+A3.3,19,tsceras_s,employer social additional solidarity contribution (tsceras_s),component,Y,,2024,0,,thousand persons,259
+A3.3,19,tsceras_s,employer social additional solidarity contribution (tsceras_s),component,Y,,2025,"1,714",,thousand persons,259
+A3.3,20,tscuner_s,unemployed social contribution paid by social security (cotizacion social del desempleado - pagada por el INEM) (tscuner_s),component,Y,,2022,"2,765",,thousand persons,259
+A3.3,20,tscuner_s,unemployed social contribution paid by social security (cotizacion social del desempleado - pagada por el INEM) (tscuner_s),component,Y,,2023,"2,804",,thousand persons,259
+A3.3,20,tscuner_s,unemployed social contribution paid by social security (cotizacion social del desempleado - pagada por el INEM) (tscuner_s),component,Y,,2024,"2,804",,thousand persons,259
+A3.3,20,tscuner_s,unemployed social contribution paid by social security (cotizacion social del desempleado - pagada por el INEM) (tscuner_s),component,Y,,2025,"2,804",,thousand persons,259
+A3.3,21,tsccterpi_s,[Covid-19] employer credited contributions: pension (tsccterpi_s),component,Y,,2022,0,,thousand persons,259
+A3.3,21,tsccterpi_s,[Covid-19] employer credited contributions: pension (tsccterpi_s),component,Y,,2023,0,,thousand persons,259
+A3.3,21,tsccterpi_s,[Covid-19] employer credited contributions: pension (tsccterpi_s),component,Y,,2024,0,,thousand persons,259
+A3.3,21,tsccterpi_s,[Covid-19] employer credited contributions: pension (tsccterpi_s),component,Y,,2025,0,,thousand persons,259
+A3.3,22,tsccterui_s,[Covid-19] employer credited contributions: unemployment (tsccterui_s),component,Y,,2022,0,,thousand persons,259
+A3.3,22,tsccterui_s,[Covid-19] employer credited contributions: unemployment (tsccterui_s),component,Y,,2023,0,,thousand persons,259
+A3.3,22,tsccterui_s,[Covid-19] employer credited contributions: unemployment (tsccterui_s),component,Y,,2024,0,,thousand persons,259
+A3.3,22,tsccterui_s,[Covid-19] employer credited contributions: unemployment (tsccterui_s),component,Y,,2025,0,,thousand persons,259
+A3.3,23,tsccterot_s,[Covid-19] employer credited contributions: other (tsccterot_s),component,Y,,2022,0,,thousand persons,259
+A3.3,23,tsccterot_s,[Covid-19] employer credited contributions: other (tsccterot_s),component,Y,,2023,0,,thousand persons,259
+A3.3,23,tsccterot_s,[Covid-19] employer credited contributions: other (tsccterot_s),component,Y,,2024,0,,thousand persons,259
+A3.3,23,tsccterot_s,[Covid-19] employer credited contributions: other (tsccterot_s),component,Y,,2025,0,,thousand persons,259
+A3.3,24,tscctsepi_s,[Covid-19] self-employed credited contributions: pension (tscctsepi_s),component,Y,,2022,0,,thousand persons,259
+A3.3,24,tscctsepi_s,[Covid-19] self-employed credited contributions: pension (tscctsepi_s),component,Y,,2023,0,,thousand persons,259
+A3.3,24,tscctsepi_s,[Covid-19] self-employed credited contributions: pension (tscctsepi_s),component,Y,,2024,0,,thousand persons,259
+A3.3,24,tscctsepi_s,[Covid-19] self-employed credited contributions: pension (tscctsepi_s),component,Y,,2025,0,,thousand persons,259
+A3.3,25,tscctsehl_s,[Covid-19] self-employed credited contributions: health (tscctsehl_s),component,Y,,2022,0,,thousand persons,259
+A3.3,25,tscctsehl_s,[Covid-19] self-employed credited contributions: health (tscctsehl_s),component,Y,,2023,0,,thousand persons,259
+A3.3,25,tscctsehl_s,[Covid-19] self-employed credited contributions: health (tscctsehl_s),component,Y,,2024,0,,thousand persons,259
+A3.3,25,tscctsehl_s,[Covid-19] self-employed credited contributions: health (tscctsehl_s),component,Y,,2025,0,,thousand persons,259
+A3.3,26,tscctseot_s,[Covid-19] self-employed credited contributions: other (tscctseot_s),component,Y,,2022,0,,thousand persons,259
+A3.3,26,tscctseot_s,[Covid-19] self-employed credited contributions: other (tscctseot_s),component,Y,,2023,0,,thousand persons,259
+A3.3,26,tscctseot_s,[Covid-19] self-employed credited contributions: other (tscctseot_s),component,Y,,2024,0,,thousand persons,259
+A3.3,26,tscctseot_s,[Covid-19] self-employed credited contributions: other (tscctseot_s),component,Y,,2025,0,,thousand persons,259
+A3.3,27,tscunee_s,unemployed social contribution paid by unemployed (cotizacion social del desempleado - pagada por el desempleado) (tscunee_s),component,Y,,2022,"2,765",,thousand persons,259
+A3.3,27,tscunee_s,unemployed social contribution paid by unemployed (cotizacion social del desempleado - pagada por el desempleado) (tscunee_s),component,Y,,2023,"2,804",,thousand persons,259
+A3.3,27,tscunee_s,unemployed social contribution paid by unemployed (cotizacion social del desempleado - pagada por el desempleado) (tscunee_s),component,Y,,2024,"2,804",,thousand persons,259
+A3.3,27,tscunee_s,unemployed social contribution paid by unemployed (cotizacion social del desempleado - pagada por el desempleado) (tscunee_s),component,Y,,2025,"2,804",,thousand persons,259
+A3.3,28,tscbeeepi_s,[Covid-19] contribution paid by the employee during wage compensation: pension (tscbeeepi_s),component,Y,,2022,0,,thousand persons,259
+A3.3,28,tscbeeepi_s,[Covid-19] contribution paid by the employee during wage compensation: pension (tscbeeepi_s),component,Y,,2023,0,,thousand persons,259
+A3.3,28,tscbeeepi_s,[Covid-19] contribution paid by the employee during wage compensation: pension (tscbeeepi_s),component,Y,,2024,0,,thousand persons,259
+A3.3,28,tscbeeepi_s,[Covid-19] contribution paid by the employee during wage compensation: pension (tscbeeepi_s),component,Y,,2025,0,,thousand persons,259
+A3.3,29,tscbeeeui_s,[Covid-19] contribution paid by the employee during wage compensation: unemployment (tscbeeeui_s),component,Y,,2022,0,,thousand persons,259
+A3.3,29,tscbeeeui_s,[Covid-19] contribution paid by the employee during wage compensation: unemployment (tscbeeeui_s),component,Y,,2023,0,,thousand persons,259
+A3.3,29,tscbeeeui_s,[Covid-19] contribution paid by the employee during wage compensation: unemployment (tscbeeeui_s),component,Y,,2024,0,,thousand persons,259
+A3.3,29,tscbeeeui_s,[Covid-19] contribution paid by the employee during wage compensation: unemployment (tscbeeeui_s),component,Y,,2025,0,,thousand persons,259
+A3.3,30,tscbeeeot_s,[Covid-19] contribution paid by the employee during wage compensation: other (tscbeeeot_s),component,Y,,2022,0,,thousand persons,259
+A3.3,30,tscbeeeot_s,[Covid-19] contribution paid by the employee during wage compensation: other (tscbeeeot_s),component,Y,,2023,0,,thousand persons,259
+A3.3,30,tscbeeeot_s,[Covid-19] contribution paid by the employee during wage compensation: other (tscbeeeot_s),component,Y,,2024,0,,thousand persons,259
+A3.3,30,tscbeeeot_s,[Covid-19] contribution paid by the employee during wage compensation: other (tscbeeeot_s),component,Y,,2025,0,,thousand persons,259
+A3.4,1,tin_s,Personal income tax (tin_s),component,Y,,2022,"120,008","108,855",million national currency per year,262
+A3.4,1,tin_s,Personal income tax (tin_s),component,Y,,2023,"130,106","118,143",million national currency per year,262
+A3.4,1,tin_s,Personal income tax (tin_s),component,Y,,2024,"139,764",,million national currency per year,262
+A3.4,1,tin_s,Personal income tax (tin_s),component,Y,,2025,"147,400",,million national currency per year,262
+A3.4,2,twl,Wealth taxes (twl),component,N,,2022,"6,163","16,157",million national currency per year,262
+A3.4,2,twl,Wealth taxes (twl),component,N,,2023,"6,237","16,896",million national currency per year,262
+A3.4,2,twl,Wealth taxes (twl),component,N,,2024,"6,237",,million national currency per year,262
+A3.4,2,twl,Wealth taxes (twl),component,N,,2025,"6,237",,million national currency per year,262
+A3.4,3,ils_sicee,Employee Social Insurance Contributions (ils_sicee),aggregate,not_printed,Y,2022,"31,018","20,917",million national currency per year,262
+A3.4,3,ils_sicee,Employee Social Insurance Contributions (ils_sicee),aggregate,not_printed,Y,2023,"32,840","23,203",million national currency per year,262
+A3.4,3,ils_sicee,Employee Social Insurance Contributions (ils_sicee),aggregate,not_printed,Y,2024,"34,385","25,104",million national currency per year,262
+A3.4,4,tsceepi_s,employee pension social contribution (cotizacion social del empleado - pensiones) (tsceepi_s),component,Y,,2022,"22,962",,million national currency per year,262
+A3.4,4,tsceepi_s,employee pension social contribution (cotizacion social del empleado - pensiones) (tsceepi_s),component,Y,,2023,"24,305",,million national currency per year,262
+A3.4,4,tsceepi_s,employee pension social contribution (cotizacion social del empleado - pensiones) (tsceepi_s),component,Y,,2024,"25,447",,million national currency per year,262
+A3.4,4,tsceepi_s,employee pension social contribution (cotizacion social del empleado - pensiones) (tsceepi_s),component,Y,,2025,"26,308",,million national currency per year,262
+A3.4,5,tsceeui_s,employee unemployment social contribution (cotizacion social del empleado - desempleo) (tsceeui_s),component,Y,,2022,"7,573",,million national currency per year,262
+A3.4,5,tsceeui_s,employee unemployment social contribution (cotizacion social del empleado - desempleo) (tsceeui_s),component,Y,,2023,"8,015",,million national currency per year,262
+A3.4,5,tsceeui_s,employee unemployment social contribution (cotizacion social del empleado - desempleo) (tsceeui_s),component,Y,,2024,"8,392",,million national currency per year,262
+A3.4,5,tsceeui_s,employee unemployment social contribution (cotizacion social del empleado - desempleo) (tsceeui_s),component,Y,,2025,"8,676",,million national currency per year,262
+A3.4,6,tsceeot_s,other employee social contribution (cotizacion social del empleado - otras) (tsceeot_s),component,Y,,2022,483,,million national currency per year,262
+A3.4,6,tsceeot_s,other employee social contribution (cotizacion social del empleado - otras) (tsceeot_s),component,Y,,2023,511,,million national currency per year,262
+A3.4,6,tsceeot_s,other employee social contribution (cotizacion social del empleado - otras) (tsceeot_s),component,Y,,2024,534,,million national currency per year,262
+A3.4,6,tsceeot_s,other employee social contribution (cotizacion social del empleado - otras) (tsceeot_s),component,Y,,2025,552,,million national currency per year,262
+A3.4,7,tsceeie_s,employee social contribution intergenerational equity mechanism (tsceeie_s),component,Y,,2023,9,,million national currency per year,262
+A3.4,7,tsceeie_s,employee social contribution intergenerational equity mechanism (tsceeie_s),component,Y,,2024,12,,million national currency per year,262
+A3.4,7,tsceeie_s,employee social contribution intergenerational equity mechanism (tsceeie_s),component,Y,,2025,14,,million national currency per year,262
+A3.4,8,tsceeas_s,employee social additional solidarity contribution (tsceeas_s),component,Y,,2025,82,,million national currency per year,262
+A3.4,9,ils_sicse,Self-employed Social Insurance Contributions (ils_sicse),aggregate,not_printed,Y,2022,"14,963","11,533",million national currency per year,262
+A3.4,9,ils_sicse,Self-employed Social Insurance Contributions (ils_sicse),aggregate,not_printed,Y,2023,"14,551","11,967",million national currency per year,262
+A3.4,9,ils_sicse,Self-employed Social Insurance Contributions (ils_sicse),aggregate,not_printed,Y,2024,"14,824","12,177",million national currency per year,262
+A3.4,10,tscsepi_s,self-employed pension social contribution (cotizacion social del trabajador autonomo - pension) (tscsepi_s),component,Y,,2022,"14,263",,million national currency per year,262
+A3.4,10,tscsepi_s,self-employed pension social contribution (cotizacion social del trabajador autonomo - pension) (tscsepi_s),component,Y,,2023,"13,860",,million national currency per year,262
+A3.4,10,tscsepi_s,self-employed pension social contribution (cotizacion social del trabajador autonomo - pension) (tscsepi_s),component,Y,,2024,"14,119",,million national currency per year,262
+A3.4,10,tscsepi_s,self-employed pension social contribution (cotizacion social del trabajador autonomo - pension) (tscsepi_s),component,Y,,2025,"15,124",,million national currency per year,262
+A3.4,11,tscsehl_s,self-employed health social contribution (cotizacion social del trabajador autonomo - enfermedad) (tscsehl_s),component,Y,,2022,408,,million national currency per year,262
+A3.4,11,tscsehl_s,self-employed health social contribution (cotizacion social del trabajador autonomo - enfermedad) (tscsehl_s),component,Y,,2023,393,,million national currency per year,262
+A3.4,11,tscsehl_s,self-employed health social contribution (cotizacion social del trabajador autonomo - enfermedad) (tscsehl_s),component,Y,,2024,399,,million national currency per year,262
+A3.4,11,tscsehl_s,self-employed health social contribution (cotizacion social del trabajador autonomo - enfermedad) (tscsehl_s),component,Y,,2025,423,,million national currency per year,262
+A3.4,12,tscseot_s,self-employed others: e.g. occupational trainings (formación y cese de actividad) - Compulsory since 2019 (tscseot_s),component,Y,,2022,292,,million national currency per year,262
+A3.4,12,tscseot_s,self-employed others: e.g. occupational trainings (formación y cese de actividad) - Compulsory since 2019 (tscseot_s),component,Y,,2023,281,,million national currency per year,262
+A3.4,12,tscseot_s,self-employed others: e.g. occupational trainings (formación y cese de actividad) - Compulsory since 2019 (tscseot_s),component,Y,,2024,285,,million national currency per year,262
+A3.4,12,tscseot_s,self-employed others: e.g. occupational trainings (formación y cese de actividad) - Compulsory since 2019 (tscseot_s),component,Y,,2025,302,,million national currency per year,262
+A3.4,13,tscseie_s,self-employment: intergenerational equity mechanism (tscseie_s),component,Y,,2023,17,278,million national currency per year,262
+A3.4,13,tscseie_s,self-employment: intergenerational equity mechanism (tscseie_s),component,Y,,2024,20,327,million national currency per year,262
+A3.4,13,tscseie_s,self-employment: intergenerational equity mechanism (tscseie_s),component,Y,,2025,24,,million national currency per year,262
+A3.4,14,ils_sicer,Employer Social Insurance Contributions (ils_sicer),aggregate,not_printed,Y,2022,"145,773","94,993",million national currency per year,262
+A3.4,14,ils_sicer,Employer Social Insurance Contributions (ils_sicer),aggregate,not_printed,Y,2023,"154,341","105,543",million national currency per year,262
+A3.4,14,ils_sicer,Employer Social Insurance Contributions (ils_sicer),aggregate,not_printed,Y,2024,"161,598","113,990",million national currency per year,262
+A3.4,15,tscerpi_s,employer pension social contribution (tscerpi_s),component,Y,,2022,"115,037",,million national currency per year,262
+A3.4,15,tscerpi_s,employer pension social contribution (tscerpi_s),component,Y,,2023,"121,767",,million national currency per year,262
+A3.4,15,tscerpi_s,employer pension social contribution (tscerpi_s),component,Y,,2024,"127,485",,million national currency per year,262
+A3.4,15,tscerpi_s,employer pension social contribution (tscerpi_s),component,Y,,2025,"131,821",,million national currency per year,262
+A3.4,16,tscerui_s,employer unemployment social contribution (tscerui_s),component,Y,,2022,"26,871",,million national currency per year,263
+A3.4,16,tscerui_s,employer unemployment social contribution (tscerui_s),component,Y,,2023,"28,442",,million national currency per year,263
+A3.4,16,tscerui_s,employer unemployment social contribution (tscerui_s),component,Y,,2024,"29,778",,million national currency per year,263
+A3.4,16,tscerui_s,employer unemployment social contribution (tscerui_s),component,Y,,2025,"30,786",,million national currency per year,263
+A3.4,17,tscerot_s,other employer social contribution (tscerot_s),component,Y,,2022,"3,866",,million national currency per year,263
+A3.4,17,tscerot_s,other employer social contribution (tscerot_s),component,Y,,2023,"4,088",,million national currency per year,263
+A3.4,17,tscerot_s,other employer social contribution (tscerot_s),component,Y,,2024,"4,276",,million national currency per year,263
+A3.4,17,tscerot_s,other employer social contribution (tscerot_s),component,Y,,2025,"4,420",,million national currency per year,263
+A3.4,18,tscerie_s,tax : sic : employer : internet expenses : simulated (tscerie_s),component,Y,,2023,44,"2,035",million national currency per year,263
+A3.4,18,tscerie_s,tax : sic : employer : internet expenses : simulated (tscerie_s),component,Y,,2024,58,"2,777",million national currency per year,263
+A3.4,18,tscerie_s,tax : sic : employer : internet expenses : simulated (tscerie_s),component,Y,,2025,70,,million national currency per year,263
+A3.4,19,tsceras_s,employer social additional solidarity contribution (tsceras_s),component,Y,,2025,415,,million national currency per year,263
+A3.4,20,tscuner_s,unemployed social contribution paid by social security (cotizacion social del desempleado - pagada por el INEM) (tscuner_s),component,Y,,2022,"4,205",,million national currency per year,263
+A3.4,20,tscuner_s,unemployed social contribution paid by social security (cotizacion social del desempleado - pagada por el INEM) (tscuner_s),component,Y,,2023,"4,315",,million national currency per year,263
+A3.4,20,tscuner_s,unemployed social contribution paid by social security (cotizacion social del desempleado - pagada por el INEM) (tscuner_s),component,Y,,2024,"4,479",,million national currency per year,263
+A3.4,20,tscuner_s,unemployed social contribution paid by social security (cotizacion social del desempleado - pagada por el INEM) (tscuner_s),component,Y,,2025,"4,622",,million national currency per year,263
+A3.4,21,tsccterpi_s,[Covid-19] employer credited contributions: pension (tsccterpi_s),component,Y,,2022,0,,million national currency per year,263
+A3.4,22,tsccterui_s,[Covid-19] employer credited contributions: unemployment (tsccterui_s),component,Y,,2022,0,,million national currency per year,263
+A3.4,23,tsccterot_s,[Covid-19] employer credited contributions: other (tsccterot_s),component,Y,,2022,0,,million national currency per year,263
+A3.4,24,tscctsepi_s,[Covid-19] self-employed credited contributions: pension (tscctsepi_s),component,Y,,2022,0,,million national currency per year,263
+A3.4,27,tscunee_s,unemployed social contribution paid by unemployed (cotizacion social del desempleado - pagada por el desempleado) (tscunee_s),component,Y,,2022,837,,million national currency per year,263
+A3.4,27,tscunee_s,unemployed social contribution paid by unemployed (cotizacion social del desempleado - pagada por el desempleado) (tscunee_s),component,Y,,2023,859,,million national currency per year,263
+A3.4,27,tscunee_s,unemployed social contribution paid by unemployed (cotizacion social del desempleado - pagada por el desempleado) (tscunee_s),component,Y,,2024,892,,million national currency per year,263
+A3.4,27,tscunee_s,unemployed social contribution paid by unemployed (cotizacion social del desempleado - pagada por el desempleado) (tscunee_s),component,Y,,2025,921,,million national currency per year,263
+A3.4,28,tscbeeepi_s,[Covid-19] contribution paid by the employee during wage compensation: pension (tscbeeepi_s),component,Y,,2022,0,,million national currency per year,263
+A3.4,29,tscbeeeui_s,[Covid-19] contribution paid by the employee during wage compensation: unemployment (tscbeeeui_s),component,Y,,2022,0,,million national currency per year,263
+A3.4,30,tscbeeeot_s,[Covid-19] contribution paid by the employee during wage compensation: other (tscbeeeot_s),component,Y,,2022,0,,million national currency per year,263
+A3.5,1,pdi00,contributory disability benefit (prestacion por invalidez) (pdi00),component,N,,2022,949,951,thousand persons,264
+A3.5,1,pdi00,contributory disability benefit (prestacion por invalidez) (pdi00),component,N,,2023,980,946,thousand persons,264
+A3.5,1,pdi00,contributory disability benefit (prestacion por invalidez) (pdi00),component,N,,2024,980,965,thousand persons,264
+A3.5,1,pdi00,contributory disability benefit (prestacion por invalidez) (pdi00),component,N,,2025,980,,thousand persons,264
+A3.5,2,pdiot,Other disability pensions (otras prestaciones por discapacidad); only available since 2019 datasets (0 in previous) (pdiot),component,N,,2022,52,11,thousand persons,264
+A3.5,2,pdiot,Other disability pensions (otras prestaciones por discapacidad); only available since 2019 datasets (0 in previous) (pdiot),component,N,,2023,40,10,thousand persons,264
+A3.5,2,pdiot,Other disability pensions (otras prestaciones por discapacidad); only available since 2019 datasets (0 in previous) (pdiot),component,N,,2024,40,9,thousand persons,264
+A3.5,2,pdiot,Other disability pensions (otras prestaciones por discapacidad); only available since 2019 datasets (0 in previous) (pdiot),component,N,,2025,40,,thousand persons,264
+A3.5,3,poa00,contributory old-age pension (pension por vejez contributiva) (poa00),component,N,,2022,"6,760","6,254",thousand persons,264
+A3.5,3,poa00,contributory old-age pension (pension por vejez contributiva) (poa00),component,N,,2023,"6,929","6,368",thousand persons,264
+A3.5,3,poa00,contributory old-age pension (pension por vejez contributiva) (poa00),component,N,,2024,"6,929","6,485",thousand persons,264
+A3.5,3,poa00,contributory old-age pension (pension por vejez contributiva) (poa00),component,N,,2025,"6,929",,thousand persons,264
+A3.5,4,poaot,other old-age benefits (otras prestaciones por vejez) (poaot),component,N,,2022,341,220,thousand persons,264
+A3.5,4,poaot,other old-age benefits (otras prestaciones por vejez) (poaot),component,N,,2023,354,205,thousand persons,264
+A3.5,4,poaot,other old-age benefits (otras prestaciones por vejez) (poaot),component,N,,2024,354,,thousand persons,264
+A3.5,4,poaot,other old-age benefits (otras prestaciones por vejez) (poaot),component,N,,2025,354,,thousand persons,264
+A3.5,5,psuwd00,contributory widow pension (pension por viudedad contributiva) (psuwd00),component,N,,2022,"2,170","2,352",thousand persons,264
+A3.5,5,psuwd00,contributory widow pension (pension por viudedad contributiva) (psuwd00),component,N,,2023,"2,201","2,352",thousand persons,264
+A3.5,5,psuwd00,contributory widow pension (pension por viudedad contributiva) (psuwd00),component,N,,2024,"2,201","2,352",thousand persons,264
+A3.5,5,psuwd00,contributory widow pension (pension por viudedad contributiva) (psuwd00),component,N,,2025,"2,201",,thousand persons,264
+A3.5,6,psuot,other survivor pension (otra pension de supervivencia) (psuot),component,N,,2022,328,342,thousand persons,264
+A3.5,6,psuot,other survivor pension (otra pension de supervivencia) (psuot),component,N,,2023,276,341,thousand persons,264
+A3.5,6,psuot,other survivor pension (otra pension de supervivencia) (psuot),component,N,,2024,276,341,thousand persons,264
+A3.5,6,psuot,other survivor pension (otra pension de supervivencia) (psuot),component,N,,2025,276,,thousand persons,264
+A3.5,7,bch00_s,child benefit (prestacion por menores a cargo) (bch00_s),component,Y,,2022,254,397,thousand persons,264
+A3.5,7,bch00_s,child benefit (prestacion por menores a cargo) (bch00_s),component,Y,,2023,249,355,thousand persons,264
+A3.5,7,bch00_s,child benefit (prestacion por menores a cargo) (bch00_s),component,Y,,2024,244,306,thousand persons,264
+A3.5,7,bch00_s,child benefit (prestacion por menores a cargo) (bch00_s),component,Y,,2025,262,,thousand persons,264
+A3.5,8,bchbamtna_s,national means tested child benefit for birth or adoption (prestación estatal condicional a la renta por nacimiento o adopción) (bchbamtna_s),component,Y,,2022,44,17,thousand persons,264
+A3.5,8,bchbamtna_s,national means tested child benefit for birth or adoption (prestación estatal condicional a la renta por nacimiento o adopción) (bchbamtna_s),component,Y,,2023,38,20,thousand persons,264
+A3.5,8,bchbamtna_s,national means tested child benefit for birth or adoption (prestación estatal condicional a la renta por nacimiento o adopción) (bchbamtna_s),component,Y,,2024,38,22,thousand persons,264
+A3.5,8,bchbamtna_s,national means tested child benefit for birth or adoption (prestación estatal condicional a la renta por nacimiento o adopción) (bchbamtna_s),component,Y,,2025,37,,thousand persons,264
+A3.5,9,bchmtrg_s,regional means-tested child benefit (prestación regional condicional a la renta por menor a cargo) (bchmtrg_s),component,Y,,2022,35,,thousand persons,264
+A3.5,9,bchmtrg_s,regional means-tested child benefit (prestación regional condicional a la renta por menor a cargo) (bchmtrg_s),component,Y,,2023,27,,thousand persons,264
+A3.5,9,bchmtrg_s,regional means-tested child benefit (prestación regional condicional a la renta por menor a cargo) (bchmtrg_s),component,Y,,2024,26,,thousand persons,264
+A3.5,9,bchmtrg_s,regional means-tested child benefit (prestación regional condicional a la renta por menor a cargo) (bchmtrg_s),component,Y,,2025,25,,thousand persons,264
+A3.5,10,bchbamtrg_s,regional means-tested child benefit for birth/adoption (prestación regional condicional a la renta por nacimiento o adopción) (bchbamtrg_s),component,Y,,2022,67,,thousand persons,264
+A3.5,10,bchbamtrg_s,regional means-tested child benefit for birth/adoption (prestación regional condicional a la renta por nacimiento o adopción) (bchbamtrg_s),component,Y,,2023,74,,thousand persons,264
+A3.5,10,bchbamtrg_s,regional means-tested child benefit for birth/adoption (prestación regional condicional a la renta por nacimiento o adopción) (bchbamtrg_s),component,Y,,2024,46,,thousand persons,264
+A3.5,10,bchbamtrg_s,regional means-tested child benefit for birth/adoption (prestación regional condicional a la renta por nacimiento o adopción) (bchbamtrg_s),component,Y,,2025,44,,thousand persons,264
+A3.5,11,bchlgmtrg_s,regional means-tested large family benefit (prestación regional condicional a la renta por familia numerosa) (bchlgmtrg_s),component,Y,,2022,20,,thousand persons,264
+A3.5,11,bchlgmtrg_s,regional means-tested large family benefit (prestación regional condicional a la renta por familia numerosa) (bchlgmtrg_s),component,Y,,2023,24,,thousand persons,264
+A3.5,11,bchlgmtrg_s,regional means-tested large family benefit (prestación regional condicional a la renta por familia numerosa) (bchlgmtrg_s),component,Y,,2024,24,,thousand persons,264
+A3.5,11,bchlgmtrg_s,regional means-tested large family benefit (prestación regional condicional a la renta por familia numerosa) (bchlgmtrg_s),component,Y,,2025,24,,thousand persons,264
+A3.5,12,bed,scholarships (becas) (bed),component,N,,2022,"1,141",,thousand persons,264
+A3.5,12,bed,scholarships (becas) (bed),component,N,,2023,"1,104",,thousand persons,264
+A3.5,12,bed,scholarships (becas) (bed),component,N,,2024,"1,104",,thousand persons,264
+A3.5,12,bed,scholarships (becas) (bed),component,N,,2025,"1,104",,thousand persons,264
+A3.5,13,bho,housing benefit (prestacion por vivienda) (bho),component,N,,2022,468,,thousand persons,264
+A3.5,13,bho,housing benefit (prestacion por vivienda) (bho),component,N,,2023,562,,thousand persons,264
+A3.5,13,bho,housing benefit (prestacion por vivienda) (bho),component,N,,2024,562,,thousand persons,264
+A3.5,13,bho,housing benefit (prestacion por vivienda) (bho),component,N,,2025,562,,thousand persons,264
+A3.5,14,bsa_s,social assistance benefits (asistencia social) (!) simulation switched off (bsa_s),component,Y,,2022,"1,058",,thousand persons,265
+A3.5,14,bsa_s,social assistance benefits (asistencia social) (!) simulation switched off (bsa_s),component,Y,,2023,"1,223",,thousand persons,265
+A3.5,14,bsa_s,social assistance benefits (asistencia social) (!) simulation switched off (bsa_s),component,Y,,2024,"1,278",,thousand persons,265
+A3.5,14,bsa_s,social assistance benefits (asistencia social) (!) simulation switched off (bsa_s),component,Y,,2025,"1,282",,thousand persons,265
+A3.5,15,bsa00_s,National minimum income (Ingreso Minimo Vital) (bsa00_s),component,Y,,2022,752,343,thousand persons,265
+A3.5,15,bsa00_s,National minimum income (Ingreso Minimo Vital) (bsa00_s),component,Y,,2023,864,392,thousand persons,265
+A3.5,15,bsa00_s,National minimum income (Ingreso Minimo Vital) (bsa00_s),component,Y,,2024,962,,thousand persons,265
+A3.5,15,bsa00_s,National minimum income (Ingreso Minimo Vital) (bsa00_s),component,Y,,2025,"1,002",,thousand persons,265
+A3.5,16,bsarg_s,Regional minimum incomes (Rentas Minimas de Insercion) (bsarg_s),component,Y,,2022,388,259,thousand persons,265
+A3.5,16,bsarg_s,Regional minimum incomes (Rentas Minimas de Insercion) (bsarg_s),component,Y,,2023,415,,thousand persons,265
+A3.5,16,bsarg_s,Regional minimum incomes (Rentas Minimas de Insercion) (bsarg_s),component,Y,,2024,374,,thousand persons,265
+A3.5,16,bsarg_s,Regional minimum incomes (Rentas Minimas de Insercion) (bsarg_s),component,Y,,2025,331,,thousand persons,265
+A3.5,17,bunnc_s,unemployment assistance (prestacion por desempleo asistencial) (bunnc_s),component,Y,,2022,"1,043",720,thousand persons,265
+A3.5,17,bunnc_s,unemployment assistance (prestacion por desempleo asistencial) (bunnc_s),component,Y,,2023,984,724,thousand persons,265
+A3.5,17,bunnc_s,unemployment assistance (prestacion por desempleo asistencial) (bunnc_s),component,Y,,2024,989,,thousand persons,265
+A3.5,17,bunnc_s,unemployment assistance (prestacion por desempleo asistencial) (bunnc_s),component,Y,,2025,624,,thousand persons,265
+A3.5,18,bunmt_s,temporary unemployment protection program (programa temporal de protección por desempleo e inserción). (bunmt_s),component,Y,,2022,0,,thousand persons,265
+A3.5,18,bunmt_s,temporary unemployment protection program (programa temporal de protección por desempleo e inserción). (bunmt_s),component,Y,,2023,0,,thousand persons,265
+A3.5,18,bunmt_s,temporary unemployment protection program (programa temporal de protección por desempleo e inserción). (bunmt_s),component,Y,,2024,0,,thousand persons,265
+A3.5,18,bunmt_s,temporary unemployment protection program (programa temporal de protección por desempleo e inserción). (bunmt_s),component,Y,,2025,0,,thousand persons,265
+A3.5,19,bunot,other unemployment benefits (bunot),component,N,,2022,840,97,thousand persons,265
+A3.5,19,bunot,other unemployment benefits (bunot),component,N,,2023,749,88,thousand persons,265
+A3.5,19,bunot,other unemployment benefits (bunot),component,N,,2024,749,,thousand persons,265
+A3.5,19,bunot,other unemployment benefits (bunot),component,N,,2025,749,,thousand persons,265
+A3.5,20,pdicm,contributory disability pension complement (pdicm),component,N,,2022,137,135,thousand persons,265
+A3.5,20,pdicm,contributory disability pension complement (pdicm),component,N,,2023,145,141,thousand persons,265
+A3.5,20,pdicm,contributory disability pension complement (pdicm),component,N,,2024,145,,thousand persons,265
+A3.5,20,pdicm,contributory disability pension complement (pdicm),component,N,,2025,145,,thousand persons,265
+A3.5,21,pdinc,non contributory disability pension (pdinc),component,N,,2022,123,176,thousand persons,265
+A3.5,21,pdinc,non contributory disability pension (pdinc),component,N,,2023,141,171,thousand persons,265
+A3.5,21,pdinc,non contributory disability pension (pdinc),component,N,,2024,141,,thousand persons,265
+A3.5,21,pdinc,non contributory disability pension (pdinc),component,N,,2025,141,,thousand persons,265
+A3.5,22,poacm_s,contributory old-age pension complement (complemento por minimo a pension por vejez) (poacm_s),component,Y,,2022,"1,110","1,256",thousand persons,265
+A3.5,22,poacm_s,contributory old-age pension complement (complemento por minimo a pension por vejez) (poacm_s),component,Y,,2023,"1,117","1,247",thousand persons,265
+A3.5,22,poacm_s,contributory old-age pension complement (complemento por minimo a pension por vejez) (poacm_s),component,Y,,2024,"1,125",,thousand persons,265
+A3.5,22,poacm_s,contributory old-age pension complement (complemento por minimo a pension por vejez) (poacm_s),component,Y,,2025,"1,135",,thousand persons,265
+A3.5,23,poanc_s,non contributory old-age pension (pension no contributiva por vejez) (poanc_s),component,Y,,2022,237,272,thousand persons,265
+A3.5,23,poanc_s,non contributory old-age pension (pension no contributiva por vejez) (poanc_s),component,Y,,2023,234,282,thousand persons,265
+A3.5,23,poanc_s,non contributory old-age pension (pension no contributiva por vejez) (poanc_s),component,Y,,2024,235,,thousand persons,265
+A3.5,23,poanc_s,non contributory old-age pension (pension no contributiva por vejez) (poanc_s),component,Y,,2025,238,,thousand persons,265
+A3.5,24,psuwdcm_s,contributory widow pension complement (complemento por minimo a pension por viudedad) (psuwdcm_s),component,Y,,2022,496,600,thousand persons,265
+A3.5,24,psuwdcm_s,contributory widow pension complement (complemento por minimo a pension por viudedad) (psuwdcm_s),component,Y,,2023,507,585,thousand persons,265
+A3.5,24,psuwdcm_s,contributory widow pension complement (complemento por minimo a pension por viudedad) (psuwdcm_s),component,Y,,2024,508,,thousand persons,265
+A3.5,24,psuwdcm_s,contributory widow pension complement (complemento por minimo a pension por viudedad) (psuwdcm_s),component,Y,,2025,512,,thousand persons,265
+A3.5,25,bwrls_s,Emergency lump-sum benefit for families with low income and wealth (bwrls_s),component,Y,,2022,630,631,thousand persons,265
+A3.5,25,bwrls_s,Emergency lump-sum benefit for families with low income and wealth (bwrls_s),component,Y,,2023,"1,654","1,656",thousand persons,265
+A3.5,25,bwrls_s,Emergency lump-sum benefit for families with low income and wealth (bwrls_s),component,Y,,2024,0,,thousand persons,265
+A3.5,25,bwrls_s,Emergency lump-sum benefit for families with low income and wealth (bwrls_s),component,Y,,2025,0,,thousand persons,265
+A3.5,26,bhl,sickness benefit (prestacion por enfermedad) (bhl),component,N,,2022,"1,136",,thousand persons,265
+A3.5,26,bhl,sickness benefit (prestacion por enfermedad) (bhl),component,N,,2023,870,,thousand persons,265
+A3.5,26,bhl,sickness benefit (prestacion por enfermedad) (bhl),component,N,,2024,870,,thousand persons,265
+A3.5,26,bhl,sickness benefit (prestacion por enfermedad) (bhl),component,N,,2025,870,,thousand persons,265
+A3.5,27,bma,maternity benefit (prestación por maternidad) (bma),component,N,,2022,401,475,thousand persons,265
+A3.5,27,bma,maternity benefit (prestación por maternidad) (bma),component,N,,2023,410,469,thousand persons,265
+A3.5,27,bma,maternity benefit (prestación por maternidad) (bma),component,N,,2024,410,473,thousand persons,265
+A3.5,27,bma,maternity benefit (prestación por maternidad) (bma),component,N,,2025,410,,thousand persons,265
+A3.5,28,bmact_s,Maternity leave benefit (Prestación por maternidad) (bmact_s),component,Y,,2022,0,,thousand persons,265
+A3.5,28,bmact_s,Maternity leave benefit (Prestación por maternidad) (bmact_s),component,Y,,2023,0,,thousand persons,265
+A3.5,28,bmact_s,Maternity leave benefit (Prestación por maternidad) (bmact_s),component,Y,,2024,0,,thousand persons,265
+A3.5,28,bmact_s,Maternity leave benefit (Prestación por maternidad) (bmact_s),component,Y,,2025,0,,thousand persons,265
+A3.5,29,bpact_s,Contributory paternity leave benefit (Permiso por paternidad) (bpact_s),component,Y,,2022,0,,thousand persons,265
+A3.5,29,bpact_s,Contributory paternity leave benefit (Permiso por paternidad) (bpact_s),component,Y,,2023,0,,thousand persons,265
+A3.5,29,bpact_s,Contributory paternity leave benefit (Permiso por paternidad) (bpact_s),component,Y,,2024,0,,thousand persons,265
+A3.5,29,bpact_s,Contributory paternity leave benefit (Permiso por paternidad) (bpact_s),component,Y,,2025,0,,thousand persons,265
+A3.5,30,bmanc_s,Non-contributory maternity leave benefit (Prestación por maternidad no contributiva) (bmanc_s),component,Y,,2022,0,,thousand persons,266
+A3.5,30,bmanc_s,Non-contributory maternity leave benefit (Prestación por maternidad no contributiva) (bmanc_s),component,Y,,2023,0,,thousand persons,266
+A3.5,30,bmanc_s,Non-contributory maternity leave benefit (Prestación por maternidad no contributiva) (bmanc_s),component,Y,,2024,0,,thousand persons,266
+A3.5,30,bmanc_s,Non-contributory maternity leave benefit (Prestación por maternidad no contributiva) (bmanc_s),component,Y,,2025,0,,thousand persons,266
+A3.5,31,bchbaucna_s,national universal child benefit for birth/adoption (prestación estatal no condicional a la renta por nacimiento o adopción) (bchbaucna_s),component,Y,,2022,0,,thousand persons,266
+A3.5,31,bchbaucna_s,national universal child benefit for birth/adoption (prestación estatal no condicional a la renta por nacimiento o adopción) (bchbaucna_s),component,Y,,2023,0,,thousand persons,266
+A3.5,31,bchbaucna_s,national universal child benefit for birth/adoption (prestación estatal no condicional a la renta por nacimiento o adopción) (bchbaucna_s),component,Y,,2024,0,,thousand persons,266
+A3.5,31,bchbaucna_s,national universal child benefit for birth/adoption (prestación estatal no condicional a la renta por nacimiento o adopción) (bchbaucna_s),component,Y,,2025,0,,thousand persons,266
+A3.5,32,bchbaucna02_s,Child benefits for multiple birth or adoption (Prestación por parto o adopción múltiple) (bchbaucna02_s),component,Y,,2022,4,4,thousand persons,266
+A3.5,32,bchbaucna02_s,Child benefits for multiple birth or adoption (Prestación por parto o adopción múltiple) (bchbaucna02_s),component,Y,,2023,3,4,thousand persons,266
+A3.5,32,bchbaucna02_s,Child benefits for multiple birth or adoption (Prestación por parto o adopción múltiple) (bchbaucna02_s),component,Y,,2024,3,4,thousand persons,266
+A3.5,32,bchbaucna02_s,Child benefits for multiple birth or adoption (Prestación por parto o adopción múltiple) (bchbaucna02_s),component,Y,,2025,3,,thousand persons,266
+A3.5,33,bchucrg_s,regional universal child benefit (prestación regional no condicional por menor a cargo) (bchucrg_s),component,Y,,2022,14,,thousand persons,266
+A3.5,33,bchucrg_s,regional universal child benefit (prestación regional no condicional por menor a cargo) (bchucrg_s),component,Y,,2023,12,,thousand persons,266
+A3.5,33,bchucrg_s,regional universal child benefit (prestación regional no condicional por menor a cargo) (bchucrg_s),component,Y,,2024,56,,thousand persons,266
+A3.5,33,bchucrg_s,regional universal child benefit (prestación regional no condicional por menor a cargo) (bchucrg_s),component,Y,,2025,56,,thousand persons,266
+A3.5,34,bchbaucrg_s,regional universal child benefit for birth/adoption (prestación regional no condicional a la renta por nacimiento o adopción) (bchbaucrg_s),component,Y,,2022,0,,thousand persons,266
+A3.5,34,bchbaucrg_s,regional universal child benefit for birth/adoption (prestación regional no condicional a la renta por nacimiento o adopción) (bchbaucrg_s),component,Y,,2023,0,,thousand persons,266
+A3.5,34,bchbaucrg_s,regional universal child benefit for birth/adoption (prestación regional no condicional a la renta por nacimiento o adopción) (bchbaucrg_s),component,Y,,2024,0,,thousand persons,266
+A3.5,34,bchbaucrg_s,regional universal child benefit for birth/adoption (prestación regional no condicional a la renta por nacimiento o adopción) (bchbaucrg_s),component,Y,,2025,0,,thousand persons,266
+A3.5,35,bchlgucrg_s,regional universal large family benefit (prestación regional no condicional a la renta por familia numerosa) (bchlgucrg_s),component,Y,,2022,0,,thousand persons,266
+A3.5,35,bchlgucrg_s,regional universal large family benefit (prestación regional no condicional a la renta por familia numerosa) (bchlgucrg_s),component,Y,,2023,0,,thousand persons,266
+A3.5,35,bchlgucrg_s,regional universal large family benefit (prestación regional no condicional a la renta por familia numerosa) (bchlgucrg_s),component,Y,,2024,0,,thousand persons,266
+A3.5,35,bchlgucrg_s,regional universal large family benefit (prestación regional no condicional a la renta por familia numerosa) (bchlgucrg_s),component,Y,,2025,0,,thousand persons,266
+A3.5,36,bchdi_s,disabled child benefit (prestacion por menor a cargo con incapacidad) (bchdi_s),component,Y,,2022,163,198,thousand persons,266
+A3.5,36,bchdi_s,disabled child benefit (prestacion por menor a cargo con incapacidad) (bchdi_s),component,Y,,2023,164,200,thousand persons,266
+A3.5,36,bchdi_s,disabled child benefit (prestacion por menor a cargo con incapacidad) (bchdi_s),component,Y,,2024,164,202,thousand persons,266
+A3.5,36,bchdi_s,disabled child benefit (prestacion por menor a cargo con incapacidad) (bchdi_s),component,Y,,2025,164,,thousand persons,266
+A3.5,37,bunct_s,unemployment insurance (prestación por desempleo) (bunct_s),component,Y,,2022,"2,765",743,thousand persons,266
+A3.5,37,bunct_s,unemployment insurance (prestación por desempleo) (bunct_s),component,Y,,2023,"2,804",779,thousand persons,266
+A3.5,37,bunct_s,unemployment insurance (prestación por desempleo) (bunct_s),component,Y,,2024,"2,804",829,thousand persons,266
+A3.5,37,bunct_s,unemployment insurance (prestación por desempleo) (bunct_s),component,Y,,2025,"2,804",,thousand persons,266
+A3.5,38,bunct02_s,unemployment insurance for self-employed (prestación por cese de actividad) (bunct02_s),component,Y,,2022,0,,thousand persons,266
+A3.5,38,bunct02_s,unemployment insurance for self-employed (prestación por cese de actividad) (bunct02_s),component,Y,,2023,0,,thousand persons,266
+A3.5,38,bunct02_s,unemployment insurance for self-employed (prestación por cese de actividad) (bunct02_s),component,Y,,2024,0,,thousand persons,266
+A3.5,38,bunct02_s,unemployment insurance for self-employed (prestación por cese de actividad) (bunct02_s),component,Y,,2025,0,,thousand persons,266
+A3.5,39,ysv,severance payment (indemnización por cese) (ysv),component,N,,2022,635,,thousand persons,266
+A3.5,39,ysv,severance payment (indemnización por cese) (ysv),component,N,,2023,557,,thousand persons,266
+A3.5,39,ysv,severance payment (indemnización por cese) (ysv),component,N,,2024,557,,thousand persons,266
+A3.5,39,ysv,severance payment (indemnización por cese) (ysv),component,N,,2025,557,,thousand persons,266
+A3.5,40,tintrch_s,Working mother refundable tax credit (tintrch_s),component,Y,,2022,733,,thousand persons,266
+A3.5,40,tintrch_s,Working mother refundable tax credit (tintrch_s),component,Y,,2023,710,,thousand persons,266
+A3.5,40,tintrch_s,Working mother refundable tax credit (tintrch_s),component,Y,,2024,710,,thousand persons,266
+A3.5,40,tintrch_s,Working mother refundable tax credit (tintrch_s),component,Y,,2025,710,,thousand persons,266
+A3.5,41,tintrchlg_s,Working large families tax credit (tintrchlg_s),component,Y,,2022,"1,379",,thousand persons,266
+A3.5,41,tintrchlg_s,Working large families tax credit (tintrchlg_s),component,Y,,2023,"1,622",,thousand persons,266
+A3.5,41,tintrchlg_s,Working large families tax credit (tintrchlg_s),component,Y,,2024,"1,622",,thousand persons,266
+A3.5,41,tintrchlg_s,Working large families tax credit (tintrchlg_s),component,Y,,2025,"1,622",,thousand persons,266
+A3.5,42,tintrchlp_s,Working lone parent tax credit (tintrchlp_s),component,Y,,2022,209,,thousand persons,266
+A3.5,42,tintrchlp_s,Working lone parent tax credit (tintrchlp_s),component,Y,,2023,189,,thousand persons,266
+A3.5,42,tintrchlp_s,Working lone parent tax credit (tintrchlp_s),component,Y,,2024,189,,thousand persons,266
+A3.5,42,tintrchlp_s,Working lone parent tax credit (tintrchlp_s),component,Y,,2025,185,,thousand persons,266
+A3.5,43,bwkmcee_s,[Covid-19] wage compensation paid by the state (ERTEs) (bwkmcee_s),component,Y,,2022,0,,thousand persons,266
+A3.5,43,bwkmcee_s,[Covid-19] wage compensation paid by the state (ERTEs) (bwkmcee_s),component,Y,,2023,0,,thousand persons,266
+A3.5,43,bwkmcee_s,[Covid-19] wage compensation paid by the state (ERTEs) (bwkmcee_s),component,Y,,2024,0,,thousand persons,266
+A3.5,43,bwkmcee_s,[Covid-19] wage compensation paid by the state (ERTEs) (bwkmcee_s),component,Y,,2025,0,,thousand persons,266
+A3.5,44,bwkmcse_s,[Covid-19] self-employment compensation paid by the state (Prestación extraordinaria por cese de actividad durante el estado de alarma) (bwkmcse_s),component,Y,,2022,0,,thousand persons,267
+A3.5,44,bwkmcse_s,[Covid-19] self-employment compensation paid by the state (Prestación extraordinaria por cese de actividad durante el estado de alarma) (bwkmcse_s),component,Y,,2023,0,,thousand persons,267
+A3.5,44,bwkmcse_s,[Covid-19] self-employment compensation paid by the state (Prestación extraordinaria por cese de actividad durante el estado de alarma) (bwkmcse_s),component,Y,,2024,0,,thousand persons,267
+A3.5,44,bwkmcse_s,[Covid-19] self-employment compensation paid by the state (Prestación extraordinaria por cese de actividad durante el estado de alarma) (bwkmcse_s),component,Y,,2025,0,,thousand persons,267
+A3.5,45,i_bsarg_11,Galicia (i_bsarg_11),component,N,,2022,0,,thousand persons,267
+A3.5,45,i_bsarg_11,Galicia (i_bsarg_11),component,N,,2023,0,,thousand persons,267
+A3.5,45,i_bsarg_11,Galicia (i_bsarg_11),component,N,,2024,0,,thousand persons,267
+A3.5,45,i_bsarg_11,Galicia (i_bsarg_11),component,N,,2025,0,,thousand persons,267
+A3.5,46,i_bsarg_12,Asturias (i_bsarg_12),component,N,,2022,0,,thousand persons,267
+A3.5,46,i_bsarg_12,Asturias (i_bsarg_12),component,N,,2023,0,,thousand persons,267
+A3.5,46,i_bsarg_12,Asturias (i_bsarg_12),component,N,,2024,0,,thousand persons,267
+A3.5,46,i_bsarg_12,Asturias (i_bsarg_12),component,N,,2025,0,,thousand persons,267
+A3.5,47,i_bsarg_13,Cantabria (i_bsarg_13),component,N,,2022,0,,thousand persons,267
+A3.5,47,i_bsarg_13,Cantabria (i_bsarg_13),component,N,,2023,0,,thousand persons,267
+A3.5,47,i_bsarg_13,Cantabria (i_bsarg_13),component,N,,2024,0,,thousand persons,267
+A3.5,47,i_bsarg_13,Cantabria (i_bsarg_13),component,N,,2025,0,,thousand persons,267
+A3.5,48,i_bsarg_21,Pais Vasco (i_bsarg_21),component,N,,2022,0,,thousand persons,267
+A3.5,48,i_bsarg_21,Pais Vasco (i_bsarg_21),component,N,,2023,0,,thousand persons,267
+A3.5,48,i_bsarg_21,Pais Vasco (i_bsarg_21),component,N,,2024,0,,thousand persons,267
+A3.5,48,i_bsarg_21,Pais Vasco (i_bsarg_21),component,N,,2025,0,,thousand persons,267
+A3.5,49,i_bsarg_22,Navarra (i_bsarg_22),component,N,,2022,0,,thousand persons,267
+A3.5,49,i_bsarg_22,Navarra (i_bsarg_22),component,N,,2023,0,,thousand persons,267
+A3.5,49,i_bsarg_22,Navarra (i_bsarg_22),component,N,,2024,0,,thousand persons,267
+A3.5,49,i_bsarg_22,Navarra (i_bsarg_22),component,N,,2025,0,,thousand persons,267
+A3.5,50,i_bsarg_23,La Rioja (i_bsarg_23),component,N,,2022,0,,thousand persons,267
+A3.5,50,i_bsarg_23,La Rioja (i_bsarg_23),component,N,,2023,0,,thousand persons,267
+A3.5,50,i_bsarg_23,La Rioja (i_bsarg_23),component,N,,2024,0,,thousand persons,267
+A3.5,50,i_bsarg_23,La Rioja (i_bsarg_23),component,N,,2025,0,,thousand persons,267
+A3.5,51,i_bsarg_24,Aragon (i_bsarg_24),component,N,,2022,0,,thousand persons,267
+A3.5,51,i_bsarg_24,Aragon (i_bsarg_24),component,N,,2023,0,,thousand persons,267
+A3.5,51,i_bsarg_24,Aragon (i_bsarg_24),component,N,,2024,0,,thousand persons,267
+A3.5,51,i_bsarg_24,Aragon (i_bsarg_24),component,N,,2025,0,,thousand persons,267
+A3.5,52,i_bsarg_30,Madrid (i_bsarg_30),component,N,,2022,0,,thousand persons,267
+A3.5,52,i_bsarg_30,Madrid (i_bsarg_30),component,N,,2023,0,,thousand persons,267
+A3.5,52,i_bsarg_30,Madrid (i_bsarg_30),component,N,,2024,0,,thousand persons,267
+A3.5,52,i_bsarg_30,Madrid (i_bsarg_30),component,N,,2025,0,,thousand persons,267
+A3.5,53,i_bsarg_41,Cast. Y Leon (i_bsarg_41),component,N,,2022,0,,thousand persons,267
+A3.5,53,i_bsarg_41,Cast. Y Leon (i_bsarg_41),component,N,,2023,0,,thousand persons,267
+A3.5,53,i_bsarg_41,Cast. Y Leon (i_bsarg_41),component,N,,2024,0,,thousand persons,267
+A3.5,53,i_bsarg_41,Cast. Y Leon (i_bsarg_41),component,N,,2025,0,,thousand persons,267
+A3.5,54,i_bsarg_42,C. La Mancha (i_bsarg_42),component,N,,2022,0,,thousand persons,267
+A3.5,54,i_bsarg_42,C. La Mancha (i_bsarg_42),component,N,,2023,0,,thousand persons,267
+A3.5,54,i_bsarg_42,C. La Mancha (i_bsarg_42),component,N,,2024,0,,thousand persons,267
+A3.5,54,i_bsarg_42,C. La Mancha (i_bsarg_42),component,N,,2025,0,,thousand persons,267
+A3.5,55,i_bsarg_43,Extremadura (i_bsarg_43),component,N,,2022,0,,thousand persons,267
+A3.5,55,i_bsarg_43,Extremadura (i_bsarg_43),component,N,,2023,0,,thousand persons,267
+A3.5,55,i_bsarg_43,Extremadura (i_bsarg_43),component,N,,2024,0,,thousand persons,267
+A3.5,55,i_bsarg_43,Extremadura (i_bsarg_43),component,N,,2025,0,,thousand persons,267
+A3.5,56,i_bsarg_51,Cataluña (i_bsarg_51),component,N,,2022,0,,thousand persons,267
+A3.5,56,i_bsarg_51,Cataluña (i_bsarg_51),component,N,,2023,0,,thousand persons,267
+A3.5,56,i_bsarg_51,Cataluña (i_bsarg_51),component,N,,2024,0,,thousand persons,267
+A3.5,56,i_bsarg_51,Cataluña (i_bsarg_51),component,N,,2025,0,,thousand persons,267
+A3.5,57,i_bsarg_52,C.Valenciana (i_bsarg_52),component,N,,2022,0,,thousand persons,267
+A3.5,57,i_bsarg_52,C.Valenciana (i_bsarg_52),component,N,,2023,0,,thousand persons,267
+A3.5,57,i_bsarg_52,C.Valenciana (i_bsarg_52),component,N,,2024,0,,thousand persons,267
+A3.5,57,i_bsarg_52,C.Valenciana (i_bsarg_52),component,N,,2025,0,,thousand persons,267
+A3.5,58,i_bsarg_53,Baleares (i_bsarg_53),component,N,,2022,0,,thousand persons,267
+A3.5,58,i_bsarg_53,Baleares (i_bsarg_53),component,N,,2023,0,,thousand persons,267
+A3.5,58,i_bsarg_53,Baleares (i_bsarg_53),component,N,,2024,0,,thousand persons,267
+A3.5,58,i_bsarg_53,Baleares (i_bsarg_53),component,N,,2025,0,,thousand persons,267
+A3.5,59,i_bsarg_61,Andalucia (i_bsarg_61),component,N,,2022,0,,thousand persons,267
+A3.5,59,i_bsarg_61,Andalucia (i_bsarg_61),component,N,,2023,0,,thousand persons,267
+A3.5,59,i_bsarg_61,Andalucia (i_bsarg_61),component,N,,2024,0,,thousand persons,267
+A3.5,59,i_bsarg_61,Andalucia (i_bsarg_61),component,N,,2025,0,,thousand persons,267
+A3.5,60,i_bsarg_62,Murcia (i_bsarg_62),component,N,,2022,0,,thousand persons,267
+A3.5,60,i_bsarg_62,Murcia (i_bsarg_62),component,N,,2023,0,,thousand persons,267
+A3.5,60,i_bsarg_62,Murcia (i_bsarg_62),component,N,,2024,0,,thousand persons,267
+A3.5,60,i_bsarg_62,Murcia (i_bsarg_62),component,N,,2025,0,,thousand persons,267
+A3.5,61,i_bsarg_63,Ceuta (i_bsarg_63),component,N,,2022,0,,thousand persons,267
+A3.5,61,i_bsarg_63,Ceuta (i_bsarg_63),component,N,,2023,0,,thousand persons,267
+A3.5,61,i_bsarg_63,Ceuta (i_bsarg_63),component,N,,2024,0,,thousand persons,267
+A3.5,61,i_bsarg_63,Ceuta (i_bsarg_63),component,N,,2025,0,,thousand persons,267
+A3.5,62,i_bsarg_64,Melilla (i_bsarg_64),component,N,,2022,0,,thousand persons,267
+A3.5,62,i_bsarg_64,Melilla (i_bsarg_64),component,N,,2023,0,,thousand persons,267
+A3.5,62,i_bsarg_64,Melilla (i_bsarg_64),component,N,,2024,0,,thousand persons,267
+A3.5,62,i_bsarg_64,Melilla (i_bsarg_64),component,N,,2025,0,,thousand persons,267
+A3.5,63,i_bsarg_70,Canarias (i_bsarg_70),component,N,,2022,0,,thousand persons,267
+A3.5,63,i_bsarg_70,Canarias (i_bsarg_70),component,N,,2023,0,,thousand persons,267
+A3.5,63,i_bsarg_70,Canarias (i_bsarg_70),component,N,,2024,0,,thousand persons,267
+A3.5,63,i_bsarg_70,Canarias (i_bsarg_70),component,N,,2025,0,,thousand persons,267
+A3.6,1,pdi00,contributory disability benefit (prestacion por invalidez) (pdi00),component,N,,2022,"13,356","13,779",million national currency per year,272
+A3.6,1,pdi00,contributory disability benefit (prestacion por invalidez) (pdi00),component,N,,2023,"14,364","14,819",million national currency per year,272
+A3.6,1,pdi00,contributory disability benefit (prestacion por invalidez) (pdi00),component,N,,2024,"14,910","15,719",million national currency per year,272
+A3.6,1,pdi00,contributory disability benefit (prestacion por invalidez) (pdi00),component,N,,2025,"15,327",,million national currency per year,272
+A3.6,2,pdiot,Other disability pensions (otras prestaciones por discapacidad); only available since 2019 datasets (0 in previous) (pdiot),component,N,,2022,176,,million national currency per year,272
+A3.6,2,pdiot,Other disability pensions (otras prestaciones por discapacidad); only available since 2019 datasets (0 in previous) (pdiot),component,N,,2023,134,,million national currency per year,272
+A3.6,2,pdiot,Other disability pensions (otras prestaciones por discapacidad); only available since 2019 datasets (0 in previous) (pdiot),component,N,,2024,139,,million national currency per year,272
+A3.6,2,pdiot,Other disability pensions (otras prestaciones por discapacidad); only available since 2019 datasets (0 in previous) (pdiot),component,N,,2025,145,,million national currency per year,272
+A3.6,3,poa00,contributory old-age pension (pension por vejez contributiva) (poa00),component,N,,2022,"128,971","109,804",million national currency per year,272
+A3.6,3,poa00,contributory old-age pension (pension por vejez contributiva) (poa00),component,N,,2023,"141,120","122,540",million national currency per year,272
+A3.6,3,poa00,contributory old-age pension (pension por vejez contributiva) (poa00),component,N,,2024,"146,483","130,980",million national currency per year,272
+A3.6,3,poa00,contributory old-age pension (pension por vejez contributiva) (poa00),component,N,,2025,"150,584",,million national currency per year,272
+A3.6,4,poaot,other old-age benefits (otras prestaciones por vejez) (poaot),component,N,,2022,"3,017","1,499",million national currency per year,272
+A3.6,4,poaot,other old-age benefits (otras prestaciones por vejez) (poaot),component,N,,2023,"2,946","1,112",million national currency per year,272
+A3.6,4,poaot,other old-age benefits (otras prestaciones por vejez) (poaot),component,N,,2024,"3,151",,million national currency per year,272
+A3.6,4,poaot,other old-age benefits (otras prestaciones por vejez) (poaot),component,N,,2025,"3,438",,million national currency per year,272
+A3.6,5,psuwd00,contributory widow pension (pension por viudedad contributiva) (psuwd00),component,N,,2022,"22,567","25,630",million national currency per year,272
+A3.6,5,psuwd00,contributory widow pension (pension por viudedad contributiva) (psuwd00),component,N,,2023,"24,687","28,041",million national currency per year,272
+A3.6,5,psuwd00,contributory widow pension (pension por viudedad contributiva) (psuwd00),component,N,,2024,"25,625","29,506",million national currency per year,272
+A3.6,5,psuwd00,contributory widow pension (pension por viudedad contributiva) (psuwd00),component,N,,2025,"26,342",,million national currency per year,272
+A3.6,6,psuot,other survivor pension (otra pension de supervivencia) (psuot),component,N,,2022,"2,151","2,098",million national currency per year,272
+A3.6,6,psuot,other survivor pension (otra pension de supervivencia) (psuot),component,N,,2023,"1,795","2,285",million national currency per year,272
+A3.6,6,psuot,other survivor pension (otra pension de supervivencia) (psuot),component,N,,2024,"2,047","2,396",million national currency per year,272
+A3.6,6,psuot,other survivor pension (otra pension de supervivencia) (psuot),component,N,,2025,"2,234",,million national currency per year,272
+A3.6,7,bch00_s,child benefit (prestacion por menores a cargo) (bch00_s),component,Y,,2022,264,184,million national currency per year,272
+A3.6,7,bch00_s,child benefit (prestacion por menores a cargo) (bch00_s),component,Y,,2023,256,205,million national currency per year,272
+A3.6,7,bch00_s,child benefit (prestacion por menores a cargo) (bch00_s),component,Y,,2024,272,144,million national currency per year,272
+A3.6,7,bch00_s,child benefit (prestacion por menores a cargo) (bch00_s),component,Y,,2025,287,,million national currency per year,272
+A3.6,8,bchbamtna_s,national means tested child benefit for birth or adoption (prestación estatal condicional a la renta por nacimiento o adopción) (bchbamtna_s),component,Y,,2022,44,18,million national currency per year,272
+A3.6,8,bchbamtna_s,national means tested child benefit for birth or adoption (prestación estatal condicional a la renta por nacimiento o adopción) (bchbamtna_s),component,Y,,2023,37,20,million national currency per year,272
+A3.6,8,bchbamtna_s,national means tested child benefit for birth or adoption (prestación estatal condicional a la renta por nacimiento o adopción) (bchbamtna_s),component,Y,,2024,37,23,million national currency per year,272
+A3.6,8,bchbamtna_s,national means tested child benefit for birth or adoption (prestación estatal condicional a la renta por nacimiento o adopción) (bchbamtna_s),component,Y,,2025,36,,million national currency per year,272
+A3.6,9,bchmtrg_s,regional means-tested child benefit (prestación regional condicional a la renta por menor a cargo) (bchmtrg_s),component,Y,,2022,34,,million national currency per year,272
+A3.6,9,bchmtrg_s,regional means-tested child benefit (prestación regional condicional a la renta por menor a cargo) (bchmtrg_s),component,Y,,2023,25,,million national currency per year,272
+A3.6,9,bchmtrg_s,regional means-tested child benefit (prestación regional condicional a la renta por menor a cargo) (bchmtrg_s),component,Y,,2024,23,,million national currency per year,272
+A3.6,9,bchmtrg_s,regional means-tested child benefit (prestación regional condicional a la renta por menor a cargo) (bchmtrg_s),component,Y,,2025,23,,million national currency per year,272
+A3.6,10,bchbamtrg_s,regional means-tested child benefit for birth/adoption (prestación regional condicional a la renta por nacimiento o adopción) (bchbamtrg_s),component,Y,,2022,105,,million national currency per year,272
+A3.6,10,bchbamtrg_s,regional means-tested child benefit for birth/adoption (prestación regional condicional a la renta por nacimiento o adopción) (bchbamtrg_s),component,Y,,2023,163,,million national currency per year,272
+A3.6,10,bchbamtrg_s,regional means-tested child benefit for birth/adoption (prestación regional condicional a la renta por nacimiento o adopción) (bchbamtrg_s),component,Y,,2024,132,,million national currency per year,272
+A3.6,10,bchbamtrg_s,regional means-tested child benefit for birth/adoption (prestación regional condicional a la renta por nacimiento o adopción) (bchbamtrg_s),component,Y,,2025,131,,million national currency per year,272
+A3.6,11,bchlgmtrg_s,regional means-tested large family benefit (prestación regional condicional a la renta por familia numerosa) (bchlgmtrg_s),component,Y,,2022,32,,million national currency per year,272
+A3.6,11,bchlgmtrg_s,regional means-tested large family benefit (prestación regional condicional a la renta por familia numerosa) (bchlgmtrg_s),component,Y,,2023,39,,million national currency per year,272
+A3.6,11,bchlgmtrg_s,regional means-tested large family benefit (prestación regional condicional a la renta por familia numerosa) (bchlgmtrg_s),component,Y,,2024,39,,million national currency per year,272
+A3.6,11,bchlgmtrg_s,regional means-tested large family benefit (prestación regional condicional a la renta por familia numerosa) (bchlgmtrg_s),component,Y,,2025,39,,million national currency per year,272
+A3.6,12,bed,scholarships (becas) (bed),component,N,,2022,"1,583",,million national currency per year,272
+A3.6,12,bed,scholarships (becas) (bed),component,N,,2023,"1,708",,million national currency per year,272
+A3.6,12,bed,scholarships (becas) (bed),component,N,,2024,"1,668",,million national currency per year,272
+A3.6,12,bed,scholarships (becas) (bed),component,N,,2025,"1,668",,million national currency per year,272
+A3.6,13,bho,housing benefit (prestacion por vivienda) (bho),component,N,,2022,533,,million national currency per year,272
+A3.6,13,bho,housing benefit (prestacion por vivienda) (bho),component,N,,2023,600,,million national currency per year,272
+A3.6,13,bho,housing benefit (prestacion por vivienda) (bho),component,N,,2024,614,,million national currency per year,272
+A3.6,13,bho,housing benefit (prestacion por vivienda) (bho),component,N,,2025,627,,million national currency per year,272
+A3.6,14,bsa_s,social assistance benefits (asistencia social) (!) simulation switched off (bsa_s),component,Y,,2022,"3,894",,million national currency per year,272
+A3.6,14,bsa_s,social assistance benefits (asistencia social) (!) simulation switched off (bsa_s),component,Y,,2023,"4,099",,million national currency per year,272
+A3.6,14,bsa_s,social assistance benefits (asistencia social) (!) simulation switched off (bsa_s),component,Y,,2024,"4,312",,million national currency per year,272
+A3.6,14,bsa_s,social assistance benefits (asistencia social) (!) simulation switched off (bsa_s),component,Y,,2025,"4,749",,million national currency per year,272
+A3.6,15,bsa00_s,National minimum income (Ingreso Minimo Vital) (bsa00_s),component,Y,,2022,"2,247","1,919",million national currency per year,273
+A3.6,15,bsa00_s,National minimum income (Ingreso Minimo Vital) (bsa00_s),component,Y,,2023,"2,503","2,504",million national currency per year,273
+A3.6,15,bsa00_s,National minimum income (Ingreso Minimo Vital) (bsa00_s),component,Y,,2024,"2,837","2,840",million national currency per year,273
+A3.6,15,bsa00_s,National minimum income (Ingreso Minimo Vital) (bsa00_s),component,Y,,2025,"3,266",,million national currency per year,273
+A3.6,16,bsarg_s,Regional minimum incomes (Rentas Minimas de Insercion) (bsarg_s),component,Y,,2022,"1,647","1,729",million national currency per year,273
+A3.6,16,bsarg_s,Regional minimum incomes (Rentas Minimas de Insercion) (bsarg_s),component,Y,,2023,"1,595","1,650",million national currency per year,273
+A3.6,16,bsarg_s,Regional minimum incomes (Rentas Minimas de Insercion) (bsarg_s),component,Y,,2024,"1,475",,million national currency per year,273
+A3.6,16,bsarg_s,Regional minimum incomes (Rentas Minimas de Insercion) (bsarg_s),component,Y,,2025,"1,483",,million national currency per year,273
+A3.6,17,bunnc_s,unemployment assistance (prestacion por desempleo asistencial) (bunnc_s),component,Y,,2022,"3,655","5,992",million national currency per year,273
+A3.6,17,bunnc_s,unemployment assistance (prestacion por desempleo asistencial) (bunnc_s),component,Y,,2023,"3,636","6,414",million national currency per year,273
+A3.6,17,bunnc_s,unemployment assistance (prestacion por desempleo asistencial) (bunnc_s),component,Y,,2024,"3,646",,million national currency per year,273
+A3.6,17,bunnc_s,unemployment assistance (prestacion por desempleo asistencial) (bunnc_s),component,Y,,2025,"2,911",,million national currency per year,273
+A3.6,18,bunmt_s,temporary unemployment protection program (programa temporal de protección por desempleo e inserción). (bunmt_s),component,Y,,2022,0,,million national currency per year,273
+A3.6,18,bunmt_s,temporary unemployment protection program (programa temporal de protección por desempleo e inserción). (bunmt_s),component,Y,,2023,0,,million national currency per year,273
+A3.6,18,bunmt_s,temporary unemployment protection program (programa temporal de protección por desempleo e inserción). (bunmt_s),component,Y,,2024,0,,million national currency per year,273
+A3.6,18,bunmt_s,temporary unemployment protection program (programa temporal de protección por desempleo e inserción). (bunmt_s),component,Y,,2025,0,,million national currency per year,273
+A3.6,19,bunot,other unemployment benefits (bunot),component,N,,2022,99,606,million national currency per year,273
+A3.6,19,bunot,other unemployment benefits (bunot),component,N,,2023,125,567,million national currency per year,273
+A3.6,19,bunot,other unemployment benefits (bunot),component,N,,2024,125,,million national currency per year,273
+A3.6,19,bunot,other unemployment benefits (bunot),component,N,,2025,125,,million national currency per year,273
+A3.6,20,pdicm,contributory disability pension complement (pdicm),component,N,,2022,230,271,million national currency per year,273
+A3.6,20,pdicm,contributory disability pension complement (pdicm),component,N,,2023,220,283,million national currency per year,273
+A3.6,20,pdicm,contributory disability pension complement (pdicm),component,N,,2024,229,,million national currency per year,273
+A3.6,20,pdicm,contributory disability pension complement (pdicm),component,N,,2025,235,,million national currency per year,273
+A3.6,21,pdinc,non contributory disability pension (pdinc),component,N,,2022,695,"1,062",million national currency per year,273
+A3.6,21,pdinc,non contributory disability pension (pdinc),component,N,,2023,877,"1,125",million national currency per year,273
+A3.6,21,pdinc,non contributory disability pension (pdinc),component,N,,2024,911,,million national currency per year,273
+A3.6,21,pdinc,non contributory disability pension (pdinc),component,N,,2025,936,,million national currency per year,273
+A3.6,22,poacm_s,contributory old-age pension complement (complemento por minimo a pension por vejez) (poacm_s),component,Y,,2022,"4,070","4,140",million national currency per year,273
+A3.6,22,poacm_s,contributory old-age pension complement (complemento por minimo a pension por vejez) (poacm_s),component,Y,,2023,"4,359","4,397",million national currency per year,273
+A3.6,22,poacm_s,contributory old-age pension complement (complemento por minimo a pension por vejez) (poacm_s),component,Y,,2024,"4,752",,million national currency per year,273
+A3.6,22,poacm_s,contributory old-age pension complement (complemento por minimo a pension por vejez) (poacm_s),component,Y,,2025,"5,415",,million national currency per year,273
+A3.6,23,poanc_s,non contributory old-age pension (pension no contributiva por vejez) (poanc_s),component,Y,,2022,"1,617","1,499",million national currency per year,273
+A3.6,23,poanc_s,non contributory old-age pension (pension no contributiva por vejez) (poanc_s),component,Y,,2023,"1,556","1,743",million national currency per year,273
+A3.6,23,poanc_s,non contributory old-age pension (pension no contributiva por vejez) (poanc_s),component,Y,,2024,"1,667",,million national currency per year,273
+A3.6,23,poanc_s,non contributory old-age pension (pension no contributiva por vejez) (poanc_s),component,Y,,2025,"1,835",,million national currency per year,273
+A3.6,24,psuwdcm_s,contributory widow pension complement (complemento por minimo a pension por viudedad) (psuwdcm_s),component,Y,,2022,"1,957","2,193",million national currency per year,273
+A3.6,24,psuwdcm_s,contributory widow pension complement (complemento por minimo a pension por viudedad) (psuwdcm_s),component,Y,,2023,"2,025","2,291",million national currency per year,273
+A3.6,24,psuwdcm_s,contributory widow pension complement (complemento por minimo a pension por viudedad) (psuwdcm_s),component,Y,,2024,"2,194",,million national currency per year,273
+A3.6,24,psuwdcm_s,contributory widow pension complement (complemento por minimo a pension por viudedad) (psuwdcm_s),component,Y,,2025,"2,446",,million national currency per year,273
+A3.6,25,bwrls_s,Emergency lump-sum benefit for families with low income and wealth (bwrls_s),component,Y,,2022,126,126,million national currency per year,273
+A3.6,25,bwrls_s,Emergency lump-sum benefit for families with low income and wealth (bwrls_s),component,Y,,2023,331,331,million national currency per year,273
+A3.6,25,bwrls_s,Emergency lump-sum benefit for families with low income and wealth (bwrls_s),component,Y,,2024,0,,million national currency per year,273
+A3.6,25,bwrls_s,Emergency lump-sum benefit for families with low income and wealth (bwrls_s),component,Y,,2025,0,,million national currency per year,273
+A3.6,26,bhl,sickness benefit (prestacion por enfermedad) (bhl),component,N,,2022,"3,299",,million national currency per year,273
+A3.6,26,bhl,sickness benefit (prestacion por enfermedad) (bhl),component,N,,2023,"3,585",,million national currency per year,273
+A3.6,26,bhl,sickness benefit (prestacion por enfermedad) (bhl),component,N,,2024,"3,721",,million national currency per year,273
+A3.6,26,bhl,sickness benefit (prestacion por enfermedad) (bhl),component,N,,2025,"3,841",,million national currency per year,273
+A3.6,27,bma,maternity benefit (prestación por maternidad) (bma),component,N,,2022,"1,429","3,272",million national currency per year,273
+A3.6,27,bma,maternity benefit (prestación por maternidad) (bma),component,N,,2023,"1,650","3,436",million national currency per year,273
+A3.6,27,bma,maternity benefit (prestación por maternidad) (bma),component,N,,2024,"1,729","3,626",million national currency per year,273
+A3.6,27,bma,maternity benefit (prestación por maternidad) (bma),component,N,,2025,"1,794",,million national currency per year,273
+A3.6,28,bmact_s,Maternity leave benefit (Prestación por maternidad) (bmact_s),component,Y,,2022,0,,million national currency per year,273
+A3.6,28,bmact_s,Maternity leave benefit (Prestación por maternidad) (bmact_s),component,Y,,2023,0,,million national currency per year,273
+A3.6,28,bmact_s,Maternity leave benefit (Prestación por maternidad) (bmact_s),component,Y,,2024,0,,million national currency per year,273
+A3.6,28,bmact_s,Maternity leave benefit (Prestación por maternidad) (bmact_s),component,Y,,2025,0,,million national currency per year,273
+A3.6,29,bpact_s,Contributory paternity leave benefit (Permiso por paternidad) (bpact_s),component,Y,,2022,0,,million national currency per year,273
+A3.6,29,bpact_s,Contributory paternity leave benefit (Permiso por paternidad) (bpact_s),component,Y,,2023,0,,million national currency per year,273
+A3.6,29,bpact_s,Contributory paternity leave benefit (Permiso por paternidad) (bpact_s),component,Y,,2024,0,,million national currency per year,273
+A3.6,29,bpact_s,Contributory paternity leave benefit (Permiso por paternidad) (bpact_s),component,Y,,2025,0,,million national currency per year,273
+A3.6,30,bmanc_s,Non-contributory maternity leave benefit (Prestación por maternidad no contributiva) (bmanc_s),component,Y,,2022,0,,million national currency per year,273
+A3.6,30,bmanc_s,Non-contributory maternity leave benefit (Prestación por maternidad no contributiva) (bmanc_s),component,Y,,2023,0,,million national currency per year,273
+A3.6,30,bmanc_s,Non-contributory maternity leave benefit (Prestación por maternidad no contributiva) (bmanc_s),component,Y,,2024,0,,million national currency per year,273
+A3.6,30,bmanc_s,Non-contributory maternity leave benefit (Prestación por maternidad no contributiva) (bmanc_s),component,Y,,2025,0,,million national currency per year,273
+A3.6,31,bchbaucna_s,national universal child benefit for birth/adoption (prestación estatal no condicional a la renta por nacimiento o adopción) (bchbaucna_s),component,Y,,2022,0,,million national currency per year,274
+A3.6,31,bchbaucna_s,national universal child benefit for birth/adoption (prestación estatal no condicional a la renta por nacimiento o adopción) (bchbaucna_s),component,Y,,2023,0,,million national currency per year,274
+A3.6,31,bchbaucna_s,national universal child benefit for birth/adoption (prestación estatal no condicional a la renta por nacimiento o adopción) (bchbaucna_s),component,Y,,2024,0,,million national currency per year,274
+A3.6,31,bchbaucna_s,national universal child benefit for birth/adoption (prestación estatal no condicional a la renta por nacimiento o adopción) (bchbaucna_s),component,Y,,2025,0,,million national currency per year,274
+A3.6,32,bchbaucna02_s,Child benefits for multiple birth or adoption (Prestación por parto o adopción múltiple) (bchbaucna02_s),component,Y,,2022,16,15,million national currency per year,274
+A3.6,32,bchbaucna02_s,Child benefits for multiple birth or adoption (Prestación por parto o adopción múltiple) (bchbaucna02_s),component,Y,,2023,14,18,million national currency per year,274
+A3.6,32,bchbaucna02_s,Child benefits for multiple birth or adoption (Prestación por parto o adopción múltiple) (bchbaucna02_s),component,Y,,2024,15,20,million national currency per year,274
+A3.6,32,bchbaucna02_s,Child benefits for multiple birth or adoption (Prestación por parto o adopción múltiple) (bchbaucna02_s),component,Y,,2025,16,,million national currency per year,274
+A3.6,33,bchucrg_s,regional universal child benefit (prestación regional no condicional por menor a cargo) (bchucrg_s),component,Y,,2022,9,,million national currency per year,274
+A3.6,33,bchucrg_s,regional universal child benefit (prestación regional no condicional por menor a cargo) (bchucrg_s),component,Y,,2023,9,,million national currency per year,274
+A3.6,33,bchucrg_s,regional universal child benefit (prestación regional no condicional por menor a cargo) (bchucrg_s),component,Y,,2024,155,,million national currency per year,274
+A3.6,33,bchucrg_s,regional universal child benefit (prestación regional no condicional por menor a cargo) (bchucrg_s),component,Y,,2025,155,,million national currency per year,274
+A3.6,34,bchbaucrg_s,regional universal child benefit for birth/adoption (prestación regional no condicional a la renta por nacimiento o adopción) (bchbaucrg_s),component,Y,,2022,0,,million national currency per year,274
+A3.6,34,bchbaucrg_s,regional universal child benefit for birth/adoption (prestación regional no condicional a la renta por nacimiento o adopción) (bchbaucrg_s),component,Y,,2023,0,,million national currency per year,274
+A3.6,34,bchbaucrg_s,regional universal child benefit for birth/adoption (prestación regional no condicional a la renta por nacimiento o adopción) (bchbaucrg_s),component,Y,,2024,0,,million national currency per year,274
+A3.6,34,bchbaucrg_s,regional universal child benefit for birth/adoption (prestación regional no condicional a la renta por nacimiento o adopción) (bchbaucrg_s),component,Y,,2025,0,,million national currency per year,274
+A3.6,35,bchlgucrg_s,regional universal large family benefit (prestación regional no condicional a la renta por familia numerosa) (bchlgucrg_s),component,Y,,2022,0,,million national currency per year,274
+A3.6,35,bchlgucrg_s,regional universal large family benefit (prestación regional no condicional a la renta por familia numerosa) (bchlgucrg_s),component,Y,,2023,0,,million national currency per year,274
+A3.6,35,bchlgucrg_s,regional universal large family benefit (prestación regional no condicional a la renta por familia numerosa) (bchlgucrg_s),component,Y,,2024,0,,million national currency per year,274
+A3.6,35,bchlgucrg_s,regional universal large family benefit (prestación regional no condicional a la renta por familia numerosa) (bchlgucrg_s),component,Y,,2025,0,,million national currency per year,274
+A3.6,36,bchdi_s,disabled child benefit (prestacion por menor a cargo con incapacidad) (bchdi_s),component,Y,,2022,836,"1,304",million national currency per year,274
+A3.6,36,bchdi_s,disabled child benefit (prestacion por menor a cargo con incapacidad) (bchdi_s),component,Y,,2023,922,"1,427",million national currency per year,274
+A3.6,36,bchdi_s,disabled child benefit (prestacion por menor a cargo con incapacidad) (bchdi_s),component,Y,,2024,957,"1,504",million national currency per year,274
+A3.6,36,bchdi_s,disabled child benefit (prestacion por menor a cargo con incapacidad) (bchdi_s),component,Y,,2025,983,,million national currency per year,274
+A3.6,37,bunct_s,unemployment insurance (prestación por desempleo) (bunct_s),component,Y,,2022,"11,657","13,632",million national currency per year,274
+A3.6,37,bunct_s,unemployment insurance (prestación por desempleo) (bunct_s),component,Y,,2023,"12,438","14,596",million national currency per year,274
+A3.6,37,bunct_s,unemployment insurance (prestación por desempleo) (bunct_s),component,Y,,2024,"12,734","15,582",million national currency per year,274
+A3.6,37,bunct_s,unemployment insurance (prestación por desempleo) (bunct_s),component,Y,,2025,"12,988",,million national currency per year,274
+A3.6,38,bunct02_s,unemployment insurance for self-employed (prestación por cese de actividad) (bunct02_s),component,Y,,2022,0,,million national currency per year,274
+A3.6,38,bunct02_s,unemployment insurance for self-employed (prestación por cese de actividad) (bunct02_s),component,Y,,2023,0,,million national currency per year,274
+A3.6,38,bunct02_s,unemployment insurance for self-employed (prestación por cese de actividad) (bunct02_s),component,Y,,2024,0,,million national currency per year,274
+A3.6,38,bunct02_s,unemployment insurance for self-employed (prestación por cese de actividad) (bunct02_s),component,Y,,2025,0,,million national currency per year,274
+A3.6,39,ysv,severance payment (indemnización por cese) (ysv),component,N,,2022,"3,177",,million national currency per year,274
+A3.6,39,ysv,severance payment (indemnización por cese) (ysv),component,N,,2023,"2,653",,million national currency per year,274
+A3.6,39,ysv,severance payment (indemnización por cese) (ysv),component,N,,2024,"2,753",,million national currency per year,274
+A3.6,39,ysv,severance payment (indemnización por cese) (ysv),component,N,,2025,"2,842",,million national currency per year,274
+A3.6,40,tintrch_s,Working mother refundable tax credit (tintrch_s),component,Y,,2022,881,,million national currency per year,274
+A3.6,40,tintrch_s,Working mother refundable tax credit (tintrch_s),component,Y,,2023,881,,million national currency per year,274
+A3.6,40,tintrch_s,Working mother refundable tax credit (tintrch_s),component,Y,,2024,884,,million national currency per year,274
+A3.6,40,tintrch_s,Working mother refundable tax credit (tintrch_s),component,Y,,2025,885,,million national currency per year,274
+A3.6,41,tintrchlg_s,Working large families tax credit (tintrchlg_s),component,Y,,2022,"1,019",,million national currency per year,274
+A3.6,41,tintrchlg_s,Working large families tax credit (tintrchlg_s),component,Y,,2023,"1,237",,million national currency per year,274
+A3.6,41,tintrchlg_s,Working large families tax credit (tintrchlg_s),component,Y,,2024,"1,239",,million national currency per year,274
+A3.6,41,tintrchlg_s,Working large families tax credit (tintrchlg_s),component,Y,,2025,"1,239",,million national currency per year,274
+A3.6,42,tintrchlp_s,Working lone parent tax credit (tintrchlp_s),component,Y,,2022,244,,million national currency per year,274
+A3.6,42,tintrchlp_s,Working lone parent tax credit (tintrchlp_s),component,Y,,2023,221,,million national currency per year,274
+A3.6,42,tintrchlp_s,Working lone parent tax credit (tintrchlp_s),component,Y,,2024,221,,million national currency per year,274
+A3.6,42,tintrchlp_s,Working lone parent tax credit (tintrchlp_s),component,Y,,2025,216,,million national currency per year,274
+A3.6,43,bwkmcee_s,[Covid-19] wage compensation paid by the state (ERTEs) (bwkmcee_s),component,Y,,2022,0,,million national currency per year,274
+A3.6,44,bwkmcse_s,[Covid-19] self-employment compensation paid by the state (Prestación extraordinaria por cese de actividad durante el estado de alarma) (bwkmcse_s),component,Y,,2022,0,,million national currency per year,274
