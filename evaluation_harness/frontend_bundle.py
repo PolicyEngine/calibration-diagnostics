@@ -769,12 +769,21 @@ def publish_frontend_bundle(
             add_facet("period", row["observed_period"], page)
             add_facet("geography", row["geography_level"], page)
             for source_id, cell in row["sources"].items():
-                for facet, field in (
-                    ("source_status", "status"),
-                    ("source_period_treatment", "period_treatment"),
-                    ("source_calibration_exposure", "calibration_exposure"),
+                keys = [
+                    ("source_status", cell["status"]),
+                    ("source_period_treatment", cell["period_treatment"]),
+                    ("source_calibration_exposure", cell["calibration_exposure"]),
+                ]
+                # An approximate mapping with a period alignment keeps the
+                # projected status; index it under approximate_mapping as well
+                # so that filter returns every approximate-quality cell.
+                if (
+                    cell.get("mapping_quality") == "approximate"
+                    and cell["status"] != "approximate_mapping"
                 ):
-                    values = facets[facet][source_id].setdefault(cell[field], [])
+                    keys.append(("source_status", "approximate_mapping"))
+                for facet, key in keys:
+                    values = facets[facet][source_id].setdefault(key, [])
                     if not values or values[-1] != page:
                         values.append(page)
         relative = Path("facts") / f"{page:05d}.json"

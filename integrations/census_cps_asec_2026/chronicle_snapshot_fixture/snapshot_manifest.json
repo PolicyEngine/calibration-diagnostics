@@ -1,0 +1,63 @@
+{
+  "fact_count": 10,
+  "facts_origin": {
+    "caldiag_base": "5d8148b521298c1244a6e7a8cf2f9e6325a52f63",
+    "chronicle_base": "13294b93baf9f18d347312827de2f95e8c14a62d",
+    "chronicle_head_built": "b1bc1f3437aae7cf79104f781b7def00c2c2df2a",
+    "chronicle_pr": 452,
+    "chronicle_repo": "PolicyEngine/chronicle",
+    "facts_verified_identical_at": [
+      "fb1769f74d54497d582f6f4ae974bf5aefbf12fa"
+    ],
+    "facts_verified_identical_evidence": "The bundles were built at Chronicle PR #452 head b1bc1f34. After the PR head moved to fb1769f7 (a fail-closed block guard in chronicle/sources/admin_packages.py and rewritten package notes), an independent rebuild of both single-package slim bundles at fb1769f7 produced consumer_facts.jsonl byte-identical to the saved builds: fiscal 2025 sha256 9b76d8bf79e91df5c4f855bbd52e7d53f15ab052ef231a00517e895dc26181f9, fiscal 2026 sha256 7a46cf932f2da7aa70909e62272474d03e6b178d98e3c293db76eab2036aeb01. The normalized facts are therefore unchanged.",
+    "in_pinned_snapshot": false,
+    "normalizer": {
+      "description": "Scratch script outside this repository (normalize_v5.py) that applies evaluation_harness/snapshot.py::_normalize_row as of caldiag 5d8148b (blob addec1dd000fc30ec92b2357aca41034c2b3730e) to chronicle.consumer_fact.v5 rows with only the schema_version check removed; fact_key = aggregate_fact_key. Its self-check requires byte-identical output from the repo's own _normalize_row on every row.",
+      "sha256": "b8b7c0bb11582defaacf2e3187fe02bafa1f934a258a29c6d05f0339813a29e1"
+    },
+    "reason": "The pinned snapshot predates the FNS monthly benefit facts; these ten January 2025 anchors are copied from the Chronicle pull request that adds them, normalized as caldiag normalizes consumer rows.",
+    "source_packages": [
+      {
+        "bundle": "chronicle build-bundle --source usda-snap-fy2025-monthly-state-caseloads --year 2025 --slim (single package)",
+        "bundle_consumer_fact_schema": "chronicle.consumer_fact.v5",
+        "bundle_consumer_facts_sha256": "9b76d8bf79e91df5c4f855bbd52e7d53f15ab052ef231a00517e895dc26181f9",
+        "fiscal_year": 2025,
+        "months_used": [
+          "2025-01"
+        ],
+        "package_id": "usda-snap-fy2025-monthly-state-caseloads"
+      }
+    ]
+  },
+  "normalized_facts_sha256": "d612bb782f3d39c50c2a8bcafe55edbb3a9c5c49075f0dd6c81b46f103112935",
+  "schema_version": "evaluation_harness.integration_fixture.v1",
+  "selection": {
+    "geography_ids": [
+      "0100000US",
+      "0400000US06",
+      "0400000US36",
+      "0400000US48",
+      "0400000US42",
+      "0400000US37",
+      "0400000US22",
+      "0400000US35",
+      "0400000US11",
+      "0400000US56"
+    ],
+    "measure": "usda_snap.monthly_benefits",
+    "period": "month:2025-01",
+    "ranks": {
+      "0400000US06": 1,
+      "0400000US11": 42,
+      "0400000US22": 15,
+      "0400000US35": 29,
+      "0400000US36": 2,
+      "0400000US37": 10,
+      "0400000US42": 6,
+      "0400000US48": 3,
+      "0400000US56": 51
+    },
+    "why": "The nation and nine state-level geographies (eight states and DC) chosen to span the January 2025 benefit ranking of the 51 (1 = largest): California 1, New York 2, Texas 3, Pennsylvania 6, North Carolina 10, Louisiana 15, New Mexico 29, District of Columbia 42 and Wyoming 51, so the check covers the largest programs, the middle, the District and the smallest state sample."
+  },
+  "snapshot_id": "chronicle-7917ea815df710fb20db076b"
+}

@@ -809,7 +809,9 @@ def test_source_plan_combines_both_alignment_sets() -> None:
     ]
     diagnostics = result.diagnostics
     assert diagnostics["income_year"] == YEAR
-    assert diagnostics["fns_monthly_calendar_year"]["score_eligible_anchor_count"] == 52
+    assert diagnostics["fns_monthly_calendar_year"]["declared_anchor_count"] == 52
+    # The unadjusted alignments are never scored; only the 52 benefit anchors are.
+    assert diagnostics["score_eligible_cell_count"] == 52
     assert diagnostics["unadjusted_period_comparisons"]["alignment_count"] == 4
     result.require_fns_alignments()
 

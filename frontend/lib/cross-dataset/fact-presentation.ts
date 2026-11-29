@@ -1,6 +1,7 @@
 import type {
   CrossDatasetFact,
   FactSort,
+  FactSourceCell,
   SourceSummary,
 } from "./artifact";
 import type { Country } from "@/components/layout/country-context";
@@ -34,8 +35,13 @@ export interface FactSourceRowView {
   estimateLabel: string;
   errorLabel: string;
   reasonLabel: string;
+  // "Not scored" for a supported cell the score excludes, otherwise empty.
+  scoreNoteLabel: string;
   ariaLabel: string;
   supported: boolean;
+  // False only when the bundle marks the cell score_eligible: false. Bundles
+  // published before the field existed keep their scored display.
+  scored: boolean;
 }
 
 export interface FactRowView {
@@ -67,6 +73,9 @@ export interface FactSourceDetailView extends FactSourceRowView {
   modelVersion: string;
   standardErrorLabel: string;
   marginOfError90Label: string;
+  // True when the alignment sets the published value for its own period,
+  // unadjusted, against the survey period (the aligned value is the observed one).
+  unadjustedAlignment: boolean;
 }
 
 export interface FactDetailView {
@@ -235,20 +244,60 @@ function reasonLabel(reasonCode: string | undefined): string {
   return words.charAt(0).toUpperCase() + words.slice(1);
 }
 
-function statusLabel(status: string): string {
-  const labels: Record<string, string> = {
-    evaluable_direct: "Evaluable · direct",
-    evaluable_via_model: "Evaluable · via model",
-    evaluable_in_sample: "Evaluable · in-sample",
-    evaluable_projected: "Evaluable · projected",
-    not_applicable: "Not applicable",
-    unsupported_concept: "Unsupported · concept",
-    unsupported_constraint: "Unsupported · constraint",
-    unsupported_entity: "Unsupported · entity",
-    unsupported_geography: "Unsupported · geography",
-    unsupported_period: "Unsupported · period",
-  };
-  return labels[status] ?? humanizeIdentifier(status);
+const STATUS_LABELS: Record<string, string> = {
+  evaluable_direct: "Evaluable · direct",
+  evaluable_via_model: "Evaluable · via model",
+  evaluable_in_sample: "Evaluable · in-sample",
+  evaluable_projected: "Evaluable · projected",
+  approximate_mapping: "Approximate mapping",
+  not_applicable: "Not applicable",
+  unsupported_concept: "Unsupported · concept",
+  unsupported_constraint: "Unsupported · constraint",
+  unsupported_entity: "Unsupported · entity",
+  unsupported_geography: "Unsupported · geography",
+  unsupported_period: "Unsupported · period",
+  private_input: "Unsupported · private input",
+};
+
+// Capability statuses the fact catalog's filter offers, in display order.
+export const CAPABILITY_FILTER_STATUSES = [
+  "evaluable_direct",
+  "evaluable_via_model",
+  "evaluable_in_sample",
+  "evaluable_projected",
+  "approximate_mapping",
+  "unsupported_concept",
+  "unsupported_constraint",
+  "unsupported_entity",
+  "unsupported_geography",
+  "unsupported_period",
+  "private_input",
+  "not_applicable",
+] as const;
+
+export const NOT_SCORED_LABEL = "Not scored";
+
+export function statusLabel(status: string): string {
+  return STATUS_LABELS[status] ?? humanizeIdentifier(status);
+}
+
+// An approximate mapping with a period alignment keeps the projected status
+// (the planner checks the alignment first); its pill names both.
+function cellStatusLabel(cell: FactSourceCell): string {
+  if (cell.status === "evaluable_projected" && cell.mapping_quality === "approximate") {
+    return "Approximate mapping · projected";
+  }
+  return statusLabel(cell.status);
+}
+
+function isUnadjustedAlignment(alignment: Record<string, unknown> | undefined): boolean {
+  if (!alignment) return false;
+  if (alignment.alignment_model === "unadjusted_period_comparison") return true;
+  return (
+    alignment.aligned_value != null &&
+    alignment.observed_value != null &&
+    String(alignment.aligned_value) === String(alignment.observed_value)
+  );
 }
 
 function sourceRowView(
@@ -263,12 +312,16 @@ function sourceRowView(
       estimateLabel: "Not evaluated",
       errorLabel: "",
       reasonLabel: "No result was published",
+      scoreNoteLabel: "",
       ariaLabel: sourceLabel + ": Missing capability cell",
       supported: false,
+      scored: false,
     };
   }
   const supported = cell.execution_method != null && cell.execution_method !== "none";
-  const displayStatus = statusLabel(cell.status);
+  const scored = cell.score_eligible !== false;
+  const scoreNote = supported && !scored ? NOT_SCORED_LABEL : "";
+  const displayStatus = cellStatusLabel(cell);
   const estimate = supported
     ? formatFactValue(cell.estimate, fact.unit)
     : "Not evaluated";
@@ -285,15 +338,18 @@ function sourceRowView(
       spokenStatus +
       "; estimate " +
       estimate +
-      (displayError ? "; " + displayError : "")
+      (displayError ? "; " + displayError : "") +
+      (scoreNote ? "; " + scoreNote : "")
     : sourceLabel + ": " + spokenStatus + (reason ? "; " + reason : "");
   return {
     statusLabel: displayStatus,
     estimateLabel: estimate,
     errorLabel: displayError,
     reasonLabel: reason,
+    scoreNoteLabel: scoreNote,
     ariaLabel: aria,
     supported,
+    scored,
   };
 }
 
@@ -353,6 +409,7 @@ function sourceDetailView(
       modelVersion: source.model_version ?? "Not applicable",
       standardErrorLabel: "Not available",
       marginOfError90Label: "Not available",
+      unadjustedAlignment: false,
     };
   }
   const exposureLabels: Record<string, string> = {
@@ -390,6 +447,7 @@ function sourceDetailView(
     modelVersion: cell.model_version ?? source.model_version ?? "Not applicable",
     standardErrorLabel: formatFactValue(cell.standard_error, fact.unit),
     marginOfError90Label: formatFactValue(cell.margin_of_error_90, fact.unit),
+    unadjustedAlignment: isUnadjustedAlignment(cell.alignment),
   };
 }
 

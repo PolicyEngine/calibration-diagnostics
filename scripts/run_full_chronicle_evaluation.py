@@ -31,13 +31,11 @@ from evaluation_harness.adapters.microcosm import (
     verify_release_dataset,
 )
 from evaluation_harness.adapters.taxcalc_cps import TaxCalcCPSRunner
-from evaluation_harness.contracts import (
-    CalibrationExposure,
-    FactContract,
-    SourceType,
-    TypedPeriod,
+from evaluation_harness.contracts import CalibrationExposure, SourceType
+from evaluation_harness.cps_asec_alignments import (
+    cps_asec_source_plan,
+    require_cps_asec_snap_anchors,
 )
-from evaluation_harness.cps_asec_alignments import cps_asec_source_plan
 from evaluation_harness.execution import build_run_groups, execute_groups
 from evaluation_harness.full_run import (
     SourcePlan,
@@ -74,7 +72,7 @@ from evaluation_harness.microcosm_release_targets import (
     release_target_capability_specs,
 )
 from evaluation_harness.publisher import publish_run
-from evaluation_harness.planner import CapabilityPlanner, EvaluationSourceManifest
+from evaluation_harness.planner import EvaluationSourceManifest
 from evaluation_harness.yale_reconstruction_checkpoint import (
     ESTIMATE_BASIS as YALE_ESTIMATE_BASIS,
     load_yale_reconstruction_checkpoint,
@@ -128,9 +126,6 @@ SOURCE_PLAN_REGISTRY = {
 OPTIONAL_SOURCE_PLAN_REGISTRY = {
     "US": ("census_cps_asec_2026",),
 }
-CPS_ASEC_SNAP_ANCHOR_MEASURE = "usda_snap.monthly_benefits"
-CPS_ASEC_NATIONAL_GEOGRAPHY_ID = "0100000US"
-CPS_ASEC_STATE_COUNT = 51
 
 
 @dataclass(frozen=True)
@@ -203,72 +198,36 @@ def cps_asec_release_for(source: EvaluationSourceManifest):
     return release
 
 
-def require_cps_asec_snap_anchors(
-    facts,
+def cps_asec_period_alignment_summary(
     plan: SourcePlan,
     aligned_facts,
-    *,
-    income_year: int,
-) -> tuple[str, ...]:
-    """Fail closed unless every January FNS SNAP benefit anchor is scoreable.
+    anchor_fact_keys,
+    capabilities,
+    compiler_diagnostics,
+) -> dict:
+    """The run summary's account of the Raw CPS ASEC period alignments."""
 
-    Raw CPS ASEC's scored SNAP comparison needs the January fact of the
-    income year for the nation and each of the 51 states and DC: each must be
-    executable, score-eligible, and carry its calendar-year benchmark. A
-    snapshot without all twelve FNS monthly months cannot provide them.
-    """
-
-    states = tuple(plan.source.geography_id_prefixes.get("state", ()))
-    if len(set(states)) != CPS_ASEC_STATE_COUNT or len(states) != len(set(states)):
-        raise ValueError(
-            f"integration {plan.source.source_id} must list the "
-            f"{CPS_ASEC_STATE_COUNT} state geography IDs explicitly, found "
-            f"{len(states)}"
-        )
-    expected = (CPS_ASEC_NATIONAL_GEOGRAPHY_ID, *states)
-    anchor_period = TypedPeriod(kind="month", value=f"{income_year:04d}-01")
-    candidates: dict[str, list[FactContract]] = {}
-    for fact in facts:
-        if (
-            fact.measure == CPS_ASEC_SNAP_ANCHOR_MEASURE
-            and fact.period == anchor_period
-            and fact.geography_id in expected
-        ):
-            candidates.setdefault(fact.geography_id, []).append(fact)
-    planner = CapabilityPlanner(
-        plan.mappings,
-        alignments=plan.alignments,
-        calibration_exposures=plan.calibration_exposures,
-    )
-    benchmarked = {row.source_fact_key for row in aligned_facts}
-    anchors: list[str] = []
-    missing: list[str] = []
-    for geography_id in expected:
-        facts_here = candidates.get(geography_id, [])
-        scoreable = [
-            cell
-            for cell in (planner.classify(fact, plan.source) for fact in facts_here)
-            if cell.query is not None
-            and cell.score_eligible
-            and cell.fact_key in benchmarked
-        ]
-        if len(scoreable) == 1:
-            anchors.append(scoreable[0].fact_key)
-        else:
-            missing.append(
-                f"{geography_id} ({len(scoreable)} scoreable of "
-                f"{len(facts_here)} facts)"
-            )
-    if missing:
-        raise ValueError(
-            f"Raw CPS ASEC needs one score-eligible {anchor_period.canonical} "
-            f"{CPS_ASEC_SNAP_ANCHOR_MEASURE} anchor for the nation and each of "
-            f"the {CPS_ASEC_STATE_COUNT} states; {len(missing)} of "
-            f"{len(expected)} geographies have none: {', '.join(missing)}. "
-            "The Chronicle snapshot must carry all twelve FNS monthly SNAP "
-            f"months of {income_year} (docs/integrations/census-cps-asec.md)."
-        )
-    return tuple(anchors)
+    return {
+        "declaration_count": len(plan.alignments),
+        # Every January alignment the compiler declares, SNAP households
+        # included, whether or not a mapping scores its measure.
+        "declared_anchor_count": sum(
+            declaration.score_eligible for declaration in plan.alignments
+        ),
+        # The cells this run scores after mapping: FNS anchors of mapped
+        # measures plus the native-period exact cells.
+        "score_eligible_cell_count": sum(
+            row.score_eligible
+            for row in capabilities
+            if row.source_id == plan.source.source_id
+        ),
+        "aligned_fact_count": len(aligned_facts),
+        "alignment_model_counts": dict(
+            sorted(Counter(row.alignment_model for row in aligned_facts).items())
+        ),
+        "fns_snap_anchor_fact_keys": list(anchor_fact_keys),
+        "compiler_diagnostics": compiler_diagnostics,
+    }
 
 
 def _run_us(
@@ -365,7 +324,7 @@ def _run_us(
         print(
             f"Compiled {len(cps_asec_plan.alignments):,} raw CPS ASEC period "
             f"alignments; {len(cps_asec_anchor_fact_keys)} January FNS SNAP "
-            "anchors are score-eligible.",
+            "benefit and persons anchors are score-eligible.",
             flush=True,
         )
 
@@ -867,7 +826,9 @@ def _run_us(
                 "Native public-use CPS ASEC 2026 (income year 2025). Exact "
                 "mappings (FNS calendar-2025 SNAP benefits and persons, BEA "
                 "NIPA Social Security, unemployment insurance and veterans' "
-                "benefits, national BEA wages) are scored. Approximate "
+                "benefits, national BEA wages) are scored; for SNAP only the "
+                "January anchor of each calendar-2025 group is scored, and "
+                "the other eleven months repeat its comparison. Approximate "
                 "mappings, with a concept or period difference, are executed "
                 "and published with their error but not scored. Population "
                 "estimates are related to the survey weighting controls; the "
@@ -884,23 +845,13 @@ def _run_us(
                 "standard errors. Point estimates use HSUP_WGT for households "
                 "and MARSUPWT for persons."
             ),
-            "period_alignments": {
-                "declaration_count": len(cps_asec_plan.alignments),
-                "score_eligible_declaration_count": sum(
-                    declaration.score_eligible
-                    for declaration in cps_asec_plan.alignments
-                ),
-                "aligned_fact_count": len(cps_asec_aligned_facts),
-                "alignment_model_counts": dict(
-                    sorted(
-                        Counter(
-                            row.alignment_model for row in cps_asec_aligned_facts
-                        ).items()
-                    )
-                ),
-                "fns_snap_anchor_fact_keys": list(cps_asec_anchor_fact_keys),
-                "compiler_diagnostics": cps_asec_alignment_diagnostics,
-            },
+            "period_alignments": cps_asec_period_alignment_summary(
+                cps_asec_plan,
+                cps_asec_aligned_facts,
+                cps_asec_anchor_fact_keys,
+                capabilities,
+                cps_asec_alignment_diagnostics,
+            ),
         }
     summary["yale_reconstruction_checkpoint"] = {
         "official_yale_output": False,

@@ -34,7 +34,12 @@ mappings:
     supported_constraint_variables: []
     calibration_exposure: external_validation
 
-  # Average monthly persons = sum over SNAP households of HFOODNO x HFOODMO / 12.
+  # Average monthly persons = sum over SNAP households of HFOODNO x HFOODMO / 12
+  # (covered members times months of receipt). This assumes each covered person
+  # was covered in every month the household received SNAP, so the construction
+  # is a known source of difference from the FNS count. It stays exact and
+  # scored because both sides measure average monthly participants for
+  # calendar 2025.
   - mapping_id: census-cps-asec-snap-persons
     chronicle_selector:
       sources: [usda_snap]

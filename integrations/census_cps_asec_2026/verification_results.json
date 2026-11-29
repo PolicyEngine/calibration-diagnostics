@@ -1,0 +1,1497 @@
+{
+  "integration_id": "census_cps_asec_2026",
+  "release_2025": {
+    "all_passed": true,
+    "checks": [
+      {
+        "actual": "44350988242.84",
+        "check": "national_estimate_to_the_cent",
+        "expected": "44350988242.84",
+        "passed": true
+      },
+      {
+        "absolute_difference": "0.0010390555465244848",
+        "actual": "879223717.6610390555465244848",
+        "check": "national_se_within_a_dollar",
+        "expected": "879223717.66",
+        "passed": true,
+        "tolerance": "1"
+      },
+      {
+        "check": "state_estimates_sum_to_national_in_cents",
+        "national_cents": 4435098824284,
+        "passed": true,
+        "state_sum_cents": 4435098824284,
+        "states": 51
+      },
+      {
+        "check": "every_geography_has_positive_se_and_moe90",
+        "geographies": 52,
+        "passed": true
+      }
+    ],
+    "cited_fns_benchmark": {
+      "basis": "FNS calendar 2024 SNAP benefits, 50 states and DC: fiscal 2024 January-September plus fiscal 2025 October-December, read from snap-zip-fy69tocurrent-11.zip (sha256 3feaab40ff04c232351fb5cd4f74378cd071c061f87c5e71e4c2e0b1f601a611) outside Chronicle, which carries no fiscal-2024 monthly facts",
+      "in_chronicle": false,
+      "ratio": "0.4676131631457203770865565630",
+      "share_percent": "46.8",
+      "value": "94845465736"
+    },
+    "command": "uv run python scripts/verify_cps_asec_adapter.py --aggregates <aggregates>/cps_asec_2025.parquet --release 2025 --write",
+    "dataset_version": "census-cps-asec-2025-public-use-csv@2025-07-28",
+    "inputs": {
+      "aggregate_file": "cps_asec_2025.parquet",
+      "aggregate_sha256": "62ea5987ed4e3965e0b2689804f925ec4df51b6b8a4beaa31f5fc4c7e2a4e94a",
+      "dataset_version": "census-cps-asec-2025-public-use-csv@2025-07-28",
+      "inputs": {
+        "members": {
+          "household": {
+            "filename": "hhpub25.csv",
+            "record_count": 88932,
+            "sha256": "b5b7351d5d4e5d79ff189f1d90096b16b2d4749671c14328ec6474cfe83ce116"
+          },
+          "person": {
+            "filename": "pppub25.csv",
+            "record_count": 142125,
+            "sha256": "06921fe83fc66c907e6c7b86b82255dc70458ee7d76258fc48297cb34f0c06b5"
+          },
+          "replicate": {
+            "filename": "asec_csv_repwgt_2025.csv",
+            "record_count": 142125,
+            "sha256": "109034f7c5231a2fa239106335b3a98ff2a9d990720480e0a199c31c12844730"
+          }
+        },
+        "zip": {
+          "filename": "asecpub25csv.zip",
+          "sha256": "318845a2b5e0034eb2973898de1738f4df0025727de38499e7669cb9c0deef0b"
+        }
+      },
+      "manifest_file": "cps_asec_2025.manifest.json",
+      "manifest_output_sha256": "62ea5987ed4e3965e0b2689804f925ec4df51b6b8a4beaa31f5fc4c7e2a4e94a",
+      "manifest_schema_version": "evaluation_harness.cps_asec_aggregate.v1",
+      "manifest_sha256": "6ea31f72db1f88c64d4b50eff3f68b1b2200d42bf3f650a541a99eb6becbe932",
+      "release": 2025,
+      "row_count": 9620,
+      "source_id": "census_cps_asec_2025"
+    },
+    "national": {
+      "estimate": "44350988242.84",
+      "margin_of_error_90": "1446323015.552409246374032777",
+      "standard_error": "879223717.6610390555465244848"
+    },
+    "population_period": "calendar_year:2024",
+    "release": 2025,
+    "rows": [
+      {
+        "estimate": "44350988242.84",
+        "geography_id": "0100000US",
+        "margin_of_error_90": "1446323015.552409246374032777",
+        "standard_error": "879223717.6610390555465244848"
+      },
+      {
+        "estimate": "822610024.96",
+        "geography_id": "0400000US01",
+        "margin_of_error_90": "237738776.6240814319613084956",
+        "standard_error": "144522052.6590160680615857116"
+      },
+      {
+        "estimate": "100909706.28",
+        "geography_id": "0400000US02",
+        "margin_of_error_90": "29260738.10999737190675509223",
+        "standard_error": "17787682.74163973976094534482"
+      },
+      {
+        "estimate": "904275057.48",
+        "geography_id": "0400000US04",
+        "margin_of_error_90": "280841119.8669880891994280690",
+        "standard_error": "170724085.0255246742853666073"
+      },
+      {
+        "estimate": "341005064.06",
+        "geography_id": "0400000US05",
+        "margin_of_error_90": "70776676.52214379999458206661",
+        "standard_error": "43025335.27181993920643286724"
+      },
+      {
+        "estimate": "4751499486.14",
+        "geography_id": "0400000US06",
+        "margin_of_error_90": "544479707.0090862906243559359",
+        "standard_error": "330990703.3489886265193653106"
+      },
+      {
+        "estimate": "611947869.28",
+        "geography_id": "0400000US08",
+        "margin_of_error_90": "190962908.3466211919554298594",
+        "standard_error": "116086874.3748457093953980908"
+      },
+      {
+        "estimate": "512582488.39",
+        "geography_id": "0400000US09",
+        "margin_of_error_90": "154768675.7480773744447314585",
+        "standard_error": "94084301.36661238568068781672"
+      },
+      {
+        "estimate": "131648903.86",
+        "geography_id": "0400000US10",
+        "margin_of_error_90": "40748429.48301916996201847088",
+        "standard_error": "24771081.75259524009849147166"
+      },
+      {
+        "estimate": "105656680.87",
+        "geography_id": "0400000US11",
+        "margin_of_error_90": "26509139.49015004018622120211",
+        "standard_error": "16114978.41346507002201896785"
+      },
+      {
+        "estimate": "2828044031.17",
+        "geography_id": "0400000US12",
+        "margin_of_error_90": "483435231.6839268549082467112",
+        "standard_error": "293881599.8078582704609402500"
+      },
+      {
+        "estimate": "1434178938.21",
+        "geography_id": "0400000US13",
+        "margin_of_error_90": "295106234.4871937940670351392",
+        "standard_error": "179395887.2262576255726657381"
+      },
+      {
+        "estimate": "296236955.08",
+        "geography_id": "0400000US15",
+        "margin_of_error_90": "69885394.13871685106570572438",
+        "standard_error": "42483522.27277620125574816072"
+      },
+      {
+        "estimate": "131485881.48",
+        "geography_id": "0400000US16",
+        "margin_of_error_90": "35608366.89092438661107588679",
+        "standard_error": "21646423.64189932316782728680"
+      },
+      {
+        "estimate": "1671180119.16",
+        "geography_id": "0400000US17",
+        "margin_of_error_90": "348233859.8602490855898196876",
+        "standard_error": "211692316.0244675292339329408"
+      },
+      {
+        "estimate": "687137296.03",
+        "geography_id": "0400000US18",
+        "margin_of_error_90": "186730602.6686064438257311994",
+        "standard_error": "113514044.1754446467025721577"
+      },
+      {
+        "estimate": "264256516.58",
+        "geography_id": "0400000US19",
+        "margin_of_error_90": "65307208.96756229776560551486",
+        "standard_error": "39700430.98332054575416748624"
+      },
+      {
+        "estimate": "156803348.19",
+        "geography_id": "0400000US20",
+        "margin_of_error_90": "79210467.47589255017577548664",
+        "standard_error": "48152259.86376446819196078215"
+      },
+      {
+        "estimate": "715264956.19",
+        "geography_id": "0400000US21",
+        "margin_of_error_90": "172154538.3119777722902232768",
+        "standard_error": "104653214.7793177947053029038"
+      },
+      {
+        "estimate": "1118857022.18",
+        "geography_id": "0400000US22",
+        "margin_of_error_90": "257193337.5588520227320332617",
+        "standard_error": "156348533.4704267615392299463"
+      },
+      {
+        "estimate": "151723689.29",
+        "geography_id": "0400000US23",
+        "margin_of_error_90": "57983188.69137541040090547306",
+        "standard_error": "35248139.02211271148991214168"
+      },
+      {
+        "estimate": "626716595.68",
+        "geography_id": "0400000US24",
+        "margin_of_error_90": "147177462.1453166138042437005",
+        "standard_error": "89469581.85125630018495057784"
+      },
+      {
+        "estimate": "1372435817.52",
+        "geography_id": "0400000US25",
+        "margin_of_error_90": "235071493.8998445947409129211",
+        "standard_error": "142900604.1944344040978194049"
+      },
+      {
+        "estimate": "1583067148.71",
+        "geography_id": "0400000US26",
+        "margin_of_error_90": "339853107.4970550063212558028",
+        "standard_error": "206597633.7368115539946843786"
+      },
+      {
+        "estimate": "476404605.63",
+        "geography_id": "0400000US27",
+        "margin_of_error_90": "134590810.4316038502732027891",
+        "standard_error": "81818121.84292027372231172588"
+      },
+      {
+        "estimate": "463741080.46",
+        "geography_id": "0400000US28",
+        "margin_of_error_90": "119552454.5663627407622623354",
+        "standard_error": "72676264.17408069347249989995"
+      },
+      {
+        "estimate": "625747287.98",
+        "geography_id": "0400000US29",
+        "margin_of_error_90": "182347456.0294843667619146844",
+        "standard_error": "110849517.3431515907367262519"
+      },
+      {
+        "estimate": "96090023.57",
+        "geography_id": "0400000US30",
+        "margin_of_error_90": "25172645.32588175885776012036",
+        "standard_error": "15302519.95494331845456542271"
+      },
+      {
+        "estimate": "164840258.59",
+        "geography_id": "0400000US31",
+        "margin_of_error_90": "56568576.16134591778361410349",
+        "standard_error": "34388192.19534706248244018449"
+      },
+      {
+        "estimate": "449515697.07",
+        "geography_id": "0400000US32",
+        "margin_of_error_90": "102251232.0537855088115807631",
+        "standard_error": "62158803.68011277131403085902"
+      },
+      {
+        "estimate": "93401986.88",
+        "geography_id": "0400000US33",
+        "margin_of_error_90": "43761845.38967774249454022941",
+        "standard_error": "26602945.52563996504227369569"
+      },
+      {
+        "estimate": "1073115591.02",
+        "geography_id": "0400000US34",
+        "margin_of_error_90": "226606473.9735302687086481672",
+        "standard_error": "137754695.4246384612210627156"
+      },
+      {
+        "estimate": "531784465.61",
+        "geography_id": "0400000US35",
+        "margin_of_error_90": "153309713.1405272597088285388",
+        "standard_error": "93197394.00639954997497175609"
+      },
+      {
+        "estimate": "3717974973",
+        "geography_id": "0400000US36",
+        "margin_of_error_90": "445991486.8930003791288138946",
+        "standard_error": "271119444.9197570693792181730"
+      },
+      {
+        "estimate": "1646218016.81",
+        "geography_id": "0400000US37",
+        "margin_of_error_90": "342864559.5610101346752553007",
+        "standard_error": "208428303.6845046411399728272"
+      },
+      {
+        "estimate": "71805603.06",
+        "geography_id": "0400000US38",
+        "margin_of_error_90": "21870638.99475444475287508552",
+        "standard_error": "13295221.27340695729658059910"
+      },
+      {
+        "estimate": "1650734792.3",
+        "geography_id": "0400000US39",
+        "margin_of_error_90": "345651716.0332905132239717345",
+        "standard_error": "210122623.7284440809872168599"
+      },
+      {
+        "estimate": "565342160.08",
+        "geography_id": "0400000US40",
+        "margin_of_error_90": "127607022.5674847431781964410",
+        "standard_error": "77572658.09573540618735345959"
+      },
+      {
+        "estimate": "581041642.58",
+        "geography_id": "0400000US41",
+        "margin_of_error_90": "121103349.0876319698628103991",
+        "standard_error": "73619057.19612885705945920917"
+      },
+      {
+        "estimate": "2355767496.37",
+        "geography_id": "0400000US42",
+        "margin_of_error_90": "293772433.4545474138170898013",
+        "standard_error": "178585065.9298160570316655327"
+      },
+      {
+        "estimate": "208596576.22",
+        "geography_id": "0400000US44",
+        "margin_of_error_90": "69760211.43573550993687332101",
+        "standard_error": "42407423.36518875984004457204"
+      },
+      {
+        "estimate": "638578414.77",
+        "geography_id": "0400000US45",
+        "margin_of_error_90": "142513149.9188402489447031210",
+        "standard_error": "86634133.68926458902413563585"
+      },
+      {
+        "estimate": "109675663.36",
+        "geography_id": "0400000US46",
+        "margin_of_error_90": "39647644.95408968178979078629",
+        "standard_error": "24101911.82619433543452327434"
+      },
+      {
+        "estimate": "684627802.02",
+        "geography_id": "0400000US47",
+        "margin_of_error_90": "321830821.1881945562926480662",
+        "standard_error": "195641836.5885681193268377302"
+      },
+      {
+        "estimate": "3296374397.84",
+        "geography_id": "0400000US48",
+        "margin_of_error_90": "428120691.8486450969664072478",
+        "standard_error": "260255739.7256201197364177798"
+      },
+      {
+        "estimate": "195404936.77",
+        "geography_id": "0400000US49",
+        "margin_of_error_90": "60381338.36427620749011050419",
+        "standard_error": "36705980.76855696503958085361"
+      },
+      {
+        "estimate": "104571427.98",
+        "geography_id": "0400000US50",
+        "margin_of_error_90": "27277216.30133423651041822781",
+        "standard_error": "16581894.40810591885131807162"
+      },
+      {
+        "estimate": "911231292.14",
+        "geography_id": "0400000US51",
+        "margin_of_error_90": "231430223.0359257879226049224",
+        "standard_error": "140687065.6753348254848662142"
+      },
+      {
+        "estimate": "1202818691.62",
+        "geography_id": "0400000US53",
+        "margin_of_error_90": "198943388.0114811457090906445",
+        "standard_error": "120938229.7942134624371371699"
+      },
+      {
+        "estimate": "281378942.26",
+        "geography_id": "0400000US54",
+        "margin_of_error_90": "84641852.43882820709466614217",
+        "standard_error": "51454013.64062504990557212290"
+      },
+      {
+        "estimate": "803185178.84",
+        "geography_id": "0400000US55",
+        "margin_of_error_90": "249878822.1082336685371641832",
+        "standard_error": "151902019.5186830811776074062"
+      },
+      {
+        "estimate": "31495641.22",
+        "geography_id": "0400000US56",
+        "margin_of_error_90": "12707887.67052949816866496935",
+        "standard_error": "7725159.678133433537182352188"
+      }
+    ],
+    "source_id": "census_cps_asec_2025",
+    "state_sums": {
+      "estimate_cents": 4435098824284,
+      "national_estimate_cents": 4435098824284,
+      "state_count": 51
+    }
+  },
+  "release_2026": {
+    "alignment_diagnostics": {
+      "alignment_count": 624,
+      "fns_group_statuses": {
+        "absent": 104,
+        "aligned": 52
+      },
+      "score_eligible_alignments": 52
+    },
+    "all_passed": true,
+    "checks": [
+      {
+        "check": "fixture_facts_executable_and_score_eligible",
+        "count": 10,
+        "passed": true
+      },
+      {
+        "check": "anchors_cover_nation_and_51_states",
+        "count": 52,
+        "passed": true
+      },
+      {
+        "check": "anchors_executable_and_score_eligible",
+        "count": 52,
+        "passed": true
+      },
+      {
+        "check": "other_months_executable_and_unscored",
+        "count": 572,
+        "passed": true
+      },
+      {
+        "actual": "42007171436.06",
+        "check": "national_estimate_to_the_cent",
+        "expected": "42007171436.06",
+        "passed": true
+      },
+      {
+        "actual": "93520727617",
+        "check": "national_benchmark_exact",
+        "expected": "93520727617",
+        "passed": true
+      },
+      {
+        "actual": "44.9",
+        "check": "national_share_to_a_tenth_of_a_point",
+        "expected": "44.9",
+        "passed": true
+      },
+      {
+        "check": "state_estimates_sum_to_national_in_cents",
+        "national_cents": 4200717143606,
+        "passed": true,
+        "state_sum_cents": 4200717143606,
+        "states": 51
+      },
+      {
+        "check": "fixture_state_estimates_to_the_cent",
+        "mismatches": {},
+        "passed": true,
+        "states": 9
+      },
+      {
+        "actual": "202402626",
+        "check": "territory_difference_is_guam_and_virgin_islands",
+        "expected": "202402626",
+        "passed": true
+      },
+      {
+        "anchors": 52,
+        "check": "every_snap_anchor_has_positive_se_and_moe90",
+        "moe90_z": "1.645",
+        "passed": true
+      },
+      {
+        "absolute_difference": "0.0037079238871481116",
+        "actual": "994081123.5762920761128518884",
+        "check": "national_se_within_a_dollar",
+        "expected": "994081123.58",
+        "passed": true,
+        "tolerance": "1"
+      },
+      {
+        "actual": "32.2",
+        "check": "not_allocated_share_to_a_tenth_of_a_point",
+        "expected": "32.2",
+        "passed": true
+      }
+    ],
+    "command": "uv run python scripts/verify_cps_asec_adapter.py --aggregates <aggregates>/cps_asec_2026.parquet --write",
+    "dataset_version": "census-cps-asec-2026-public-use-csv@2026-07-27",
+    "expected_state_estimates": {
+      "source": "HFDVAL point / 100 for each state, read from cps_asec_2026.parquet (sha256 of the aggregate in inputs) by the method review's own parquet reader outside this repository (agg_recompute.py, sha256 2f059dfdef1debbb1551493aa724839dfee4ec72dd1b9cb8d84f523d2d4b490b; output agg_2026.json, sha256 460a49c212e0adce1a93430a5c8ffd8536346afacad76283db38a377ee7c7cc0), which does not use the adapter; California, New York, Texas, the District of Columbia and Wyoming were also recomputed from the microdata",
+      "values": {
+        "0400000US06": "4143500957.59",
+        "0400000US11": "110507561.11",
+        "0400000US22": "1137123793.23",
+        "0400000US35": "499615176.90",
+        "0400000US36": "3109489722.14",
+        "0400000US37": "1625141466.37",
+        "0400000US42": "2167417461.67",
+        "0400000US48": "3019425081.97",
+        "0400000US56": "31614076.97"
+      }
+    },
+    "facts_origin": {
+      "caldiag_base": "5d8148b521298c1244a6e7a8cf2f9e6325a52f63",
+      "chronicle_base": "13294b93baf9f18d347312827de2f95e8c14a62d",
+      "chronicle_head_built": "b1bc1f3437aae7cf79104f781b7def00c2c2df2a",
+      "chronicle_pr": 452,
+      "chronicle_repo": "PolicyEngine/chronicle",
+      "facts_verified_identical_at": [
+        "fb1769f74d54497d582f6f4ae974bf5aefbf12fa"
+      ],
+      "facts_verified_identical_evidence": "The bundles were built at Chronicle PR #452 head b1bc1f34. After the PR head moved to fb1769f7 (a fail-closed block guard in chronicle/sources/admin_packages.py and rewritten package notes), an independent rebuild of both single-package slim bundles at fb1769f7 produced consumer_facts.jsonl byte-identical to the saved builds: fiscal 2025 sha256 9b76d8bf79e91df5c4f855bbd52e7d53f15ab052ef231a00517e895dc26181f9, fiscal 2026 sha256 7a46cf932f2da7aa70909e62272474d03e6b178d98e3c293db76eab2036aeb01. The normalized facts are therefore unchanged.",
+      "in_pinned_snapshot": false,
+      "normalizer": {
+        "description": "Scratch script outside this repository (normalize_v5.py) that applies evaluation_harness/snapshot.py::_normalize_row as of caldiag 5d8148b (blob addec1dd000fc30ec92b2357aca41034c2b3730e) to chronicle.consumer_fact.v5 rows with only the schema_version check removed; fact_key = aggregate_fact_key. Its self-check requires byte-identical output from the repo's own _normalize_row on every row.",
+        "sha256": "b8b7c0bb11582defaacf2e3187fe02bafa1f934a258a29c6d05f0339813a29e1"
+      },
+      "reason": "The pinned snapshot predates the FNS monthly benefit facts; these ten January 2025 anchors are copied from the Chronicle pull request that adds them, normalized as caldiag normalizes consumer rows.",
+      "source_packages": [
+        {
+          "bundle": "chronicle build-bundle --source usda-snap-fy2025-monthly-state-caseloads --year 2025 --slim (single package)",
+          "bundle_consumer_fact_schema": "chronicle.consumer_fact.v5",
+          "bundle_consumer_facts_sha256": "9b76d8bf79e91df5c4f855bbd52e7d53f15ab052ef231a00517e895dc26181f9",
+          "fiscal_year": 2025,
+          "months_used": [
+            "2025-01"
+          ],
+          "package_id": "usda-snap-fy2025-monthly-state-caseloads"
+        }
+      ]
+    },
+    "inputs": {
+      "aggregate_file": "cps_asec_2026.parquet",
+      "aggregate_sha256": "1ab3072167d88031c690f9557e55713ceac707694f66f9e85d773aa7e681fac1",
+      "dataset_version": "census-cps-asec-2026-public-use-csv@2026-07-27",
+      "fns_monthly_fact_count": 624,
+      "fns_monthly_fixture": "integrations/census_cps_asec_2026/fns_monthly_fixture/facts.jsonl",
+      "fns_monthly_fixture_sha256": "fbbff187776b5c9fb41c438fc7bfcdd349aa5a8b3e9c36d75128fe26f005b501",
+      "inputs": {
+        "members": {
+          "household": {
+            "filename": "hhpub26.csv",
+            "record_count": 88026,
+            "sha256": "e5e1ab435f0b5dbdc2ed3cc6ac672b9352e1d0470c8d2cdad16f0b3e1b1b7631"
+          },
+          "person": {
+            "filename": "pppub26.csv",
+            "record_count": 134729,
+            "sha256": "f78920699bf671cc211cb720ff8c6274392524a22138aedaf9e3954f91ba4334"
+          },
+          "replicate": {
+            "filename": "asec_csv_repwgt_2026.csv",
+            "record_count": 134729,
+            "sha256": "e445fab5c9ee5274a0a06c7d3b0b1ad22dd7e9279b5033b3430e305ac4abf0ad"
+          }
+        },
+        "zip": {
+          "filename": "asecpub26csv.zip",
+          "sha256": "fe819d0d2fc4470c282e76c247b8aa8b6054811619730307e9f2fe6186707d93"
+        }
+      },
+      "manifest_file": "cps_asec_2026.manifest.json",
+      "manifest_output_sha256": "1ab3072167d88031c690f9557e55713ceac707694f66f9e85d773aa7e681fac1",
+      "manifest_schema_version": "evaluation_harness.cps_asec_aggregate.v1",
+      "manifest_sha256": "a906f9ea316a13ed85adaf5c6d86dc30edc44d1e901851b5a10125ce774e0ca4",
+      "release": 2026,
+      "row_count": 9620,
+      "source_id": "census_cps_asec_2026",
+      "verification_fact_count": 10
+    },
+    "integration_chronicle_snapshot_id": "chronicle-7917ea815df710fb20db076b",
+    "national": {
+      "benchmark_basis": "fns_50_states_dc_months_calendar_year_sum",
+      "benchmark_value": "93520727617",
+      "estimate": "42007171436.06",
+      "fact_key": "ledger.aggregate_fact.v2:a353789e070eda2ac761a966",
+      "margin_of_error_90": "1635263448.283000465205641356",
+      "ratio": "0.4491749851230202068371060929",
+      "share_percent": "44.9",
+      "standard_error": "994081123.5762920761128518884",
+      "territory_difference": "202402626",
+      "us_summary_calendar_year_total": "93723130243"
+    },
+    "not_allocated": {
+      "definition": "HFDVAL if HFOODSP == 1 and I_HFDVAL == 0 and I_HFOODS == 0 else 0 (SNAP dollars with neither receipt nor amount allocated)",
+      "estimate": "30112042983.44",
+      "share_of_benchmark_percent": "32.2",
+      "share_of_estimate_percent": "71.7",
+      "standard_error": "871998369.8238166040547773898",
+      "statistic": "HFDVAL_NOT_ALLOCATED"
+    },
+    "population_period": "calendar_year:2025",
+    "release": 2026,
+    "rows": [
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:a353789e070eda2ac761a966",
+        "benchmark_basis": "fns_50_states_dc_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "93520727617",
+        "estimate": "42007171436.06",
+        "fact_key": "ledger.aggregate_fact.v2:a353789e070eda2ac761a966",
+        "geography_id": "0100000US",
+        "in_verification_fixture": true,
+        "margin_of_error_90": "1635263448.283000465205641356",
+        "observed_period": "month:2025-01",
+        "observed_value": "7961880220",
+        "ratio": "0.4491749851230202068371060929",
+        "score_eligible": true,
+        "share_percent": "44.9",
+        "standard_error": "994081123.5762920761128518884"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:1c1dd9483a72445b8344cf94",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "1700803510",
+        "estimate": "779886798.55",
+        "fact_key": "ledger.aggregate_fact.v2:1c1dd9483a72445b8344cf94",
+        "geography_id": "0400000US01",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "211797892.4600727901307977462",
+        "observed_period": "month:2025-01",
+        "observed_value": "142742223",
+        "ratio": "0.4585402099446513959746002641",
+        "score_eligible": true,
+        "share_percent": "45.9",
+        "standard_error": "128752518.2128102067664423989"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:c20c35b041baa95d045edcc3",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "256412820",
+        "estimate": "100380174.5",
+        "fact_key": "ledger.aggregate_fact.v2:c20c35b041baa95d045edcc3",
+        "geography_id": "0400000US02",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "83628341.07757468824376867604",
+        "observed_period": "month:2025-01",
+        "observed_value": "20247629",
+        "ratio": "0.3914787665452920801697824625",
+        "score_eligible": true,
+        "share_percent": "39.1",
+        "standard_error": "50837897.31159555516338521340"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:7d37d44fe4db6e42f8680c44",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "1830095543",
+        "estimate": "827980195.12",
+        "fact_key": "ledger.aggregate_fact.v2:7d37d44fe4db6e42f8680c44",
+        "geography_id": "0400000US04",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "235953513.7049880702819099681",
+        "observed_period": "month:2025-01",
+        "observed_value": "165206164",
+        "ratio": "0.4524245732890678921237064616",
+        "score_eligible": true,
+        "share_percent": "45.2",
+        "standard_error": "143436786.4468012585300364548"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:ba25b194de614cf60eaeaa30",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "504076526",
+        "estimate": "259928976.43",
+        "fact_key": "ledger.aggregate_fact.v2:ba25b194de614cf60eaeaa30",
+        "geography_id": "0400000US05",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "76706277.53288276057924799770",
+        "observed_period": "month:2025-01",
+        "observed_value": "41938529",
+        "ratio": "0.5156538006096320382909479106",
+        "score_eligible": true,
+        "share_percent": "51.6",
+        "standard_error": "46629955.94704119184148814450"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:80fb5fd83876838ee94972bb",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "12482294943",
+        "estimate": "4143500957.59",
+        "fact_key": "ledger.aggregate_fact.v2:80fb5fd83876838ee94972bb",
+        "geography_id": "0400000US06",
+        "in_verification_fixture": true,
+        "margin_of_error_90": "436964337.3780808454217811552",
+        "observed_period": "month:2025-01",
+        "observed_value": "1055039473",
+        "ratio": "0.3319502524584753356760991575",
+        "score_eligible": true,
+        "share_percent": "33.2",
+        "standard_error": "265631816.0353075048156724348"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:4b1b77692e31ea7547bf6f91",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "1429844607",
+        "estimate": "722490634.56",
+        "fact_key": "ledger.aggregate_fact.v2:4b1b77692e31ea7547bf6f91",
+        "geography_id": "0400000US08",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "249305081.1331842063747073827",
+        "observed_period": "month:2025-01",
+        "observed_value": "116702904",
+        "ratio": "0.5052931143866600603264016088",
+        "score_eligible": true,
+        "share_percent": "50.5",
+        "standard_error": "151553240.8104463260636519044"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:c69bae30222b0aac88d52080",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "831043208",
+        "estimate": "544705147.5",
+        "fact_key": "ledger.aggregate_fact.v2:c69bae30222b0aac88d52080",
+        "geography_id": "0400000US09",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "171538402.6075640312631783182",
+        "observed_period": "month:2025-01",
+        "observed_value": "71649104",
+        "ratio": "0.6554474451585915614630713642",
+        "score_eligible": true,
+        "share_percent": "65.5",
+        "standard_error": "104278664.1991270706767041448"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:5bf3010dcbf0fa9dcf71baea",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "257014857",
+        "estimate": "130198465.38",
+        "fact_key": "ledger.aggregate_fact.v2:5bf3010dcbf0fa9dcf71baea",
+        "geography_id": "0400000US10",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "65446666.53437777508670249361",
+        "observed_period": "month:2025-01",
+        "observed_value": "21931369",
+        "ratio": "0.5065795296806518854277750955",
+        "score_eligible": true,
+        "share_percent": "50.7",
+        "standard_error": "39785207.61968253804662765569"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:2c3b8a0278ccdaa180bcc668",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "305442064",
+        "estimate": "110507561.11",
+        "fact_key": "ledger.aggregate_fact.v2:2c3b8a0278ccdaa180bcc668",
+        "geography_id": "0400000US11",
+        "in_verification_fixture": true,
+        "margin_of_error_90": "25358248.14459095484922866457",
+        "observed_period": "month:2025-01",
+        "observed_value": "27066357",
+        "ratio": "0.3617954896677230415781894402",
+        "score_eligible": true,
+        "share_percent": "36.2",
+        "standard_error": "15415348.41616471419405997846"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:88f3990d57d5c5e62bbb9b22",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "6303297613",
+        "estimate": "2743261292.99",
+        "fact_key": "ledger.aggregate_fact.v2:88f3990d57d5c5e62bbb9b22",
+        "geography_id": "0400000US12",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "484759934.0006254538400379491",
+        "observed_period": "month:2025-01",
+        "observed_value": "559763570",
+        "ratio": "0.4352104979673280104091445507",
+        "score_eligible": true,
+        "share_percent": "43.5",
+        "standard_error": "294686889.9699850783222115192"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:ca42a3248f8d533fbca46c02",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "3318177366",
+        "estimate": "1582328256.94",
+        "fact_key": "ledger.aggregate_fact.v2:ca42a3248f8d533fbca46c02",
+        "geography_id": "0400000US13",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "307335562.9365166883051025667",
+        "observed_period": "month:2025-01",
+        "observed_value": "288862329",
+        "ratio": "0.4768666898742265726129360862",
+        "score_eligible": true,
+        "share_percent": "47.7",
+        "standard_error": "186830129.4446909959301535360"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:df42cb78d43e5f1be53b4099",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "677767651",
+        "estimate": "374135916",
+        "fact_key": "ledger.aggregate_fact.v2:df42cb78d43e5f1be53b4099",
+        "geography_id": "0400000US15",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "100014697.4707232335128332390",
+        "observed_period": "month:2025-01",
+        "observed_value": "56220675",
+        "ratio": "0.5520120581854090289121809976",
+        "score_eligible": true,
+        "share_percent": "55.2",
+        "standard_error": "60799208.18888950365521777447"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:c3e107b628605de97b838312",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "283196774",
+        "estimate": "153907942.5",
+        "fact_key": "ledger.aggregate_fact.v2:c3e107b628605de97b838312",
+        "geography_id": "0400000US16",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "46209802.24673163171162065123",
+        "observed_period": "month:2025-01",
+        "observed_value": "23876969",
+        "ratio": "0.5434664396989211466088240115",
+        "score_eligible": true,
+        "share_percent": "54.3",
+        "standard_error": "28091065.19558153903441984877"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:049a8e31cec185c4579f1d2f",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "4393314181",
+        "estimate": "1867215127.65",
+        "fact_key": "ledger.aggregate_fact.v2:049a8e31cec185c4579f1d2f",
+        "geography_id": "0400000US17",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "359411680.9461846391184377668",
+        "observed_period": "month:2025-01",
+        "observed_value": "374478597",
+        "ratio": "0.4250128833774840834676011986",
+        "score_eligible": true,
+        "share_percent": "42.5",
+        "standard_error": "218487344.0402338231723025938"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:f295fac7407176b9b4222b21",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "1357235434",
+        "estimate": "740809060.43",
+        "fact_key": "ledger.aggregate_fact.v2:f295fac7407176b9b4222b21",
+        "geography_id": "0400000US18",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "248605470.6610852161158710153",
+        "observed_period": "month:2025-01",
+        "observed_value": "117764956",
+        "ratio": "0.5458220746909854108627700329",
+        "score_eligible": true,
+        "share_percent": "54.6",
+        "standard_error": "151127945.6906293107087361795"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:79a72ab7990e59813de40d06",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "539499838",
+        "estimate": "324805474.16",
+        "fact_key": "ledger.aggregate_fact.v2:79a72ab7990e59813de40d06",
+        "geography_id": "0400000US19",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "113456798.1989691117889724398",
+        "observed_period": "month:2025-01",
+        "observed_value": "44309142",
+        "ratio": "0.6020492524411100935307417090",
+        "score_eligible": true,
+        "share_percent": "60.2",
+        "standard_error": "68970697.99329429288083430993"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:78f333697a5bf539e57ae827",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "397516726",
+        "estimate": "220680402.58",
+        "fact_key": "ledger.aggregate_fact.v2:78f333697a5bf539e57ae827",
+        "geography_id": "0400000US20",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "75185058.39735893450433488020",
+        "observed_period": "month:2025-01",
+        "observed_value": "33158647",
+        "ratio": "0.5551474646125959489815278867",
+        "score_eligible": true,
+        "share_percent": "55.5",
+        "standard_error": "45705202.67316652553455007915"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:c9b27f2134a7ad3070297c85",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "1252799387",
+        "estimate": "717516583.1",
+        "fact_key": "ledger.aggregate_fact.v2:c9b27f2134a7ad3070297c85",
+        "geography_id": "0400000US21",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "235852637.0900940117606719778",
+        "observed_period": "month:2025-01",
+        "observed_value": "104313414",
+        "ratio": "0.5727306307342565773461701095",
+        "score_eligible": true,
+        "share_percent": "57.3",
+        "standard_error": "143375463.2766528946873385883"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:522293238ec77e810266867b",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "1775173294",
+        "estimate": "1137123793.23",
+        "fact_key": "ledger.aggregate_fact.v2:522293238ec77e810266867b",
+        "geography_id": "0400000US22",
+        "in_verification_fixture": true,
+        "margin_of_error_90": "233807777.7721100178282746474",
+        "observed_period": "month:2025-01",
+        "observed_value": "152015373",
+        "ratio": "0.6405705837697218083543341093",
+        "score_eligible": true,
+        "share_percent": "64.1",
+        "standard_error": "142132387.7034103451843614878"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:6acd425f64e30a043753d7d0",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "342923477",
+        "estimate": "199548132.52",
+        "fact_key": "ledger.aggregate_fact.v2:6acd425f64e30a043753d7d0",
+        "geography_id": "0400000US23",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "50828102.46890786795352745335",
+        "observed_period": "month:2025-01",
+        "observed_value": "29664484",
+        "ratio": "0.5819028031142936300042239453",
+        "score_eligible": true,
+        "share_percent": "58.2",
+        "standard_error": "30898542.53429049723618690173"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:fc882dc1405dc54b388df27f",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "1464044911",
+        "estimate": "578936333.7",
+        "fact_key": "ledger.aggregate_fact.v2:fc882dc1405dc54b388df27f",
+        "geography_id": "0400000US24",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "174472155.2897111223678255037",
+        "observed_period": "month:2025-01",
+        "observed_value": "123041203",
+        "ratio": "0.3954361846075909074349427522",
+        "score_eligible": true,
+        "share_percent": "39.5",
+        "standard_error": "106062100.4800675515913832849"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:96813436f8d7567f9c6ee982",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "2568610095",
+        "estimate": "953919005.83",
+        "fact_key": "ledger.aggregate_fact.v2:96813436f8d7567f9c6ee982",
+        "geography_id": "0400000US25",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "182558148.3465725003558726727",
+        "observed_period": "month:2025-01",
+        "observed_value": "197495930",
+        "ratio": "0.3713755574218437384129333962",
+        "score_eligible": true,
+        "share_percent": "37.1",
+        "standard_error": "110977597.7790714287877645427"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:6d38bfc0aa4ffc705b6abe4b",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "3124626664",
+        "estimate": "1471980058.24",
+        "fact_key": "ledger.aggregate_fact.v2:6d38bfc0aa4ffc705b6abe4b",
+        "geography_id": "0400000US26",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "342072920.4642858647404360931",
+        "observed_period": "month:2025-01",
+        "observed_value": "260562620",
+        "ratio": "0.4710898985786802464539168382",
+        "score_eligible": true,
+        "share_percent": "47.1",
+        "standard_error": "207947064.1120278813011769563"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:df256d4a702e5a2871d08e3a",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "866207309",
+        "estimate": "654090953.12",
+        "fact_key": "ledger.aggregate_fact.v2:df256d4a702e5a2871d08e3a",
+        "geography_id": "0400000US27",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "304478297.9125746770636075549",
+        "observed_period": "month:2025-01",
+        "observed_value": "71412632",
+        "ratio": "0.7551205656243198474327350660",
+        "score_eligible": true,
+        "share_percent": "75.5",
+        "standard_error": "185093190.2204101380325881793"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:e507200f9e9c62ed39046436",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "767992187",
+        "estimate": "470346530.52",
+        "fact_key": "ledger.aggregate_fact.v2:e507200f9e9c62ed39046436",
+        "geography_id": "0400000US28",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "139737986.2448281066544603664",
+        "observed_period": "month:2025-01",
+        "observed_value": "67119537",
+        "ratio": "0.6124366087073226957190386105",
+        "score_eligible": true,
+        "share_percent": "61.2",
+        "standard_error": "84947104.10019945693280265435"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:c1a629aaa085cdc255e58f79",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "1554430754",
+        "estimate": "753664932.04",
+        "fact_key": "ledger.aggregate_fact.v2:c1a629aaa085cdc255e58f79",
+        "geography_id": "0400000US29",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "220647449.6787661354955282955",
+        "observed_period": "month:2025-01",
+        "observed_value": "129681372",
+        "ratio": "0.4848494730952807692583776556",
+        "score_eligible": true,
+        "share_percent": "48.5",
+        "standard_error": "134132188.2545690793285886295"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:c51c70fd70593d78a76d57c7",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "162228961",
+        "estimate": "104129894.6",
+        "fact_key": "ledger.aggregate_fact.v2:c51c70fd70593d78a76d57c7",
+        "geography_id": "0400000US30",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "29701289.35745112262237610617",
+        "observed_period": "month:2025-01",
+        "observed_value": "13693277",
+        "ratio": "0.6418699470065643827922931714",
+        "score_eligible": true,
+        "share_percent": "64.2",
+        "standard_error": "18055495.05012226299232590041"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:91741c5eb0556245cb9e0e52",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "322574483",
+        "estimate": "81759141.02",
+        "fact_key": "ledger.aggregate_fact.v2:91741c5eb0556245cb9e0e52",
+        "geography_id": "0400000US31",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "26323190.66221140711659209757",
+        "observed_period": "month:2025-01",
+        "observed_value": "27458194",
+        "ratio": "0.2534581788975540263052983022",
+        "score_eligible": true,
+        "share_percent": "25.3",
+        "standard_error": "16001939.61228656967573987694"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:40a50326a181c786a8d3fb3d",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "992874894",
+        "estimate": "208778246.87",
+        "fact_key": "ledger.aggregate_fact.v2:40a50326a181c786a8d3fb3d",
+        "geography_id": "0400000US32",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "85219172.49063709765216326396",
+        "observed_period": "month:2025-01",
+        "observed_value": "86064859",
+        "ratio": "0.2102764891444621420752733828",
+        "score_eligible": true,
+        "share_percent": "21.0",
+        "standard_error": "51804968.07941464902867067718"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:3a39e578410dc12d98c8e3d7",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "153030219",
+        "estimate": "103532318.73",
+        "fact_key": "ledger.aggregate_fact.v2:3a39e578410dc12d98c8e3d7",
+        "geography_id": "0400000US33",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "37531865.56146634321913549329",
+        "observed_period": "month:2025-01",
+        "observed_value": "12866191",
+        "ratio": "0.6765481968629999804156328104",
+        "score_eligible": true,
+        "share_percent": "67.7",
+        "standard_error": "22815723.74557224511801549744"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:c965b57c47841a0ce9c3a4d2",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "1921843205",
+        "estimate": "798323076.53",
+        "fact_key": "ledger.aggregate_fact.v2:c965b57c47841a0ce9c3a4d2",
+        "geography_id": "0400000US34",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "266222356.4346907444058264799",
+        "observed_period": "month:2025-01",
+        "observed_value": "160725657",
+        "ratio": "0.4153944892346199491336755539",
+        "score_eligible": true,
+        "share_percent": "41.5",
+        "standard_error": "161837298.7444928537421437568"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:764a695d1399065104311ca5",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "981420442",
+        "estimate": "499615176.9",
+        "fact_key": "ledger.aggregate_fact.v2:764a695d1399065104311ca5",
+        "geography_id": "0400000US35",
+        "in_verification_fixture": true,
+        "margin_of_error_90": "99286418.39643499388122011450",
+        "observed_period": "month:2025-01",
+        "observed_value": "84065997",
+        "ratio": "0.5090735382298058959729717959",
+        "score_eligible": true,
+        "share_percent": "50.9",
+        "standard_error": "60356485.34737689597642560152"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:1caa05daa4a3bb48274c9ad9",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "7623462613",
+        "estimate": "3109489722.14",
+        "fact_key": "ledger.aggregate_fact.v2:1caa05daa4a3bb48274c9ad9",
+        "geography_id": "0400000US36",
+        "in_verification_fixture": true,
+        "margin_of_error_90": "436595213.5236008913120507370",
+        "observed_period": "month:2025-01",
+        "observed_value": "647461298",
+        "ratio": "0.4078841702243683581635478010",
+        "score_eligible": true,
+        "share_percent": "40.8",
+        "standard_error": "265407424.6344078366638606304"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:2e050c8b9ca290d945a592ac",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "2896820091",
+        "estimate": "1625141466.37",
+        "fact_key": "ledger.aggregate_fact.v2:2e050c8b9ca290d945a592ac",
+        "geography_id": "0400000US37",
+        "in_verification_fixture": true,
+        "margin_of_error_90": "323782878.6095040542667438772",
+        "observed_period": "month:2025-01",
+        "observed_value": "257652287",
+        "ratio": "0.5610087666193281728381936992",
+        "score_eligible": true,
+        "share_percent": "56.1",
+        "standard_error": "196828497.6349568718946771290"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:4d039953ffa284b17fc244c5",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "119309006",
+        "estimate": "80651112.98",
+        "fact_key": "ledger.aggregate_fact.v2:4d039953ffa284b17fc244c5",
+        "geography_id": "0400000US38",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "26376340.18785830458553595615",
+        "observed_period": "month:2025-01",
+        "observed_value": "10143547",
+        "ratio": "0.6759851220284242415027747360",
+        "score_eligible": true,
+        "share_percent": "67.6",
+        "standard_error": "16034249.35432115780275742015"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:f46c8c54136a649d7e486f9d",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "3170755527",
+        "estimate": "1687405743.45",
+        "fact_key": "ledger.aggregate_fact.v2:f46c8c54136a649d7e486f9d",
+        "geography_id": "0400000US39",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "371321192.5996187495248597397",
+        "observed_period": "month:2025-01",
+        "observed_value": "269389182",
+        "ratio": "0.5321778134836315937769238177",
+        "score_eligible": true,
+        "share_percent": "53.2",
+        "standard_error": "225727168.7535676288904922430"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:ed0e026d5245fd24d923c345",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "1531625044",
+        "estimate": "677807405.69",
+        "fact_key": "ledger.aggregate_fact.v2:ed0e026d5245fd24d923c345",
+        "geography_id": "0400000US40",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "179260692.2607807208238876855",
+        "observed_period": "month:2025-01",
+        "observed_value": "129909706",
+        "ratio": "0.4425413441398389670102573747",
+        "score_eligible": true,
+        "share_percent": "44.3",
+        "standard_error": "108973065.2041220187379256447"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:76f54050710f4133d089102b",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "1682575249",
+        "estimate": "599094422.87",
+        "fact_key": "ledger.aggregate_fact.v2:76f54050710f4133d089102b",
+        "geography_id": "0400000US41",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "105039105.8965362426576041592",
+        "observed_period": "month:2025-01",
+        "observed_value": "140520897",
+        "ratio": "0.3560580266624378473785572725",
+        "score_eligible": true,
+        "share_percent": "35.6",
+        "standard_error": "63853559.81552355176754052229"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:11b02e3fff3385e002e878d6",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "4218348831",
+        "estimate": "2167417461.67",
+        "fact_key": "ledger.aggregate_fact.v2:11b02e3fff3385e002e878d6",
+        "geography_id": "0400000US42",
+        "in_verification_fixture": true,
+        "margin_of_error_90": "573336626.1857710394951175419",
+        "observed_period": "month:2025-01",
+        "observed_value": "357870414",
+        "ratio": "0.5138070720330146162822161352",
+        "score_eligible": true,
+        "share_percent": "51.4",
+        "standard_error": "348532903.4563957686900410589"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:dc5bd94080935f88030c5b77",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "336108015",
+        "estimate": "164442472.73",
+        "fact_key": "ledger.aggregate_fact.v2:dc5bd94080935f88030c5b77",
+        "geography_id": "0400000US44",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "44850337.01195428800417601296",
+        "observed_period": "month:2025-01",
+        "observed_value": "29124567",
+        "ratio": "0.4892548388945738172890640528",
+        "score_eligible": true,
+        "share_percent": "48.9",
+        "standard_error": "27264642.56045853374114043341"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:56f926e0ffafb7d087752324",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "1263851535",
+        "estimate": "681096062.96",
+        "fact_key": "ledger.aggregate_fact.v2:56f926e0ffafb7d087752324",
+        "geography_id": "0400000US45",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "210701729.6345633418801866605",
+        "observed_period": "month:2025-01",
+        "observed_value": "106712947",
+        "ratio": "0.5389051198644150873306491652",
+        "score_eligible": true,
+        "share_percent": "53.9",
+        "standard_error": "128086157.8325613020548247176"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:777a59344fd074ed350242b6",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "177619394",
+        "estimate": "74260524.68",
+        "fact_key": "ledger.aggregate_fact.v2:777a59344fd074ed350242b6",
+        "geography_id": "0400000US46",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "24837411.29031324985361557094",
+        "observed_period": "month:2025-01",
+        "observed_value": "14967299",
+        "ratio": "0.4180879295196784648415138721",
+        "score_eligible": true,
+        "share_percent": "41.8",
+        "standard_error": "15098730.26766762909034381212"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:e9eaa55c459ad0664ffced6e",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "1698594610",
+        "estimate": "812900026.79",
+        "fact_key": "ledger.aggregate_fact.v2:e9eaa55c459ad0664ffced6e",
+        "geography_id": "0400000US47",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "249474827.0257968946722264189",
+        "observed_period": "month:2025-01",
+        "observed_value": "146409509",
+        "ratio": "0.4785721219202502944478317872",
+        "score_eligible": true,
+        "share_percent": "47.9",
+        "standard_error": "151656429.8029160453934507106"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:a8a73c45f96313e13121284f",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "7441117275",
+        "estimate": "3019425081.97",
+        "fact_key": "ledger.aggregate_fact.v2:a8a73c45f96313e13121284f",
+        "geography_id": "0400000US48",
+        "in_verification_fixture": true,
+        "margin_of_error_90": "520360414.4941165101872036909",
+        "observed_period": "month:2025-01",
+        "observed_value": "628856759",
+        "ratio": "0.4057757686623746969503312928",
+        "score_eligible": true,
+        "share_percent": "40.6",
+        "standard_error": "316328519.4493109484420691130"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:be5787e55b2d9ebb29dacf4a",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "401497756",
+        "estimate": "166039256.96",
+        "fact_key": "ledger.aggregate_fact.v2:be5787e55b2d9ebb29dacf4a",
+        "geography_id": "0400000US49",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "58974469.68579191319079255198",
+        "observed_period": "month:2025-01",
+        "observed_value": "34261709",
+        "ratio": "0.4135496512214628666567192470",
+        "score_eligible": true,
+        "share_percent": "41.4",
+        "standard_error": "35850741.45032943051112009239"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:b19cc23d70e3a08ab914f613",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "148678400",
+        "estimate": "104493575.16",
+        "fact_key": "ledger.aggregate_fact.v2:b19cc23d70e3a08ab914f613",
+        "geography_id": "0400000US50",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "27039796.93768238739465420685",
+        "observed_period": "month:2025-01",
+        "observed_value": "12583720",
+        "ratio": "0.7028161128987129266927811975",
+        "score_eligible": true,
+        "share_percent": "70.3",
+        "standard_error": "16437566.52746649689644632635"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:d3b3e65a0b8f2f2d54e3a2cd",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "1732176598",
+        "estimate": "845956139.64",
+        "fact_key": "ledger.aggregate_fact.v2:d3b3e65a0b8f2f2d54e3a2cd",
+        "geography_id": "0400000US51",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "245694619.7607870773516052925",
+        "observed_period": "month:2025-01",
+        "observed_value": "145816888",
+        "ratio": "0.4883775364571690166662787347",
+        "score_eligible": true,
+        "share_percent": "48.8",
+        "standard_error": "149358431.4655240591803071687"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:c2077ff10f448ce663e5f2be",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "1998088125",
+        "estimate": "970513050.32",
+        "fact_key": "ledger.aggregate_fact.v2:c2077ff10f448ce663e5f2be",
+        "geography_id": "0400000US53",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "265904509.5417034784158418166",
+        "observed_period": "month:2025-01",
+        "observed_value": "167405784",
+        "ratio": "0.4857208439292436113146911376",
+        "score_eligible": true,
+        "share_percent": "48.6",
+        "standard_error": "161644078.7487559139306029280"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:8eef58d90d6ea9fde820edc7",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "553896869",
+        "estimate": "227395237.88",
+        "fact_key": "ledger.aggregate_fact.v2:8eef58d90d6ea9fde820edc7",
+        "geography_id": "0400000US54",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "52466806.57515507543642405372",
+        "observed_period": "month:2025-01",
+        "observed_value": "47209462",
+        "ratio": "0.4105371425740989339298828931",
+        "score_eligible": true,
+        "share_percent": "41.1",
+        "standard_error": "31894715.24325536500694471351"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:9f2641106b3af714d8c2805f",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "1349408781",
+        "estimate": "602042033.89",
+        "fact_key": "ledger.aggregate_fact.v2:9f2641106b3af714d8c2805f",
+        "geography_id": "0400000US55",
+        "in_verification_fixture": false,
+        "margin_of_error_90": "131745904.6296976566819541409",
+        "observed_period": "month:2025-01",
+        "observed_value": "113711999",
+        "ratio": "0.4461524501447571356807407644",
+        "score_eligible": true,
+        "share_percent": "44.6",
+        "standard_error": "80088695.82352441135681102789"
+      },
+      {
+        "alignment_id": "census_cps_asec_2026:fns_monthly_calendar_year_2025:ledger.aggregate_fact.v2:7e721f05ca0ca17164fb4190",
+        "benchmark_basis": "fns_state_months_calendar_year_sum",
+        "benchmark_period": "calendar_year:2025",
+        "benchmark_value": "58979955",
+        "estimate": "31614076.97",
+        "fact_key": "ledger.aggregate_fact.v2:7e721f05ca0ca17164fb4190",
+        "geography_id": "0400000US56",
+        "in_verification_fixture": true,
+        "margin_of_error_90": "12856197.34169764625434395044",
+        "observed_period": "month:2025-01",
+        "observed_value": "5139956",
+        "ratio": "0.5360139215094348579953986062",
+        "score_eligible": true,
+        "share_percent": "53.6",
+        "standard_error": "7815317.532946897419054073213"
+      }
+    ],
+    "source_id": "census_cps_asec_2026",
+    "state_sums": {
+      "benchmark": "93520727617",
+      "estimate_cents": 4200717143606,
+      "national_benchmark": "93520727617",
+      "national_estimate_cents": 4200717143606,
+      "state_count": 51
+    }
+  },
+  "schema_version": "evaluation_harness.cps_asec_verification_results.v1"
+}

@@ -45,7 +45,7 @@ from typing import TYPE_CHECKING, Any, Iterable, Iterator
 from .contracts import AlignedFact, AlignmentQuality, FactContract, TypedPeriod
 from .full_run import SourcePlan
 from .mappings import MappingRegistry
-from .planner import AlignmentDeclaration
+from .planner import AlignmentDeclaration, CapabilityPlanner
 
 if TYPE_CHECKING:
     from .integration import IntegrationOverview
@@ -224,10 +224,13 @@ class FnsCalendarYearAlignments:
         statuses: dict[str, int] = {}
         for row in self.diagnostics:
             statuses[row.status] = statuses.get(row.status, 0) + 1
+        # Declared anchors: every group's January alignment, households included.
+        # Only the measures a mapping scores become score-eligible cells (see
+        # CpsAsecSourcePlan.score_eligible_cell_count).
         return {
             "year": self.year,
             "alignment_count": len(self.aligned_facts),
-            "score_eligible_anchor_count": sum(
+            "declared_anchor_count": sum(
                 declaration.score_eligible for declaration in self.declarations
             ),
             "group_statuses": dict(sorted(statuses.items())),
@@ -821,6 +824,9 @@ class CpsAsecSourcePlan:
     fns: FnsCalendarYearAlignments
     unadjusted: UnadjustedPeriodAlignments
     income_year: int
+    # Facts the plan classifies as score eligible after mapping (FNS anchors of
+    # mapped measures plus native-period exact cells).
+    score_eligible_cell_count: int = 0
 
     def __iter__(self) -> Iterator[Any]:
         yield self.plan
@@ -832,6 +838,7 @@ class CpsAsecSourcePlan:
             "compiler": CPS_ASEC_ALIGNMENT_COMPILER,
             "alignment_version": CPS_ASEC_ALIGNMENT_VERSION,
             "income_year": self.income_year,
+            "score_eligible_cell_count": self.score_eligible_cell_count,
             "fns_monthly_calendar_year": self.fns.to_dict(),
             "unadjusted_period_comparisons": self.unadjusted.to_dict(),
         }
@@ -909,13 +916,108 @@ def cps_asec_source_plan(
     declarations = (*fns.declarations, *unadjusted.declarations)
     aligned_facts = (*fns.aligned_facts, *unadjusted.aligned_facts)
     _require_unique_alignments(declarations, aligned_facts)
+    plan = SourcePlan(overview.source, mappings, declarations)
+    planner = CapabilityPlanner(
+        plan.mappings,
+        alignments=plan.alignments,
+        calibration_exposures=plan.calibration_exposures,
+    )
     result = CpsAsecSourcePlan(
-        plan=SourcePlan(overview.source, mappings, declarations),
+        plan=plan,
         aligned_facts=aligned_facts,
         fns=fns,
         unadjusted=unadjusted,
         income_year=income_year,
+        score_eligible_cell_count=sum(
+            planner.classify(fact, plan.source).score_eligible for fact in fact_values
+        ),
     )
     if require_fns_alignments:
         result.require_fns_alignments()
     return result
+
+
+# The FNS measures a Raw CPS ASEC mapping scores. Households are aligned only so
+# that their uncovered reason is the concept (no mapping), not the period.
+FNS_SCORED_MEASURES: tuple[str, ...] = (FNS_BENEFITS_MEASURE, FNS_PERSONS_MEASURE)
+
+
+def require_cps_asec_snap_anchors(
+    facts: Iterable[FactContract],
+    plan: SourcePlan,
+    aligned_facts: Iterable[AlignedFact],
+    *,
+    income_year: int,
+    measures: tuple[str, ...] = FNS_SCORED_MEASURES,
+) -> tuple[str, ...]:
+    """Fail closed unless every January FNS anchor of each scored measure is scoreable.
+
+    For SNAP benefits and SNAP persons, the scored comparison needs the January
+    fact of the income year for the nation and each of the 51 states and DC:
+    each must be executable, score-eligible and carry its calendar-year
+    benchmark. A snapshot that lacks any of the twelve monthly facts of either
+    measure for a geography cannot provide it. The full run and the
+    verifier's all-facts mode both call this gate.
+    """
+
+    states = tuple(plan.source.geography_id_prefixes.get("state", ()))
+    if len(set(states)) != len(FIFTY_STATES_DC_GEOGRAPHY_IDS) or len(states) != len(
+        set(states)
+    ):
+        raise ValueError(
+            f"integration {plan.source.source_id} must list the "
+            f"{len(FIFTY_STATES_DC_GEOGRAPHY_IDS)} state geography IDs explicitly, "
+            f"found {len(states)}"
+        )
+    expected = (NATIONAL_GEOGRAPHY_ID, *states)
+    anchor_period = TypedPeriod(kind="month", value=f"{income_year:04d}-01")
+    fact_values = tuple(facts)
+    planner = CapabilityPlanner(
+        plan.mappings,
+        alignments=plan.alignments,
+        calibration_exposures=plan.calibration_exposures,
+    )
+    benchmarked = {row.source_fact_key for row in aligned_facts}
+    anchors: list[str] = []
+    gaps: list[str] = []
+    for measure in measures:
+        candidates: dict[str, list[FactContract]] = {}
+        for fact in fact_values:
+            if (
+                fact.measure == measure
+                and fact.period == anchor_period
+                and fact.geography_id in expected
+            ):
+                candidates.setdefault(fact.geography_id, []).append(fact)
+        missing: list[str] = []
+        for geography_id in expected:
+            facts_here = candidates.get(geography_id, [])
+            scoreable = [
+                cell
+                for cell in (planner.classify(fact, plan.source) for fact in facts_here)
+                if cell.query is not None
+                and cell.score_eligible
+                and cell.fact_key in benchmarked
+            ]
+            if len(scoreable) == 1:
+                anchors.append(scoreable[0].fact_key)
+            else:
+                missing.append(
+                    f"{geography_id} ({len(scoreable)} scoreable of "
+                    f"{len(facts_here)} facts)"
+                )
+        if missing:
+            gaps.append(
+                f"{measure}: {len(missing)} of {len(expected)} geographies have "
+                f"none: {', '.join(missing)}"
+            )
+    if gaps:
+        raise ValueError(
+            f"Raw CPS ASEC needs one score-eligible {anchor_period.canonical} "
+            "anchor for the nation and each of the "
+            f"{len(FIFTY_STATES_DC_GEOGRAPHY_IDS)} states for each of "
+            f"{', '.join(measures)}; {'; '.join(gaps)}. The Chronicle snapshot "
+            "must carry all twelve FNS monthly SNAP months of "
+            f"{income_year} for both measures (docs/integrations/census-cps-asec.md)."
+        )
+    return tuple(anchors)

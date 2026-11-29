@@ -21,7 +21,13 @@ function sha256(value: string): string {
   return createHash("sha256").update(value).digest("hex");
 }
 
-function fixture() {
+type FixtureEdit = (
+  pages: { rows: { sources: Record<string, Record<string, unknown>> }[] }[],
+  index: { facets: { source_status: Record<string, Record<string, number[]>> } },
+) => void;
+
+// `edit` changes the fact pages and index before the hashes are taken.
+function fixture(edit?: FixtureEdit) {
   const summary = {
     schema_version: SCHEMA,
     run_id: RUN_ID,
@@ -182,6 +188,7 @@ function fixture() {
       },
     },
   };
+  edit?.(pages, index);
 
   const files: Record<string, string> = {
     "summary.json": serialized(summary),
@@ -325,6 +332,39 @@ test("facts paginate and support source/status and catalog filters", async () =>
   expect(body.total).toBe(1);
   expect(body.rows[0].fact_key).toBe("fact-a");
   expect(reads).not.toContain("facts/00002.json");
+});
+
+test("the approximate filter returns approximate cells that keep a projected status", async () => {
+  const { reader } = fixture((pages, index) => {
+    // fact-b: an approximate mapping with a period alignment, which the
+    // planner classifies as evaluable_projected.
+    pages[0].rows[1].sources.microcosm = {
+      status: "evaluable_projected",
+      mapping_quality: "approximate",
+      score_eligible: false,
+      estimate: "198",
+      absolute_relative_error: "0.02",
+    };
+    // fact-c: an approximate mapping with no alignment.
+    pages[1].rows[0].sources.microcosm = {
+      status: "approximate_mapping",
+      mapping_quality: "approximate",
+      score_eligible: false,
+    };
+    index.facets.source_status.microcosm = {
+      evaluable_direct: [1],
+      evaluable_projected: [1],
+      approximate_mapping: [1, 2],
+    };
+  });
+  const approximate = await reader.facts({ source: "microcosm", status: "approximate_mapping" });
+  expect(approximate.rows.map((row) => row.fact_key)).toEqual(["fact-b", "fact-c"]);
+
+  const projected = await reader.facts({ source: "microcosm", status: "evaluable_projected" });
+  expect(projected.rows.map((row) => row.fact_key)).toEqual(["fact-b"]);
+
+  const direct = await reader.facts({ source: "microcosm", status: "evaluable_direct" });
+  expect(direct.rows.map((row) => row.fact_key)).toEqual(["fact-a"]);
 });
 
 test("source selection alone keeps direct partition pagination", async () => {

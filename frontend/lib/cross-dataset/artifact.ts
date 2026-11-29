@@ -586,7 +586,11 @@ export class CrossDatasetArtifactReader {
       const cell = query.source ? row.sources[query.source] : undefined;
       return (
         (!query.source || cell != null) &&
-        (!query.status || cell?.status === query.status) &&
+        (!query.status ||
+          cell?.status === query.status ||
+          // Approximate mappings with a period alignment keep the projected
+          // status; the approximate filter still returns them.
+          (query.status === "approximate_mapping" && cell?.mapping_quality === "approximate")) &&
         (!query.chronicleSource || row.ledger_source === query.chronicleSource) &&
         (!query.measure || row.measure === query.measure) &&
         (!query.period || row.observed_period === query.period) &&
