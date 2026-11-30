@@ -25,8 +25,14 @@ import {
   gapTagLabel,
   gapTagViews,
   parseFactCatalogParams,
+  reportStatementLine,
 } from "./fact-presentation";
-import { SILC_INCOME_YEAR_NOT_RECORDED } from "./presentation";
+import {
+  PUBLISHED_BELGIUM_RUN_ID,
+  SILC_INCOME_YEAR_NOT_RECORDED,
+  overviewCopy,
+} from "./presentation";
+import { resolveFactRows, resolveSummary } from "./resolve";
 
 const sources: SourceSummary[] = [
   {
@@ -316,7 +322,11 @@ test("an input-carried estimate reads as carried, not as a direct evaluation", (
     figureByFigure: true,
     inputBasisLine: "Bundle wording for the input basis.",
     inputCarriedNote: INPUT_CARRIED_NOTE,
-    inputPeriodLine: SILC_INCOME_YEAR_NOT_RECORDED,
+    // Neither the cell nor its source names a system year or SILC income year.
+    systemYearLabel: undefined,
+    silcIncomeYear: undefined,
+    silcIncomeYearLabel: SILC_INCOME_YEAR_NOT_RECORDED,
+    figureYearsLine: SILC_INCOME_YEAR_NOT_RECORDED,
     benchmarkLine: "Compared with Eurostat €80.00B",
     // The cell has no comparison, so it shows no gap line.
     gapLabel: undefined,
@@ -452,6 +462,7 @@ const jrc: SourceSummary = {
     input_basis: INPUT_BASIS,
     system_year: "2022–2025 (one row per tax-benefit system year)",
     input_period: "EU-SILC 2024 (FR_2024_c1), income reference year 2023",
+    silc_income_year: "2023",
     credit: FR_CREDIT,
     acknowledgement: "EUROMOD figures here come from the published EUROMOD Country Reports.",
   },
@@ -467,11 +478,12 @@ const jrcCell = {
   calibration_exposure: "out_of_sample",
   score_eligible: true,
   population_period: "calendar_year:2024",
-  // The bundle writes the row's system year, input basis and credit on each
-  // figure.
+  // The bundle writes the row's system year, input basis, credit and SILC
+  // income year on each figure.
   policy_period: "calendar_year:2022",
   input_basis: INPUT_BASIS,
   credit: FR_CREDIT,
+  silc_income_year: "2023",
   estimate: "33606000000",
   estimate_basis: "engine_simulated",
   estimate_source: {
@@ -513,8 +525,12 @@ test("a reproduced report total names its system year, its benchmark and its gap
     figureByFigure: true,
     inputBasisLine: INPUT_BASIS,
     inputCarriedNote: undefined,
+    systemYear: "2022",
     systemYearLabel: "System year 2022",
-    inputPeriodLine: "Input period EU-SILC 2024 (FR_2024_c1), income reference year 2023",
+    // From the cell, which the bundle writes on each figure.
+    silcIncomeYear: "2023",
+    silcIncomeYearLabel: "SILC income year 2023",
+    figureYearsLine: "System year 2022 · SILC income year 2023",
     benchmarkLine: "Compared with Eurostat €32.77B",
     gapLabel: "Gap tag: Unsourced external figure",
     externalFlags: [],
@@ -522,13 +538,13 @@ test("a reproduced report total names its system year, its benchmark and its gap
     reportUrl: "https://example.test/jrc/fr-2026.pdf",
     inputCarried: false,
   });
-  // Each figure carries its input basis, system year, survey input and credit.
+  // Each figure carries its input basis, system year, SILC income year and
+  // credit.
   expect(cell.ariaLabel).toBe(
     "EUROMOD J2.0+ on EU-SILC (JRC country report 2026): Evaluable, via model; " +
       "estimate €33.61B; " +
       INPUT_BASIS +
-      "; System year 2022; " +
-      "Input period EU-SILC 2024 (FR_2024_c1), income reference year 2023; " +
+      "; System year 2022 · SILC income year 2023; " +
       "Compared with Eurostat €32.77B; Gap tag: Unsourced external figure; " +
       FR_SHORT_CREDIT,
   );
@@ -561,7 +577,7 @@ test("a reproduced report total names its system year, its benchmark and its gap
       },
     ],
     tagEvidence: [
-      { label: "Report PDF page", value: "174" },
+      { label: "Report PDF page (Source and Comments cells)", value: "174" },
       { label: "Report Source cell", value: "Blank in the report" },
       { label: "Report Comments cell", value: "Blank in the report" },
     ],
@@ -574,6 +590,49 @@ test("a reproduced report total names its system year, its benchmark and its gap
       },
     ],
   });
+});
+
+test("a figure whose report does not state its system year's input says so", () => {
+  // The French report runs its 2022 system on its 2023 dataset and prints no
+  // income reference period for it; the bundle writes each figure's own
+  // system year's SILC income year.
+  const source: SourceSummary = {
+    ...jrc,
+    presentation: {
+      ...jrc.presentation,
+      silc_income_year: "not stated in the report (2022 system); 2023 (2023–2025 systems)",
+    },
+  };
+  const notStated: CrossDatasetFact = {
+    ...jrcFact,
+    sources: {
+      euromod_fr2026_jrc_silc: { ...jrcCell, silc_income_year: "not stated in the report" },
+    },
+  };
+  const cell = buildFactRowView(notStated, [source]).sourceCells.euromod_fr2026_jrc_silc;
+  expect(cell).toMatchObject({
+    systemYear: "2022",
+    silcIncomeYear: "not stated in the report",
+    silcIncomeYearLabel: "SILC income year not stated in the report",
+    figureYearsLine: "System year 2022 · SILC income year not stated in the report",
+  });
+  expect(cell.ariaLabel).toContain("System year 2022 · SILC income year not stated in the report");
+  // A 2023 figure of the same source states its own year.
+  const later: CrossDatasetFact = {
+    ...jrcFact,
+    observed_period: "calendar_year:2023",
+    sources: {
+      euromod_fr2026_jrc_silc: {
+        ...jrcCell,
+        policy_period: "calendar_year:2023",
+        benchmark_period: "calendar_year:2023",
+        silc_income_year: "2023",
+      },
+    },
+  };
+  expect(buildFactRowView(later, [source]).sourceCells.euromod_fr2026_jrc_silc.figureYearsLine).toBe(
+    "System year 2023 · SILC income year 2023",
+  );
 });
 
 test("an input-carried report total is never marked simulated", () => {
@@ -669,7 +728,7 @@ test("the report's external-figure flags show only when the bundle sets them", (
   ]);
   const detail = buildFactDetailView(flagged, [jrc]).sourceCells.euromod_fr2026_jrc_silc;
   expect(detail.tagEvidence).toEqual([
-    { label: "Report PDF page", value: "174" },
+    { label: "Report PDF page (Source and Comments cells)", value: "174" },
     { label: "Report Source cell", value: "NSSO" },
     { label: "Report Comments cell", value: "Includes institutions." },
   ]);
@@ -721,7 +780,7 @@ test("the tagger's reading of the report text shows under the report's cells", (
   expect(detail.gapLabel).toBe(NO_GAP_TYPE_STATED);
   expect(detail.gapTags).toEqual([]);
   expect(detail.tagEvidence.at(-1)).toEqual({
-    label: "Our reading of the report text",
+    label: "Our reading of the report's cells",
     value: "The comment is about payer numbers, not amounts.",
   });
   // Without a note, no reading line.
@@ -729,22 +788,13 @@ test("the tagger's reading of the report text shows under the report's cells", (
     buildFactDetailView(jrcFact, [jrc]).sourceCells.euromod_fr2026_jrc_silc.tagEvidence.map(
       (field) => field.label,
     ),
-  ).toEqual(["Report PDF page", "Report Source cell", "Report Comments cell"]);
+  ).toEqual(["Report PDF page (Source and Comments cells)", "Report Source cell", "Report Comments cell"]);
 });
 
 test("gap tags keep the bundle's order, each once, and only the three tags", () => {
   expect(gapTagViews(undefined)).toEqual([]);
   expect(gapTagViews("coverage")).toEqual([]);
-  const views = gapTagViews([
-    "coverage",
-    "coverage",
-    7,
-    "",
-    "definitional",
-    "new_tag",
-    "unclassified",
-    "unsourced_external",
-  ]);
+  const views = gapTagViews(["coverage", "coverage", "definitional", "unsourced_external"]);
   expect(views.map((view) => view.key)).toEqual(["coverage", "definitional", "unsourced_external"]);
   expect(views.map((view) => view.label)).toEqual([
     "Coverage",
@@ -757,8 +807,166 @@ test("gap tags keep the bundle's order, each once, and only the three tags", () 
   expect(cellGapLabel([])).toBe(NO_GAP_TYPE_STATED);
   expect(cellGapLabel(undefined)).toBeUndefined();
   expect(cellGapLabel(["coverage"])).toBe("Gap tag: Coverage");
-  // A value outside the three never shows, so it reads as no stated type.
-  expect(cellGapLabel(["unclassified"])).toBe(NO_GAP_TYPE_STATED);
+});
+
+test("a tag list with anything but the three tags shows nothing, never “no gap type”", () => {
+  const unknownLists: unknown[] = [
+    ["unclassified"],
+    ["new_tag"],
+    [7],
+    [""],
+    [null],
+    [" coverage"],
+    ["Coverage"],
+    ["coverage", "unclassified"],
+    ["definitional", 7, "unsourced_external"],
+  ];
+  for (const tags of unknownLists) {
+    // The list is not read at all, so no tag is shown and no stated type.
+    expect(gapTagViews(tags)).toEqual([]);
+    expect(cellGapLabel(tags)).toBeUndefined();
+    const fact: CrossDatasetFact = {
+      ...jrcFact,
+      sources: {
+        euromod_fr2026_jrc_silc: {
+          ...jrcCell,
+          gap_tags: tags as string[],
+          tag_evidence: {
+            pdf_page: 174,
+            source: "-",
+            comments: "",
+            prose: { pdf_page: 107, text: "A sentence of the report." },
+          },
+        },
+      },
+    };
+    const row = buildFactRowView(fact, [jrc]).sourceCells.euromod_fr2026_jrc_silc;
+    expect(row.gapLabel).toBeUndefined();
+    expect(row.ariaLabel).not.toContain(NO_GAP_TYPE_STATED);
+    expect(row.ariaLabel).not.toContain("Gap tag");
+    const detail = buildFactDetailView(fact, [jrc]).sourceCells.euromod_fr2026_jrc_silc;
+    expect(detail.gapLabel).toBeUndefined();
+    expect(detail.gapTags).toEqual([]);
+    // The report text behind the tags shows only beside a readable list.
+    expect(detail.tagEvidence).toEqual([]);
+    expect(detail.reportStatement).toBeUndefined();
+  }
+  fc.assert(
+    fc.property(
+      fc.array(fc.constantFrom("definitional", "coverage", "unsourced_external"), { maxLength: 4 }),
+      fc.anything().filter(
+        (value) =>
+          !(typeof value === "string" && ["definitional", "coverage", "unsourced_external"].includes(value)),
+      ),
+      fc.nat(4),
+      (known, unknown, position) => {
+        const tags: unknown[] = [...known];
+        tags.splice(Math.min(position, tags.length), 0, unknown);
+        expect(cellGapLabel(tags)).toBeUndefined();
+        expect(gapTagViews(tags)).toEqual([]);
+        // Without the unknown entry the same list reads as recorded.
+        expect(cellGapLabel(known)).toBe(gapTagLabel(gapTagViews(known)) ?? NO_GAP_TYPE_STATED);
+      },
+    ),
+    { numRuns: 300 },
+  );
+});
+
+test("a tag the report states in its prose shows as the report's own words", () => {
+  const sentence =
+    "Therefore, the validation is carried out using the amounts and beneficiaries of regular income support only.";
+  const prose: CrossDatasetFact = {
+    ...jrcFact,
+    sources: {
+      euromod_fr2026_jrc_silc: {
+        ...jrcCell,
+        gap_tags: ["definitional"],
+        tag_evidence: {
+          pdf_page: 149,
+          source: "NBB (amounts)/POD MI (recipients)",
+          comments: "<2018 = 2018; >2022 = 2022",
+          note: "The comment is a rule for carrying values across years, not a scope.",
+          prose: { pdf_page: 107, text: sentence },
+        },
+      },
+    },
+  };
+  const row = buildFactRowView(prose, [jrc]).sourceCells.euromod_fr2026_jrc_silc;
+  expect(row.gapLabel).toBe("Gap tag: Definitional");
+  const detail = buildFactDetailView(prose, [jrc]).sourceCells.euromod_fr2026_jrc_silc;
+  // Worded as the report's statement, with its PDF page, not as our reading.
+  expect(detail.reportStatement).toBe("The report states: “" + sentence + "” (PDF page 107)");
+  expect(reportStatementLine(prose.sources.euromod_fr2026_jrc_silc.tag_evidence)).toBe(
+    detail.reportStatement,
+  );
+  // The tag's description says it may rest on the report's text, not only
+  // on its cells (here the cells state no scope).
+  expect(detail.gapTags).toEqual([
+    {
+      key: "definitional",
+      label: "Definitional",
+      description:
+        "The report names what its external figure counts, in its Source or Comments cell or in its text.",
+    },
+  ]);
+  // The cells and the tagger's reading stay beside it, under their own labels.
+  expect(detail.tagEvidence).toEqual([
+    { label: "Report PDF page (Source and Comments cells)", value: "149" },
+    { label: "Report Source cell", value: "NBB (amounts)/POD MI (recipients)" },
+    { label: "Report Comments cell", value: "<2018 = 2018; >2022 = 2022" },
+    {
+      label: "Our reading of the report's cells",
+      value: "The comment is a rule for carrying values across years, not a scope.",
+    },
+  ]);
+  expect(detail.tagEvidence.some((field) => field.value.includes(sentence))).toBe(false);
+  // No prose, or prose without its page or words, shows no statement.
+  expect(
+    buildFactDetailView(jrcFact, [jrc]).sourceCells.euromod_fr2026_jrc_silc.reportStatement,
+  ).toBeUndefined();
+  for (const bad of [
+    { pdf_page: 107 },
+    { text: sentence },
+    { pdf_page: 0, text: sentence },
+    { pdf_page: "107", text: sentence },
+    { pdf_page: 107, text: "  " },
+    "prose",
+  ]) {
+    expect(reportStatementLine({ pdf_page: 149, source: "", comments: "", prose: bad })).toBeUndefined();
+  }
+  expect(reportStatementLine(undefined)).toBeUndefined();
+});
+
+test("a prose statement shows only beside a tag that rests on it", () => {
+  const sentence = "A sentence of the report's prose.";
+  const withTags = (tags: string[], source: string): CrossDatasetFact => ({
+    ...jrcFact,
+    sources: {
+      euromod_fr2026_jrc_silc: {
+        ...jrcCell,
+        gap_tags: tags,
+        tag_evidence: { pdf_page: 149, source, comments: "-", prose: { pdf_page: 108, text: sentence } },
+      },
+    },
+  });
+  // An empty list reads "The report states no gap type"; a statement beside
+  // it would contradict it, so none shows. unsourced_external rests on the
+  // blank Source cell, not on prose.
+  for (const [tags, source] of [
+    [[], "RVA"],
+    [["unsourced_external"], "-"],
+  ] as const) {
+    const detail = buildFactDetailView(withTags([...tags], source), [jrc]).sourceCells
+      .euromod_fr2026_jrc_silc;
+    expect(detail.reportStatement).toBeUndefined();
+    expect(detail.gapLabel).toBe(tags.length ? "Gap tag: Unsourced external figure" : NO_GAP_TYPE_STATED);
+  }
+  // With a definitional or coverage tag the statement shows.
+  for (const tags of [["coverage"], ["definitional", "unsourced_external"]]) {
+    expect(
+      buildFactDetailView(withTags(tags, "RVA"), [jrc]).sourceCells.euromod_fr2026_jrc_silc.reportStatement,
+    ).toBe("The report states: “" + sentence + "” (PDF page 108)");
+  }
 });
 
 test("a Microcosm source beside reported totals keeps its percentage, worded as a gap", () => {
@@ -811,10 +1019,11 @@ test("beside reported totals, a source lists sampling uncertainty only when it h
   expect(
     buildFactDetailView(withoutUncertainty, sources).sourceCells.microcosm.showsUncertainty,
   ).toBe(true);
-  // A source with no presentation shows no survey-input line on its figures.
-  expect(
-    buildFactRowView(fact, [sources[0], jrc]).sourceCells.microcosm.inputPeriodLine,
-  ).toBeUndefined();
+  // A source with no presentation shows no survey-input years on its figures.
+  expect(buildFactRowView(fact, [sources[0], jrc]).sourceCells.microcosm).toMatchObject({
+    silcIncomeYearLabel: undefined,
+    figureYearsLine: undefined,
+  });
 });
 
 test("a US page keeps its wording and shows no report fields", () => {
@@ -864,12 +1073,15 @@ test("property: every report figure carries its input basis, years and credit, n
       fc.boolean(),
       fc.boolean(),
       fc.integer({ min: 2022, max: 2025 }),
-      (tags, estimate, gap, carried, surveyBased, year) => {
+      fc.constantFrom("2023", "2022 or 2023"),
+      (tags, estimate, gap, carried, surveyBased, year, silcYear) => {
         const generated: CrossDatasetFact = {
           ...jrcFact,
           sources: {
             euromod_fr2026_jrc_silc: {
               ...jrcCell,
+              // The figure's own SILC income year wins over its source's.
+              silc_income_year: silcYear,
               policy_period: `calendar_year:${year}`,
               benchmark_period: `calendar_year:${year}`,
               estimate: String(estimate),
@@ -887,13 +1099,12 @@ test("property: every report figure carries its input basis, years and credit, n
         );
         expect(row.inputBasisLine).toBe(INPUT_BASIS);
         expect(row.systemYearLabel).toBe(`System year ${year}`);
-        expect(row.inputPeriodLine).toBe(
-          "Input period EU-SILC 2024 (FR_2024_c1), income reference year 2023",
-        );
+        expect(row.silcIncomeYearLabel).toBe(`SILC income year ${silcYear}`);
+        expect(row.figureYearsLine).toBe(`System year ${year} · SILC income year ${silcYear}`);
         expect(row.creditLine).toBe(FR_SHORT_CREDIT);
         expect(row.ariaLabel).toContain(INPUT_BASIS);
         expect(row.ariaLabel).toContain(FR_SHORT_CREDIT);
-        expect(row.ariaLabel).toContain(`System year ${year}`);
+        expect(row.ariaLabel).toContain(`System year ${year} · SILC income year ${silcYear}`);
         expect(row.inputCarried).toBe(carried);
         expect(row.statusLabel === INPUT_CARRIED_LABEL).toBe(carried);
         expect(row.inputCarriedNote === INPUT_CARRIED_NOTE).toBe(carried);
@@ -928,77 +1139,237 @@ test("property: every report figure carries its input basis, years and credit, n
   );
 });
 
-// The published Belgium run's EUROMOD source: no presentation in its bundle,
-// four native cells for tax-benefit system 2023, no estimate basis and no
-// gap tags.
-const beSources = (beSummaryJson as unknown as CrossDatasetSummary).sources;
-const legacyFact: CrossDatasetFact = {
-  ...fact,
-  fact_key: "be-child-benefit-2023",
-  label: "Belgium 2023 child benefit expenditure",
-  ledger_source: "eurostat",
-  unit: "eur",
-  observed_period: "calendar_year:2023",
-  observed_value: "8000000000",
-  sources: {
-    euromod_be2025_jrc_silc: {
-      status: "evaluable_via_model",
-      execution_method: "precomputed",
-      mapping_id: "precomputed-checkpoint:jrc_child_benefit_amount",
-      mapping_quality: "exact",
-      period_treatment: "native",
-      calibration_exposure: "related_calibration_family",
-      population_period: "calendar_year:2025",
-      estimate: "7900000000",
-      benchmark_value: "8000000000",
-      benchmark_period: "calendar_year:2023",
-      benchmark_basis: "chronicle_observed",
-      absolute_relative_error: "0.0125",
-    },
-  },
-};
+// The published Belgian run's EUROMOD source, as its bundle on the public
+// dataset gives it: no presentation, and four native cells for tax-benefit
+// system 2023, each labelled engine_simulated, with no gap tags. The API
+// serves them resolved (resolve.ts), and the views read what it serves.
+const beSummary = beSummaryJson as unknown as CrossDatasetSummary;
+const publishedBeSummary: CrossDatasetSummary = { ...beSummary, run_id: PUBLISHED_BELGIUM_RUN_ID };
+const BE_2025_REPORT =
+  "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2025-02/Y15_CR_BE_final.pdf";
 
-test("the published Belgian EUROMOD source's figures carry the dashboard's labels", () => {
-  const source = beSources[0];
+function legacyFact(
+  factKey: string,
+  metric: string,
+  estimate: string,
+  benchmark: string,
+  error: string,
+  mapping: string,
+): CrossDatasetFact {
+  return {
+    ...fact,
+    fact_key: factKey,
+    label: `Belgium 2023 EUROMOD external macrovalidation amount (${metric})`,
+    ledger_source: "jrc_euromod_be",
+    measure: "euromod_be.external_macrovalidation_amount",
+    unit: "eur",
+    observed_period: "calendar_year:2023",
+    observed_value: benchmark,
+    geography_id: "BE",
+    entity: "government",
+    sources: {
+      euromod_be2025_jrc_silc: {
+        status: "evaluable_via_model",
+        execution_method: "precomputed",
+        mapping_id: `precomputed-checkpoint:${mapping}`,
+        mapping_quality: "exact",
+        period_treatment: "native",
+        calibration_exposure: "related_calibration_family",
+        score_eligible: true,
+        population_period: "calendar_year:2026",
+        dataset_version: "eu_silc_be (JRC input, not held)",
+        model_version: "EUROMOD BE_2025 (JRC baseline)",
+        estimate,
+        estimate_basis: "engine_simulated",
+        benchmark_value: benchmark,
+        benchmark_period: "calendar_year:2023",
+        benchmark_basis: "chronicle_observed",
+        absolute_relative_error: error,
+      },
+    },
+  };
+}
+
+const LEGACY_FACTS = [
+  legacyFact(
+    "ledger.aggregate_fact.v2:e35b8d71102bd58be984a589",
+    "national income tax",
+    "77531000000.0",
+    "69325000000",
+    "0.1183699963937973314100252434",
+    "jrc_national_income_tax_amount",
+  ),
+  legacyFact(
+    "ledger.aggregate_fact.v2:7aca74cb9682a09df9fbcb9c",
+    "employee social insurance contributions",
+    "28861000000.0",
+    "23715000000",
+    "0.2169934640522875816993464052",
+    "jrc_employee_sics_amount",
+  ),
+  legacyFact(
+    "ledger.aggregate_fact.v2:d6604366320f01b3dd7b64c4",
+    "child benefits",
+    "7454000000.0",
+    "8191000000",
+    "0.08997680380905872298864607496",
+    "jrc_child_benefit_amount",
+  ),
+  legacyFact(
+    "ledger.aggregate_fact.v2:efa9548b7a6b3f75a328d879",
+    "unemployment benefits",
+    "11706000000.0",
+    "6391000000",
+    "0.8316382412767954936629635425",
+    "jrc_unemployment_amount",
+  ),
+];
+
+test("the published Belgian EUROMOD source's figures carry the report's labels and gap line", () => {
+  const served = resolveSummary(publishedBeSummary);
+  const sourcesServed = served.sources;
+  const source = sourcesServed[0];
   expect(source.source_id).toBe("euromod_be2025_jrc_silc");
-  expect(source.presentation).toBeUndefined();
-  const row = buildFactRowView(legacyFact, beSources).sourceCells.euromod_be2025_jrc_silc;
-  expect(row).toMatchObject({
-    figureByFigure: true,
-    errorLabel: "",
+  expect(beSummary.sources[0].presentation).toBeUndefined();
+  const rows = resolveFactRows(LEGACY_FACTS, publishedBeSummary);
+  const [tax, sics, child, unemployment] = rows.map(
+    (row) => buildFactRowView(row, sourcesServed).sourceCells.euromod_be2025_jrc_silc,
+  );
+
+  // Every figure names its input basis, its two years, its credit and the
+  // report, and reads as compared on its own.
+  for (const row of [tax, sics, child, unemployment]) {
+    expect(row).toMatchObject({
+      figureByFigure: true,
+      errorLabel: "",
+      inputBasisLine: INPUT_BASIS,
+      systemYearLabel: "System year 2023",
+      silcIncomeYearLabel: "SILC income year 2021",
+      figureYearsLine: "System year 2023 · SILC income year 2021",
+      creditLine: "JRC and the Belgian EUROMOD national team, CC BY 4.0",
+      reportUrl: BE_2025_REPORT,
+      // The report's cells name a source and leave Comments blank.
+      gapLabel: NO_GAP_TYPE_STATED,
+    });
+    expect(row.ariaLabel).toContain(INPUT_BASIS);
+    expect(row.ariaLabel).toContain("System year 2023 · SILC income year 2021");
+    expect(row.ariaLabel).toContain(NO_GAP_TYPE_STATED);
+    expect(row.ariaLabel).toContain("JRC and the Belgian EUROMOD national team, CC BY 4.0");
+  }
+  expect(child.benchmarkLine).toContain("€8.19B");
+  // The overview's explainer, on for this page, describes the gap line each
+  // figure now shows.
+  expect(overviewCopy(sourcesServed, "BE").explainerLead).toContain(
+    "reads “The report states no gap type”",
+  );
+
+  // The report flags unemployment benefits (bun) Simulated = N: carried from
+  // the input, not simulated, though the bundle's cell says engine_simulated.
+  expect(unemployment).toMatchObject({
+    statusLabel: INPUT_CARRIED_LABEL,
+    inputCarried: true,
+    inputCarriedNote: INPUT_CARRIED_NOTE,
+  });
+  for (const row of [tax, sics, child]) {
+    expect(row).toMatchObject({ inputCarried: false, inputCarriedNote: undefined });
+  }
+
+  const details = rows.map(
+    (row) => buildFactDetailView(row, sourcesServed).sourceCells.euromod_be2025_jrc_silc,
+  );
+  const expected = [
+    ["A3.4", 1, "tin_s", 120, "77,531", "Yes", 118, "NBB"],
+    ["A3.4", 4, "tscee_s", 120, "28,861", "Yes", 118, "NBB"],
+    ["A3.6", 14, "bch_s", 127, "7,454", "Yes", 124, "NBB"],
+    ["A3.6", 20, "bun", 127, "11,706", "No", 125, "RVA"],
+  ] as const;
+  details.forEach((detail, index) => {
+    const [table, row, variable, valuePage, printed, simulated, sourcePage, sourceCell] =
+      expected[index];
+    expect(detail).toMatchObject({
+      inputBasis: INPUT_BASIS,
+      systemYearsLabel: "2023",
+      inputPeriodLabel: "EU-SILC 2022 (BE_2022_c1), income reference year 2021",
+      systemYear: "2023",
+      silcIncomeYear: "2021",
+      policyPeriodLabel: "Calendar year 2023",
+      showsUncertainty: false,
+      gapLabel: NO_GAP_TYPE_STATED,
+      gapTags: [],
+      tagEvidence: [
+        { label: "Report PDF page (Source and Comments cells)", value: String(sourcePage) },
+        { label: "Report Source cell", value: sourceCell },
+        { label: "Report Comments cell", value: "Blank in the report" },
+      ],
+      reportStatement: undefined,
+      externalFlagFields: [
+        { label: "Report states the external figure is survey-based", value: "Not stated" },
+        {
+          label: "Report states the external figure covers more than private households",
+          value: "Not stated",
+        },
+      ],
+      estimateSource: {
+        text:
+          `Report table ${table}, row ${row} (${variable}), PDF page ${valuePage}, ` +
+          `printed ${printed} (million national currency per year)`,
+        href: BE_2025_REPORT,
+        simulatedLabel: simulated,
+      },
+    });
+    expect(detail.credit).toContain("EUROMOD Country Report – Belgium 2021–2024");
+  });
+  expect(details[3].estimateBasisLabel).toBe(INPUT_CARRIED_LABEL);
+  expect(details[2].estimateBasisLabel).toBe("Engine simulated");
+
+  // A fact the dashboard records no figure for keeps its cell as published,
+  // with the source's labels (its native benchmark period gives the system
+  // year) and no gap line.
+  const unrecorded = { ...LEGACY_FACTS[2], fact_key: "ledger.aggregate_fact.v2:other" };
+  const [unrecordedServed] = resolveFactRows([unrecorded], publishedBeSummary);
+  expect(unrecordedServed).toEqual(unrecorded);
+  expect(
+    buildFactRowView(unrecordedServed, sourcesServed).sourceCells.euromod_be2025_jrc_silc,
+  ).toMatchObject({
     inputBasisLine: INPUT_BASIS,
-    inputCarriedNote: undefined,
-    systemYearLabel: "System year 2023",
-    inputPeriodLine: SILC_INCOME_YEAR_NOT_RECORDED,
-    benchmarkLine: "Compared with Eurostat €8.00B",
-    // The published bundle records no comparison, so no gap line shows.
+    figureYearsLine: "System year 2023 · SILC income year 2021",
     gapLabel: undefined,
-    creditLine: "JRC and the Belgian EUROMOD national team, CC BY 4.0",
-    reportUrl:
-      "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2025-02/Y15_CR_BE_final.pdf",
   });
-  expect(row.ariaLabel).toContain(INPUT_BASIS);
-  expect(row.ariaLabel).toContain("JRC and the Belgian EUROMOD national team, CC BY 4.0");
-  const detail = buildFactDetailView(legacyFact, beSources).sourceCells.euromod_be2025_jrc_silc;
-  expect(detail).toMatchObject({
-    inputBasis: INPUT_BASIS,
-    systemYearsLabel: "2023",
-    inputPeriodLabel: SILC_INCOME_YEAR_NOT_RECORDED,
-    showsUncertainty: false,
-  });
-  expect(detail.credit).toContain("EUROMOD Country Report – Belgium 2021–2024");
-  // The same cell under any other source ID without a presentation gets none
-  // of these labels.
-  const other = { ...source, source_id: "euromod_be2026_jrc_silc" };
-  const otherRow = buildFactRowView(
-    { ...legacyFact, sources: { euromod_be2026_jrc_silc: legacyFact.sources.euromod_be2025_jrc_silc } },
-    [other],
-  ).sourceCells.euromod_be2026_jrc_silc;
-  expect(otherRow).toMatchObject({
-    inputBasisLine: undefined,
-    systemYearLabel: undefined,
-    inputPeriodLine: undefined,
-    creditLine: undefined,
-    reportUrl: undefined,
-  });
+});
+
+test("another run's Belgian EUROMOD source gets no dashboard labels or report record", () => {
+  // The fixture is a Belgium-shaped bundle under an unpublished run ID.
+  expect(beSummary.run_id).not.toBe(PUBLISHED_BELGIUM_RUN_ID);
+  for (const runId of [beSummary.run_id, "evaluation-0000000000000000000000", ""]) {
+    const summary: CrossDatasetSummary = { ...beSummary, run_id: runId };
+    expect(resolveSummary(summary)).toEqual(summary);
+    expect(resolveFactRows(LEGACY_FACTS, summary)).toEqual(LEGACY_FACTS);
+    const served = resolveSummary(summary).sources;
+    const row = buildFactRowView(LEGACY_FACTS[3], served).sourceCells.euromod_be2025_jrc_silc;
+    expect(row).toMatchObject({
+      inputBasisLine: undefined,
+      systemYearLabel: undefined,
+      silcIncomeYearLabel: undefined,
+      figureYearsLine: undefined,
+      gapLabel: undefined,
+      creditLine: undefined,
+      reportUrl: undefined,
+      inputCarried: false,
+    });
+  }
+  // In the published run, the same cells under another source ID get none.
+  const renamed: CrossDatasetSummary = {
+    ...publishedBeSummary,
+    sources: publishedBeSummary.sources.map((source) =>
+      source.source_id === "euromod_be2025_jrc_silc"
+        ? { ...source, source_id: "euromod_be2026_jrc_silc" }
+        : source,
+    ),
+  };
+  const renamedFacts = LEGACY_FACTS.map((row) => ({
+    ...row,
+    sources: { euromod_be2026_jrc_silc: row.sources.euromod_be2025_jrc_silc },
+  }));
+  expect(resolveSummary(renamed)).toEqual(renamed);
+  expect(resolveFactRows(renamedFacts, renamed)).toEqual(renamedFacts);
 });

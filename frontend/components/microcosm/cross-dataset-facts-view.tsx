@@ -459,8 +459,7 @@ export function CrossDatasetFactsView({ search }: { search: string }) {
                           {[
                             cell.inputBasisLine,
                             cell.inputCarriedNote,
-                            cell.systemYearLabel,
-                            cell.inputPeriodLine,
+                            cell.figureYearsLine,
                             cell.benchmarkLine,
                             cell.gapLabel,
                             ...cell.externalFlags,
@@ -705,9 +704,9 @@ export function CrossDatasetFactDetailView({
                         <div className="mt-1 text-lg font-semibold tabular-nums">
                           {cell.estimateLabel}
                         </div>
-                        {cell.systemYearLabel && (
+                        {cell.figureYearsLine && (
                           <div className="mt-0.5 text-[11px] text-muted-foreground">
-                            {cell.systemYearLabel}
+                            {cell.figureYearsLine}
                           </div>
                         )}
                       </div>
@@ -803,6 +802,9 @@ export function CrossDatasetFactDetailView({
                             </li>
                           ))}
                         </ul>
+                        {cell.reportStatement && (
+                          <p className="mt-1 text-foreground">{cell.reportStatement}</p>
+                        )}
                         {cell.externalFlags.map((flag) => (
                           <p key={flag} className="mt-1 text-foreground">
                             {flag}
@@ -877,11 +879,20 @@ export function CrossDatasetFactDetailView({
                           empty="No period metadata"
                           fields={[
                             { label: "Fact period", value: detail.observation.periodLabel },
-                            // This figure's tax-benefit system year, and the
-                            // source's system years and input (survey wave and
-                            // income year), when the bundle states them.
-                            ...(cell.systemYearLabel
-                              ? [{ label: "System year", value: cell.systemYearLabel }]
+                            // This figure's tax-benefit system year and SILC
+                            // income year, and the source's system years and
+                            // input (survey wave and income year), when the
+                            // bundle states them.
+                            ...(cell.systemYear
+                              ? [{ label: "System year", value: cell.systemYear }]
+                              : []),
+                            ...(cell.silcIncomeYearLabel
+                              ? [
+                                  {
+                                    label: "SILC income year",
+                                    value: cell.silcIncomeYear ?? "Not recorded in this bundle",
+                                  },
+                                ]
                               : []),
                             ...(cell.systemYearsLabel
                               ? [{ label: "Source system years", value: cell.systemYearsLabel }]

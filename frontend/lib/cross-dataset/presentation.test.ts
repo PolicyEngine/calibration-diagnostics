@@ -14,6 +14,7 @@ import {
   EUROMOD_ON_SILC_INPUT_BASIS,
   GROUP_DIMENSIONS,
   MIN_COMPARED_FACTS,
+  PUBLISHED_BELGIUM_RUN_ID,
   PUBLISHED_TOTALS_KIND,
   SILC_INCOME_YEAR_NOT_RECORDED,
   availableGroupDimensions,
@@ -42,6 +43,7 @@ import {
   summaryMeasureWithheld,
   usesNeutralWording,
 } from "./presentation";
+import { resolveSummary } from "./resolve";
 
 const summary: CrossDatasetSummary = {
   schema_version: "cross_dataset.frontend_bundle.v1",
@@ -811,6 +813,9 @@ test("a bundle with no Microcosm source offers no Sample options", () => {
 // The published Belgium bundle's summary: EUROMOD BE_2025 on EU-SILC with 4
 // compared facts beside two Microcosm-BE sources with 56 and 55.
 const beSummary = beSummaryJson as unknown as CrossDatasetSummary;
+// The same summary under the published Belgian run's ID, as that run's
+// bundle on the public dataset carries it.
+const publishedBeSummary: CrossDatasetSummary = { ...beSummary, run_id: PUBLISHED_BELGIUM_RUN_ID };
 
 // Wording a page a EUROMOD source reaches never uses.
 const BANNED_WORDING = /\b(scor(e|es|ed|ing)|errors?|off|wrong|fail(s|ed|ure)?)\b/i;
@@ -1143,6 +1148,13 @@ test("a page with only reported totals compares figures and shows no summary sec
   expect(copy.explainerLead).toContain("each of its figures is compared on its own");
   expect(copy.explainerLead).toContain("unsourced external where it names no source");
   expect(copy.explainerLead).toContain("“The report states no gap type”");
+  // The line speaks for what was read: the report's cells and any sentence
+  // of its text recorded for the figure, never its whole text.
+  expect(copy.explainerLead).toContain(
+    "when its Source and Comments cells, and any sentence of the report’s text recorded for " +
+      "it, state none of these.",
+  );
+  expect(copy.explainerLead).not.toContain("whose report states none of these");
   expect(copy.explainerLead).not.toMatch(/unclassified/i);
   const card = buildSourceOverviews(euOnlySummary, euOnlyGroups)[0];
   expect(card).toMatchObject({
@@ -1164,6 +1176,7 @@ test("a page with only reported totals compares figures and shows no summary sec
 test("copy on a page a withheld source reaches stays neutral", () => {
   const pages: SourceSummary[][] = [
     beSummary.sources,
+    resolveSummary(publishedBeSummary).sources,
     euOnlySummary.sources,
     [reportedSource, ...summary.sources],
     [withComparedFacts(4, "few"), summary.sources[0]],
@@ -1226,68 +1239,122 @@ const BE_2025_REPORT_URL =
   "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2025-02/Y15_CR_BE_final.pdf";
 
 test("the published Belgium bundle's EUROMOD source gets the dashboard's labels", () => {
-  const [euromod, axiom, euromodRun] = beSummary.sources;
   // The published bundle gives the source no presentation; its bytes stay.
-  expect(euromod.presentation).toBeUndefined();
+  expect(beSummary.sources[0].presentation).toBeUndefined();
+  // The API serves the published run resolved (resolve.ts).
+  const served = resolveSummary(publishedBeSummary);
+  const [euromod, axiom, euromodRun] = served.sources;
   const presentation = sourcePresentation(euromod);
-  expect(presentation).toEqual(legacySourcePresentation("euromod_be2025_jrc_silc") ?? {});
-  expect(presentation).toMatchObject({
+  expect(presentation).toEqual(
+    legacySourcePresentation(PUBLISHED_BELGIUM_RUN_ID, "euromod_be2025_jrc_silc") ?? {},
+  );
+  expect(presentation).toEqual({
     kind: "published_totals",
     input_basis: EUROMOD_ON_SILC_INPUT_BASIS,
     system_year: "2023",
+    // The report's Table 3.1: "SILC 2022 - Income Year 2021", BE_2022_c1.
+    input_period: "EU-SILC 2022 (BE_2022_c1), income reference year 2021",
+    silc_income_year: "2021",
+    credit: expect.stringContaining("JRC and the Belgian EUROMOD national team"),
     report_url: BE_2025_REPORT_URL,
   });
-  // No record of that source states its EU-SILC wave or income year.
-  expect(presentation.input_period).toBeUndefined();
   expect(isReportedTotalsSource(euromod)).toBe(true);
   expect(isReportedTotalsSource(axiom)).toBe(false);
   expect(isReportedTotalsSource(euromodRun)).toBe(false);
+  // The API withholds its summary measures, as a bundle with `kind` does.
+  expect(euromod.score).toMatchObject({ display_score: null, loss: null, scored: 4 });
+  expect("performance_buckets" in euromod).toBe(false);
+  expect(axiom).toBe(publishedBeSummary.sources[1]);
+  expect(euromodRun).toBe(publishedBeSummary.sources[2]);
 
-  const card = buildSourceOverviews(beSummary, [])[0];
+  const card = buildSourceOverviews(served, [])[0];
   expect(card).toMatchObject({
+    scoreLabel: null,
+    comparedLabel: "4 of 726 facts compared",
     inputBasis: EUROMOD_ON_SILC_INPUT_BASIS,
-    periodsLabel: "System year 2023 · " + SILC_INCOME_YEAR_NOT_RECORDED,
+    periodsLabel:
+      "System year 2023 · Input period EU-SILC 2022 (BE_2022_c1), income reference year 2021",
     reportUrl: BE_2025_REPORT_URL,
     summaryNote:
       "Totals reproduced from a published report: each figure is compared on its own, with no summary measure.",
+    performanceBuckets: {
+      withinBounds: 0,
+      outsideBounds: 0,
+      farOutsideBounds: 0,
+      unavailable: 0,
+      total: 0,
+    },
   });
   expect(card.credit).toContain("JRC and the Belgian EUROMOD national team");
   expect(card.credit).toContain("EUROMOD Country Report – Belgium 2021–2024");
   expect(card.credit).toContain("© European Union, 2025, CC BY 4.0");
   expect(shortCredit(card.credit)).toBe("JRC and the Belgian EUROMOD national team, CC BY 4.0");
+  // The card's credit links the report as well as the licence.
+  expect(creditSegments(card.credit ?? "", card.reportUrl).filter((part) => part.href)).toEqual([
+    { text: "EUROMOD Country Report – Belgium 2021–2024", href: BE_2025_REPORT_URL },
+    { text: "CC BY 4.0", href: CC_BY_4_0_URL },
+  ]);
   // The fallback carries no acknowledgement of its own.
-  expect(sourceAcknowledgements(beSummary.sources)).toEqual([]);
+  expect(sourceAcknowledgements(served.sources)).toEqual([]);
   // The Microcosm-BE cards keep their lines as the bundle gives them.
-  expect(buildSourceOverviews(beSummary, [])[1]).toMatchObject({
+  expect(buildSourceOverviews(served, [])[1]).toMatchObject({
     inputBasis: undefined,
     credit: undefined,
     reportUrl: undefined,
+    scoreLabel: "24.8% mean gap",
   });
 });
 
-test("the Belgian fallback applies to that one source ID, and only without a presentation", () => {
-  const plain = beSummary.sources[0];
+test("the Belgian fallback applies to that one run and source ID, and only without a presentation", () => {
+  const plain = publishedBeSummary.sources[0];
+  const withSource = (source: SourceSummary, runId = PUBLISHED_BELGIUM_RUN_ID) =>
+    resolveSummary({ ...publishedBeSummary, run_id: runId, sources: [source] }).sources[0];
   // A bundle that gives the source a presentation of its own wins.
   const own = { kind: "published_totals", input_basis: "Bundle wording." };
-  expect(sourcePresentation({ ...plain, presentation: own })).toBe(own);
+  expect(sourcePresentation(withSource({ ...plain, presentation: own }))).toEqual(own);
+  // The view functions read only what the API serves: the bundle's source
+  // as read gets nothing from the dashboard.
+  expect(sourcePresentation(plain)).toEqual({});
   // Its 2026 successor, and every other ID, gets nothing from the dashboard.
   for (const id of ["euromod_be2026_jrc_silc", "euromod_fr2026_jrc_silc", "microcosm_be_v04_axiom"]) {
-    expect(sourcePresentation({ ...plain, source_id: id })).toEqual({});
-    expect(isReportedTotalsSource({ ...plain, source_id: id })).toBe(false);
+    expect(sourcePresentation(withSource({ ...plain, source_id: id }))).toEqual({});
+    expect(isReportedTotalsSource(withSource({ ...plain, source_id: id }))).toBe(false);
   }
+  // The fixture's own run is a Belgium-shaped bundle that was never
+  // published: it gets nothing either.
+  expect(beSummary.run_id).not.toBe(PUBLISHED_BELGIUM_RUN_ID);
+  expect(resolveSummary(beSummary)).toEqual(beSummary);
+  expect(isReportedTotalsSource(withSource(plain, beSummary.run_id))).toBe(false);
   fc.assert(
     fc.property(fc.string(), (id) => {
       fc.pre(id !== "euromod_be2025_jrc_silc");
-      expect(legacySourcePresentation(id)).toBeUndefined();
-      expect(sourcePresentation({ ...plain, source_id: id })).toEqual({});
-      expect(summaryMeasureWithheld({ ...plain, source_id: id })).toBe(true); // 4 compared facts
-      expect(isReportedTotalsSource({ ...plain, source_id: id })).toBe(false);
+      expect(legacySourcePresentation(PUBLISHED_BELGIUM_RUN_ID, id)).toBeUndefined();
+      const source = withSource({ ...plain, source_id: id });
+      expect(sourcePresentation(source)).toEqual({});
+      expect(summaryMeasureWithheld(source)).toBe(true); // 4 compared facts
+      expect(isReportedTotalsSource(source)).toBe(false);
     }),
     { numRuns: 300 },
   );
-  // Inherited object keys are not IDs.
+  fc.assert(
+    fc.property(fc.string(), (runId) => {
+      fc.pre(runId !== PUBLISHED_BELGIUM_RUN_ID);
+      expect(legacySourcePresentation(runId, "euromod_be2025_jrc_silc")).toBeUndefined();
+      const source = withSource(plain, runId);
+      expect(source).toBe(plain);
+      expect(isReportedTotalsSource(source)).toBe(false);
+    }),
+    { numRuns: 300 },
+  );
+  // Inherited object keys are not IDs, and non-strings are not IDs.
   for (const id of ["constructor", "__proto__", "toString", "hasOwnProperty"]) {
-    expect(sourcePresentation({ ...plain, source_id: id })).toEqual({});
+    expect(legacySourcePresentation(PUBLISHED_BELGIUM_RUN_ID, id)).toBeUndefined();
+    expect(legacySourcePresentation(id, "euromod_be2025_jrc_silc")).toBeUndefined();
+    expect(sourcePresentation(withSource({ ...plain, source_id: id }))).toEqual({});
+  }
+  for (const value of [undefined, null, 7, {}, ["euromod_be2025_jrc_silc"]]) {
+    expect(legacySourcePresentation(value, "euromod_be2025_jrc_silc")).toBeUndefined();
+    expect(legacySourcePresentation(PUBLISHED_BELGIUM_RUN_ID, value)).toBeUndefined();
   }
 });
 

@@ -9,7 +9,6 @@ import type { Country } from "@/components/layout/country-context";
 import { DEFAULT_COUNTRY, isCountry } from "@policyengine/calibration-tree/countries";
 import {
   httpsUrl,
-  inputPeriodText,
   isReportedTotalsSource,
   presentableText,
   SILC_INCOME_YEAR_NOT_RECORDED,
@@ -63,12 +62,21 @@ export interface FactSourceRowView {
   // right after it.
   inputBasisLine?: string;
   inputCarriedNote?: string;
-  // "System year 2022": the tax-benefit system year this figure describes.
+  // The tax-benefit system year this figure describes ("2022"), and its label
+  // ("System year 2022").
+  systemYear?: string;
   systemYearLabel?: string;
-  // "Input period EU-SILC 2024, income reference year 2023": the survey input
-  // behind a reproduced report total, on each of its figures (or
-  // SILC_INCOME_YEAR_NOT_RECORDED when the source names none).
-  inputPeriodLine?: string;
+  // The income year of the EU-SILC input behind a reproduced report total
+  // ("2023", "2022 or 2023", or "not stated in the report"), from the figure's
+  // own cell (the bundle writes it on each figure, for that figure's system
+  // year), else its source's presentation; and its label
+  // ("SILC income year 2023", or SILC_INCOME_YEAR_NOT_RECORDED when neither
+  // names one).
+  silcIncomeYear?: string;
+  silcIncomeYearLabel?: string;
+  // "System year 2022 · SILC income year 2023": the figure's two years, on
+  // one line under it.
+  figureYearsLine?: string;
   // "Compared with Eurostat €32.77B".
   benchmarkLine?: string;
   // "Gap tag: Coverage" or "Gap tags: Definitional, Coverage" for a figure
@@ -147,6 +155,9 @@ export interface FactSourceDetailView extends FactSourceRowView {
   // The report text behind the gap tags: PDF page, Source and Comments
   // cells, and the tagger's reading of them when recorded.
   tagEvidence: DisplayField[];
+  // A sentence of the report's prose on which a tag rests, as the report's
+  // own statement: "The report states: “…” (PDF page 107)".
+  reportStatement?: string;
   // What the report's cells state about its external figure, "Yes" or "Not
   // stated", when recorded.
   externalFlagFields: DisplayField[];
@@ -384,7 +395,8 @@ export const INPUT_CARRIED_COLUMN_NOTE =
   "Figures marked “Input carried” in this column are carried from the uprated input, " +
   "not simulated (report flag N).";
 
-// A figure whose report cells state no gap type.
+// A figure whose report cells, and any prose sentence recorded for it, state
+// no gap type.
 export const NO_GAP_TYPE_STATED = "The report states no gap type";
 
 function estimateBasisLabel(basis: string | undefined): string {
@@ -446,10 +458,13 @@ export const GAP_TAG_LABELS: Readonly<Record<string, string>> = {
 };
 
 // What each tag records about the report's own comparison with its External
-// column.
+// column. A definitional or coverage tag rests on the report's Source or
+// Comments cell, or on a sentence in its text (tag_evidence.prose).
 const GAP_TAG_DESCRIPTIONS: Readonly<Record<string, string>> = {
-  definitional: "The report’s Source or Comments cell names what its external figure counts.",
-  coverage: "The report’s Source or Comments cell names whom or where its external figure covers.",
+  definitional:
+    "The report names what its external figure counts, in its Source or Comments cell or in its text.",
+  coverage:
+    "The report names whom or where its external figure covers, in its Source or Comments cell or in its text.",
   unsourced_external: "The report names no source for its external figure.",
 };
 
@@ -457,19 +472,27 @@ function isGapTag(key: string): boolean {
   return Object.prototype.hasOwnProperty.call(GAP_TAG_LABELS, key);
 }
 
-// A cell's gap tags in the bundle's order, each once. Only the three tags are
-// kept; anything else is left out.
-export function gapTagViews(tags: unknown): GapTagView[] {
-  if (!Array.isArray(tags)) return [];
+// A cell's gap tags in the bundle's order, each once; undefined when the cell
+// has no list, or when its list holds anything but the three tags. A list
+// with an unknown or malformed entry is not read at all (fail closed), so a
+// cell never reads as stating no gap type because a tag was dropped.
+function recordedGapTags(tags: unknown): GapTagView[] | undefined {
+  if (!Array.isArray(tags)) return undefined;
   const seen = new Set<string>();
   const views: GapTagView[] = [];
   for (const tag of tags) {
-    const key = presentableText(tag);
-    if (!key || !isGapTag(key) || seen.has(key)) continue;
-    seen.add(key);
-    views.push({ key, label: GAP_TAG_LABELS[key], description: GAP_TAG_DESCRIPTIONS[key] });
+    if (typeof tag !== "string" || !isGapTag(tag)) return undefined;
+    if (seen.has(tag)) continue;
+    seen.add(tag);
+    views.push({ key: tag, label: GAP_TAG_LABELS[tag], description: GAP_TAG_DESCRIPTIONS[tag] });
   }
   return views;
+}
+
+// A cell's gap tags in the bundle's order, each once; none when the list is
+// absent or holds anything but the three tags.
+export function gapTagViews(tags: unknown): GapTagView[] {
+  return recordedGapTags(tags) ?? [];
 }
 
 // "Gap tag: Coverage" or "Gap tags: Definitional, Coverage".
@@ -479,10 +502,31 @@ export function gapTagLabel(tags: readonly GapTagView[]): string | undefined {
 }
 
 // A cell's gap line: its tags, NO_GAP_TYPE_STATED for an empty list (the
-// report states no gap type), and nothing when the cell has no comparison.
+// report states no gap type), and nothing when the cell has no comparison or
+// its list holds an entry other than the three tags.
 export function cellGapLabel(tags: unknown): string | undefined {
-  if (!Array.isArray(tags)) return undefined;
-  return gapTagLabel(gapTagViews(tags)) ?? NO_GAP_TYPE_STATED;
+  const views = recordedGapTags(tags);
+  if (views == null) return undefined;
+  return gapTagLabel(views) ?? NO_GAP_TYPE_STATED;
+}
+
+// The page of the report's Source and Comments cells for the row, and the
+// tagger's one-line reading of those cells (tag_evidence.note).
+export const REPORT_CELLS_PAGE_LABEL = "Report PDF page (Source and Comments cells)";
+export const TAGGER_NOTE_LABEL = "Our reading of the report's cells";
+
+// "The report states: “…” (PDF page 107)": the sentence of the report's prose
+// a tag rests on, quoted as the report's own words with the PDF page it is
+// printed on. Nothing when the bundle records no such sentence, or no valid
+// page for it.
+export function reportStatementLine(evidence: unknown): string | undefined {
+  if (evidence == null || typeof evidence !== "object") return undefined;
+  const prose = (evidence as { prose?: unknown }).prose;
+  if (prose == null || typeof prose !== "object") return undefined;
+  const text = presentableText((prose as { text?: unknown }).text);
+  const page = positiveInteger((prose as { pdf_page?: unknown }).pdf_page);
+  if (!text || page == null) return undefined;
+  return "The report states: “" + text + "” (PDF page " + page + ")";
 }
 
 function periodValue(period: string | undefined): string | undefined {
@@ -540,7 +584,12 @@ function tagEvidenceFields(cell: FactSourceCell): DisplayField[] {
   };
   const page = positiveInteger(evidence.pdf_page);
   const fields: DisplayField[] = [];
-  if (page != null) fields.push({ label: "Report PDF page", value: String(page) });
+  // These fields describe the report's Source and Comments cells for the
+  // row; a prose sentence a tag rests on shows apart, with its own page
+  // (reportStatementLine).
+  if (page != null) {
+    fields.push({ label: REPORT_CELLS_PAGE_LABEL, value: String(page) });
+  }
   if (typeof evidence.source === "string") {
     fields.push({ label: "Report Source cell", value: reportCell(evidence.source) });
   }
@@ -548,8 +597,22 @@ function tagEvidenceFields(cell: FactSourceCell): DisplayField[] {
     fields.push({ label: "Report Comments cell", value: reportCell(evidence.comments) });
   }
   const note = presentableText(evidence.note);
-  if (note) fields.push({ label: "Our reading of the report text", value: note });
+  if (note) fields.push({ label: TAGGER_NOTE_LABEL, value: note });
   return fields;
+}
+
+// A tag a prose sentence can carry: definitional or coverage (an
+// unsourced_external tag rests on the blank Source cell).
+const PROSE_TAGS: ReadonlySet<string> = new Set(["definitional", "coverage"]);
+
+// The report's prose statement shows only beside a tag that rests on it,
+// never beside "The report states no gap type" or an unsourced_external tag
+// alone.
+function taggedReportStatement(
+  views: readonly GapTagView[],
+  evidence: unknown,
+): string | undefined {
+  return views.some((view) => PROSE_TAGS.has(view.key)) ? reportStatementLine(evidence) : undefined;
 }
 
 function sourceRowView(
@@ -587,13 +650,23 @@ function sourceRowView(
       ? (error * 100).toFixed(1) + (neutral ? "% gap" : "% error")
       : "";
   // A reproduced report total names, on each figure, its input basis, its
-  // system year, its survey input and its credit: the cell's own (the bundle
-  // writes them on each figure), else its source's.
+  // system year, its SILC income year and its credit: the cell's own (the
+  // bundle writes them on each figure), else its source's.
   const reported = supported && isReportedTotalsSource(source);
   const presentation = sourcePresentation(source);
   const systemYear = reported ? figureSystemYear(cell) : undefined;
   const systemYearLabel = systemYear ? "System year " + systemYear : undefined;
-  const inputPeriodLine = reported ? inputPeriodText(source) : undefined;
+  const silcIncomeYear = reported
+    ? (presentableText(cell.silc_income_year) ?? presentableText(presentation.silc_income_year))
+    : undefined;
+  const silcIncomeYearLabel = reported
+    ? silcIncomeYear
+      ? "SILC income year " + silcIncomeYear
+      : SILC_INCOME_YEAR_NOT_RECORDED
+    : undefined;
+  const figureYearsLine = reported
+    ? [systemYearLabel, silcIncomeYearLabel].filter((part) => part != null).join(" · ")
+    : undefined;
   const inputBasisLine = reported
     ? (presentableText(cell.input_basis) ?? presentableText(presentation.input_basis))
     : undefined;
@@ -621,8 +694,7 @@ function sourceRowView(
         "estimate " + estimate,
         inputBasisLine,
         inputCarriedNote,
-        systemYearLabel,
-        inputPeriodLine,
+        figureYearsLine,
         benchmarkLine,
         displayError || undefined,
         gapLabel,
@@ -643,8 +715,11 @@ function sourceRowView(
     figureByFigure,
     inputBasisLine,
     inputCarriedNote,
+    systemYear,
     systemYearLabel,
-    inputPeriodLine,
+    silcIncomeYear,
+    silcIncomeYearLabel,
+    figureYearsLine,
     benchmarkLine,
     gapLabel,
     externalFlags: flags,
@@ -731,9 +806,7 @@ function sourceDetailView(
     reportUrl: row.reportUrl ?? lines.reportUrl,
     periodsLabel: lines.periodsLabel,
     systemYearsLabel: presentableText(presentation.system_year),
-    inputPeriodLabel:
-      presentableText(presentation.input_period) ??
-      (reported ? SILC_INCOME_YEAR_NOT_RECORDED : undefined),
+    inputPeriodLabel: presentableText(presentation.input_period),
     showsUncertainty: !reported,
     gapTileTitle: neutral ? "Absolute relative gap" : "Absolute relative error",
   };
@@ -772,13 +845,18 @@ function sourceDetailView(
   };
   const supported = row.supported;
   const standardErrorLabel = formatFactValue(cell.standard_error, fact.unit);
+  // The report text behind the tags shows only beside a readable tag list.
+  const tagged = supported && recordedGapTags(cell.gap_tags) != null;
   return {
     ...row,
     ...sourceFields,
     showsUncertainty:
       sourceFields.showsUncertainty && !(neutral && cell.standard_error == null),
-    gapTags: supported ? gapTagViews(cell.gap_tags) : [],
-    tagEvidence: supported ? tagEvidenceFields(cell) : [],
+    gapTags: tagged ? gapTagViews(cell.gap_tags) : [],
+    tagEvidence: tagged ? tagEvidenceFields(cell) : [],
+    reportStatement: tagged
+      ? taggedReportStatement(gapTagViews(cell.gap_tags), cell.tag_evidence)
+      : undefined,
     externalFlagFields: supported ? externalFlagFields(cell) : [],
     reasonLabel: cell.reason_detail ?? row.reasonLabel,
     benchmarkLabel: formatFactValue(cell.benchmark_value, fact.unit),

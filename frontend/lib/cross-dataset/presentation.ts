@@ -1,10 +1,12 @@
 import type {
   CrossDatasetGroup,
   CrossDatasetSummary,
+  EstimateSource,
   PerformanceBuckets,
   SourcePresentation,
   SourceScore,
   SourceSummary,
+  TagEvidence,
 } from "./artifact";
 import type { Country } from "@/components/layout/country-context";
 
@@ -154,53 +156,170 @@ export const CC_BY_LICENCE = "CC BY 4.0";
 export const CC_BY_4_0_URL = "https://creativecommons.org/licenses/by/4.0/";
 
 // A source's presentation as the dashboard uses it: the bundle's block, plus
-// the report's web address where the dashboard records one.
-export interface ResolvedPresentation extends SourcePresentation {
-  report_url?: string;
+// the report's web address when the API adds one (SourcePresentation).
+export type ResolvedPresentation = SourcePresentation;
+
+// The published Belgian run: the public dataset's be/latest.json names it,
+// and it is the only run under be/ there (both read 2026-11-30). It predates
+// `presentation`, and its bundle bytes stay as published.
+export const PUBLISHED_BELGIUM_RUN_ID = "evaluation-f28ca06a0b0d2baf13c87f2f";
+
+// The 2025 Belgian report, as the Chronicle package manifest of
+// jrc-euromod-be-baseline-statistics-2025 records its address.
+const BE_2025_REPORT_URL =
+  "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2025-02/Y15_CR_BE_final.pdf";
+
+// One compared figure of a legacy source, as its report prints it, in the
+// shape a reported-totals bundle gives each figure: the report cell it was
+// read from (with the report's Simulated flag), its system year, and its gap
+// tags with the report text they rest on, by the rules in
+// integrations/euromod_jrc_2026/tags.yaml. `estimate_basis` is set only where
+// the report flags the row Simulated = N. The API merges it into the figure's
+// cell (resolve.ts).
+export interface LegacyFigure {
+  estimate_source: Readonly<EstimateSource>;
+  estimate_basis?: string;
+  policy_period: string;
+  gap_tags: readonly string[];
+  tag_evidence: Readonly<TagEvidence>;
+  external_survey_based_stated: boolean;
+  external_scope_beyond_private_households_stated: boolean;
 }
 
-// The published Belgium run (evaluation-f28ca06a0b0d2baf13c87f2f) predates
-// `presentation`, and its bundle bytes stay as published, so the labels of
-// its EUROMOD source live here, for that one source ID and only while its
-// bundle gives it no presentation of its own. Each value comes from a record
-// of that source: the system year from the four JRC rows its checkpoint
-// builder compares (microcosm-be-lineage out/v04b/evaluation/
-// build_source_checkpoints.py, v0.4 basis, each row `*_euromod_2023`), the
-// report from the Chronicle package manifest of the 2025 Belgian report
-// (jrc-euromod-be-baseline-statistics-2025). No record of that source states
-// its EU-SILC wave or income year, so it shows SILC_INCOME_YEAR_NOT_RECORDED.
-const LEGACY_SOURCE_PRESENTATIONS: ReadonlyMap<string, Readonly<ResolvedPresentation>> = new Map([
-  [
-    "euromod_be2025_jrc_silc",
-    {
-      kind: PUBLISHED_TOTALS_KIND,
-      input_basis: EUROMOD_ON_SILC_INPUT_BASIS,
-      system_year: "2023",
-      credit:
-        "EUROMOD figures published by the JRC and the Belgian EUROMOD national team in " +
-        "EUROMOD Country Report – Belgium 2021–2024, Annex 3 (Publications Office of the " +
-        "European Union, 2025). © European Union, 2025, CC BY 4.0. Reproduced from the " +
-        "report; we did not run EUROMOD. Changes: rows selected, printed millions of euro " +
-        "restated in euro, and each figure compared with a Chronicle fact.",
-      report_url:
-        "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2025-02/Y15_CR_BE_final.pdf",
+interface LegacySource {
+  presentation: Readonly<ResolvedPresentation>;
+  // By Chronicle fact key.
+  figures: ReadonlyMap<string, Readonly<LegacyFigure>>;
+}
+
+function legacyBelgianFigure(
+  table: string,
+  row: number,
+  variable: string,
+  simulated: "Y" | "N",
+  valuePage: number,
+  printedValue: string,
+  source: string,
+  sourcePage: number,
+): LegacyFigure {
+  return {
+    estimate_source: {
+      report_url: BE_2025_REPORT_URL,
+      table,
+      table_row: row,
+      variable,
+      simulated,
+      pdf_page: valuePage,
+      printed_value: printedValue,
+      printed_unit: "million national currency per year",
     },
+    ...(simulated === "N" ? { estimate_basis: "input_carried" } : {}),
+    policy_period: "calendar_year:2023",
+    // The report's Source cell names a source and its Comments cell is "-",
+    // so those cells state no gap type for the row (the same cells, and the
+    // same tags, as these rows in the 2026 report).
+    gap_tags: [],
+    tag_evidence: { pdf_page: sourcePage, source, comments: "-" },
+    external_survey_based_stated: false,
+    external_scope_beyond_private_households_stated: false,
+  };
+}
+
+// The labels of the published Belgian run's EUROMOD source, for that run and
+// source ID only, and only while the bundle gives the source no presentation
+// of its own. Each value comes from a record of that source or its report:
+// - the four compared figures are the run's only euromod_be2025_jrc_silc
+//   cells with an estimate (its fact pages on the public dataset), the
+//   `a3_*_euromod_2023` rows its checkpoint builder compares
+//   (microcosm-be-lineage out/v04b/evaluation/build_source_checkpoints.py,
+//   v0.4 basis), so the system year is 2023;
+// - the input period is the report's Table 3.1 (PDF page 97): "SILC 2022 -
+//   Income Year 2021", database BE_2022_c1;
+// - each figure's row, flag and printed value are the report's Tables A3.4
+//   and A3.6 (PDF pages 120 and 127), and its Source and Comments cells the
+//   "Continued..." blocks of Tables A3.3 and A3.5 (PDF pages 118, 124 and
+//   125). The report flags unemployment benefits (bun) Simulated = N, which
+//   the bundle's cell, labelled engine_simulated by that builder, does not
+//   say; the figure is marked carried from the input.
+const LEGACY_SOURCES: ReadonlyMap<string, ReadonlyMap<string, LegacySource>> = new Map([
+  [
+    PUBLISHED_BELGIUM_RUN_ID,
+    new Map([
+      [
+        "euromod_be2025_jrc_silc",
+        {
+          presentation: {
+            kind: PUBLISHED_TOTALS_KIND,
+            input_basis: EUROMOD_ON_SILC_INPUT_BASIS,
+            system_year: "2023",
+            input_period: "EU-SILC 2022 (BE_2022_c1), income reference year 2021",
+            silc_income_year: "2021",
+            credit:
+              "EUROMOD figures published by the JRC and the Belgian EUROMOD national team in " +
+              "EUROMOD Country Report – Belgium 2021–2024, Annex 3 (Publications Office of the " +
+              "European Union, 2025). © European Union, 2025, CC BY 4.0. Reproduced from the " +
+              "report; we did not run EUROMOD. Changes: rows selected, printed millions of euro " +
+              "restated in euro, and each figure compared with a Chronicle fact.",
+            report_url: BE_2025_REPORT_URL,
+          },
+          figures: new Map([
+            [
+              // National income tax, 2023.
+              "ledger.aggregate_fact.v2:e35b8d71102bd58be984a589",
+              legacyBelgianFigure("A3.4", 1, "tin_s", "Y", 120, "77,531", "NBB", 118),
+            ],
+            [
+              // Employee social insurance contributions, 2023.
+              "ledger.aggregate_fact.v2:7aca74cb9682a09df9fbcb9c",
+              legacyBelgianFigure("A3.4", 4, "tscee_s", "Y", 120, "28,861", "NBB", 118),
+            ],
+            [
+              // Child benefits, 2023.
+              "ledger.aggregate_fact.v2:d6604366320f01b3dd7b64c4",
+              legacyBelgianFigure("A3.6", 14, "bch_s", "Y", 127, "7,454", "NBB", 124),
+            ],
+            [
+              // Unemployment benefits, 2023.
+              "ledger.aggregate_fact.v2:efa9548b7a6b3f75a328d879",
+              legacyBelgianFigure("A3.6", 20, "bun", "N", 127, "11,706", "RVA", 125),
+            ],
+          ]),
+        },
+      ],
+    ]),
   ],
 ]);
 
-// The dashboard's presentation for one legacy source ID, if it keeps one.
-export function legacySourcePresentation(
-  sourceId: string,
-): Readonly<ResolvedPresentation> | undefined {
-  return LEGACY_SOURCE_PRESENTATIONS.get(sourceId);
+function legacySource(runId: unknown, sourceId: unknown): LegacySource | undefined {
+  if (typeof runId !== "string" || typeof sourceId !== "string") return undefined;
+  return LEGACY_SOURCES.get(runId)?.get(sourceId);
 }
 
-// A source's presentation: the bundle's own block when it has one, else the
-// dashboard's block for that legacy source ID, else nothing.
+// The dashboard's presentation for one source of one published run, if it
+// keeps one.
+export function legacySourcePresentation(
+  runId: unknown,
+  sourceId: unknown,
+): Readonly<ResolvedPresentation> | undefined {
+  return legacySource(runId, sourceId)?.presentation;
+}
+
+// The dashboard's record of one compared figure of such a source, if any.
+export function legacyFigure(
+  runId: unknown,
+  sourceId: unknown,
+  factKey: unknown,
+): Readonly<LegacyFigure> | undefined {
+  if (typeof factKey !== "string") return undefined;
+  return legacySource(runId, sourceId)?.figures.get(factKey);
+}
+
+// A source's presentation: the block the API serves for it (the bundle's own,
+// or the dashboard's for a legacy source of a published run, resolve.ts),
+// else nothing.
 export function sourcePresentation(source: SourceSummary): ResolvedPresentation {
   const own = source.presentation;
-  if (own != null && typeof own === "object" && !Array.isArray(own)) return own;
-  return legacySourcePresentation(source.source_id) ?? {};
+  return own != null && typeof own === "object" && !Array.isArray(own) ? own : {};
 }
 
 // An https address worth linking; anything else is left out.
@@ -381,15 +500,17 @@ function formatCoverageRate(covered: number, total: number): string {
     : "0.0% coverage";
 }
 
+// A reported-totals source publishes no buckets (its card and group cells
+// show no bar), so a missing value reads as empty.
 function performanceBuckets(
-  value: PerformanceBuckets,
+  value: PerformanceBuckets | undefined,
 ): TargetPerformanceBuckets {
   return {
-    withinBounds: value.within_bounds,
-    outsideBounds: value.outside_bounds,
-    farOutsideBounds: value.far_outside_bounds,
-    unavailable: value.unavailable,
-    total: value.total,
+    withinBounds: value?.within_bounds ?? 0,
+    outsideBounds: value?.outside_bounds ?? 0,
+    farOutsideBounds: value?.far_outside_bounds ?? 0,
+    unavailable: value?.unavailable ?? 0,
+    total: value?.total ?? 0,
   };
 }
 
@@ -478,7 +599,7 @@ export function buildSourceOverviews(
           }
         : undefined);
     const score = filteredCell ?? source.score;
-    const buckets = filteredCell?.performance_buckets ?? source.performance_buckets;
+    const buckets = filteredCell ? filteredCell.performance_buckets : source.performance_buckets;
     const covered = filteredCell?.evaluable ?? source.score.covered;
     const comparable = comparedFactCount(score);
     const coverageUniverse = filterActive
@@ -623,9 +744,10 @@ export function overviewCopy(
   const tagSentence = anyReported
     ? " Fact details show each reproduced figure’s gap tags, which record what the report " +
       "itself says about its own external comparison: definitional or coverage where its " +
-      "Source or Comments cell names a scope, and unsourced external where it names no " +
-      "source. A figure whose report cells state none of these reads “The report states no " +
-      "gap type”."
+      "Source or Comments cell, or a sentence of its text that we record, names a scope, and " +
+      "unsourced external where it names no source. A figure reads “The report states no gap " +
+      "type” when its Source and Comments cells, and any sentence of the report’s text " +
+      "recorded for it, state none of these."
     : "";
   return {
     neutralWording: true,
