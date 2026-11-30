@@ -232,9 +232,9 @@ on the stages' axis (narrowed with them):
 
 The local telemetry emitter service reports:
 
-- `resources` on each stage event and in the progress document: cores a stage
-  kept busy (CPU seconds over wall seconds) and memory at its start and end,
-  shown per stage in the Timeline's breakdown;
+- `resources` on each stage event and in the progress document. The Timeline's
+  breakdown shows the cores a stage kept busy (CPU seconds over wall seconds)
+  and the largest resident memory sampled from its start through its end.
 - `heartbeat_at`: a run that sends heartbeats is marked stalled after five
   minutes without one, instead of six hours;
 - `work` in the progress document (batches done of the stage's total, with the

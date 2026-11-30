@@ -22,6 +22,7 @@ import {
   sameStageSequence,
   solverSegments,
   stageCores,
+  stageMemoryBytes,
   stagePhase,
   stageStatistics,
   STALL_MS,
@@ -229,6 +230,29 @@ describe("buildTimeline, version 2 lifecycle", () => {
     // A completion without a start is instantaneous.
     expect(run.spans[0].end_ms).toBe(run.spans[0].start_ms);
     expect(run.current_stage).toBe("calibration");
+  });
+
+  test("a nested stage's heartbeat contributes to both stages' memory peaks", () => {
+    const run = buildTimeline(
+      {
+        ...documents,
+        events: [
+          { ...v2Event(1, 0, "calibration", "started"), resources: { rss_bytes: 2e9 } },
+          { ...v2Event(2, min(1), "solver_execution", "started"), resources: { rss_bytes: 3e9 } },
+          {
+            ...v2Event(3, min(2), "solver_execution", "progress", { event_type: "heartbeat" }),
+            details: undefined,
+            resources: { rss_bytes: 8e9 },
+          },
+          { ...v2Event(4, min(3), "solver_execution", "completed"), resources: { rss_bytes: 4e9 } },
+          { ...v2Event(5, min(4), "calibration", "completed"), resources: { rss_bytes: 5e9 } },
+          { ...v2Event(6, min(5), "complete", "completed"), resources: { rss_bytes: 10e9 } },
+        ],
+      },
+      T0 + min(5),
+    );
+    expect(run.spans.map(stageMemoryBytes)).toEqual([8e9, 8e9]);
+    expect(stageStatistics([run])[0]?.memory_max_bytes).toBe(8e9);
   });
 
   test("uses observer elapsed time for completion-only graph nodes", () => {
@@ -671,6 +695,34 @@ describe("process telemetry (resources, work, heartbeat, failure class)", () => 
     expect(stageCores(compile)).toBeCloseTo(1);
     expect(run.identity?.cpu_count).toBe(18);
     expect(run.identity?.git_commit).toBe("3598c38d");
+  });
+
+  test.each(["heartbeat", "progress"])("a stage's memory includes an in-stage %s peak", (type) => {
+    const documents = instrumented();
+    documents.events.splice(2, 0, {
+      time: at(min(5)),
+      type,
+      status: "running",
+      stage: "load_base_frame",
+      resources: { rss_bytes: 20e9, peak_rss_bytes: 30e9 },
+    });
+    const run = buildTimeline(documents, T0 + min(40));
+    expect(stageMemoryBytes(run.spans[0])).toBe(20e9);
+    expect(stageStatistics([run])[0]?.memory_max_bytes).toBe(20e9);
+  });
+
+  test("a stage without in-stage RSS samples uses its boundary readings", () => {
+    const documents = instrumented();
+    documents.events.splice(2, 0, {
+      time: at(min(5)),
+      type: "heartbeat",
+      status: "running",
+      stage: "load_base_frame",
+      resources: { peak_rss_bytes: 30e9 },
+    });
+    const run = buildTimeline(documents, T0 + min(40));
+    expect(stageMemoryBytes(run.spans[0])).toBe(9e9);
+    expect(stageStatistics([run])[0]?.memory_max_bytes).toBe(9e9);
   });
 
   test("reported batches give the current stage a measured remaining time", () => {
