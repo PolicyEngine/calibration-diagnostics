@@ -264,3 +264,17 @@ manifest, the collector's copy and both repositories' contract tests, then
 release a new package version and raise the dashboard's pinned version. The
 build monitor's tests read copies of three version 3 runs, in
 `frontend/lib/microcosm/fixtures/staging-contract/`; update those too.
+
+## License
+
+PolicyEngine releases the code in this repository under the [MIT
+License](LICENSE), and the documentation and other prose it wrote here under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Third-party
+reports, data and vendored files keep their own terms.
+
+The hosted backend and the optional `microcosm` extra depend on `policyengine`
+with its `us` extra, which brings in `policyengine-us` and
+`policyengine-core`; all three carry
+[AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html). The MIT License covers
+the code in this repository on its own. A combined work that includes those
+packages, such as a deployed application, falls under AGPL-3.0 as a whole.
