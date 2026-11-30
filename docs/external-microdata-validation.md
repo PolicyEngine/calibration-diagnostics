@@ -43,7 +43,7 @@ Yale's public scenario YAMLs) — engine-dependent, bigger lift.
 
 ## UI: separate tab
 
-New view under **Dataset accuracy → Cross-dataset comparison** (per Pavel):
+New view under **Dataset comparisons → Cross-dataset comparison** (per Pavel):
 benchmark-row × dataset matrix with error cells (fit-scale colors), a
 per-dataset summary header, and a coverage strip. No changes to existing views.
 

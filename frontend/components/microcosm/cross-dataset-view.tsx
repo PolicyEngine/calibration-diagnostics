@@ -10,6 +10,7 @@ import {
   CrossDatasetFactsView,
 } from "@/components/microcosm/cross-dataset-facts-view";
 import { SourceAcknowledgements } from "@/components/microcosm/source-acknowledgements";
+import { SourceCredit } from "@/components/microcosm/source-credit";
 import {
   useCountry,
   type Country,
@@ -470,7 +471,9 @@ function CrossDatasetOverviewView({ country }: { country: Country }) {
                         <p className="mt-1 text-xs text-muted-foreground">{source.periodsLabel}</p>
                       )}
                       {source.credit && (
-                        <p className="mt-1 text-xs text-muted-foreground">{source.credit}</p>
+                        <p className="mt-1 text-xs text-muted-foreground">
+                          <SourceCredit text={source.credit} reportUrl={source.reportUrl} />
+                        </p>
                       )}
                       {source.versionsLabel && (
                         <p className="mt-1 break-words font-mono text-[11px] text-muted-foreground">
@@ -482,10 +485,18 @@ function CrossDatasetOverviewView({ country }: { country: Country }) {
                 </div>
                 <div>
                   <div className="flex items-baseline justify-end">
+                    {/* A withheld source shows its compared-fact count alone,
+                        with no coverage percentage beside it. */}
                     <span className="flex items-baseline gap-2 text-base font-medium tabular-nums text-foreground/80">
-                      <span>{source.scoreLabel ?? source.comparedLabel}</span>
-                      <span aria-hidden="true">·</span>
-                      <span>{source.coverageRateLabel}</span>
+                      {source.scoreLabel != null ? (
+                        <>
+                          <span>{source.scoreLabel}</span>
+                          <span aria-hidden="true">·</span>
+                          <span>{source.coverageRateLabel}</span>
+                        </>
+                      ) : (
+                        <span>{source.comparedLabel}</span>
+                      )}
                     </span>
                   </div>
                   {source.scoreLabel != null ? (

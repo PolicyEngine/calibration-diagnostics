@@ -48,19 +48,22 @@ export interface SourceOverview {
   label: string;
   datasetVersion?: string;
   modelVersion?: string;
-  // The bundle's own description of the source's inputs (presentation block).
+  // The source's own description of its inputs (sourcePresentation).
   inputBasis?: string;
   // "System year 2025 · Input period EU-SILC 2023, income reference year 2022".
   periodsLabel?: string;
   // "Model EUROMOD BE_2025 · Dataset eu_silc_be".
   versionsLabel?: string;
-  // The bundle's credit and licence line for the source's figures.
+  // The source's credit and licence line for its figures, and the report it
+  // names when its address is known.
   credit?: string;
+  reportUrl?: string;
   // The summary measure's label (the mean of the source's capped fact-level
   // gaps); null when the measure is withheld (see summaryMeasureWithheld), and
   // then the card shows no bucket bar.
   scoreLabel: string | null;
-  // "22 compared facts", shown in place of a withheld summary measure.
+  // "22 of 726 facts compared", shown alone in place of a withheld summary
+  // measure (no coverage percentage beside it).
   comparedLabel: string;
   // Why a withheld source shows no summary measure; absent otherwise.
   summaryNote?: string;
@@ -135,10 +138,75 @@ export function presentableText(value: unknown): string | undefined {
   return trimmed ? trimmed : undefined;
 }
 
-function sourcePresentation(source: SourceSummary): SourcePresentation {
-  return source.presentation != null && typeof source.presentation === "object"
-    ? source.presentation
-    : {};
+// The one `presentation.kind` bundles write: totals reproduced from a
+// published report (a JRC EUROMOD country report's Annex 3), not produced by a
+// run of ours.
+export const PUBLISHED_TOTALS_KIND = "published_totals";
+
+// The input basis of every EUROMOD-on-EU-SILC figure, verbatim.
+export const EUROMOD_ON_SILC_INPUT_BASIS =
+  "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics.";
+
+// Shown for reproduced report totals whose source names no survey input.
+export const SILC_INCOME_YEAR_NOT_RECORDED = "SILC income year not recorded in this bundle";
+
+export const CC_BY_LICENCE = "CC BY 4.0";
+export const CC_BY_4_0_URL = "https://creativecommons.org/licenses/by/4.0/";
+
+// A source's presentation as the dashboard uses it: the bundle's block, plus
+// the report's web address where the dashboard records one.
+export interface ResolvedPresentation extends SourcePresentation {
+  report_url?: string;
+}
+
+// The published Belgium run (evaluation-f28ca06a0b0d2baf13c87f2f) predates
+// `presentation`, and its bundle bytes stay as published, so the labels of
+// its EUROMOD source live here, for that one source ID and only while its
+// bundle gives it no presentation of its own. Each value comes from a record
+// of that source: the system year from the four JRC rows its checkpoint
+// builder compares (microcosm-be-lineage out/v04b/evaluation/
+// build_source_checkpoints.py, v0.4 basis, each row `*_euromod_2023`), the
+// report from the Chronicle package manifest of the 2025 Belgian report
+// (jrc-euromod-be-baseline-statistics-2025). No record of that source states
+// its EU-SILC wave or income year, so it shows SILC_INCOME_YEAR_NOT_RECORDED.
+const LEGACY_SOURCE_PRESENTATIONS: ReadonlyMap<string, Readonly<ResolvedPresentation>> = new Map([
+  [
+    "euromod_be2025_jrc_silc",
+    {
+      kind: PUBLISHED_TOTALS_KIND,
+      input_basis: EUROMOD_ON_SILC_INPUT_BASIS,
+      system_year: "2023",
+      credit:
+        "EUROMOD figures published by the JRC and the Belgian EUROMOD national team in " +
+        "EUROMOD Country Report – Belgium 2021–2024, Annex 3 (Publications Office of the " +
+        "European Union, 2025). © European Union, 2025, CC BY 4.0. Reproduced from the " +
+        "report; we did not run EUROMOD. Changes: rows selected, printed millions of euro " +
+        "restated in euro, and each figure compared with a Chronicle fact.",
+      report_url:
+        "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2025-02/Y15_CR_BE_final.pdf",
+    },
+  ],
+]);
+
+// The dashboard's presentation for one legacy source ID, if it keeps one.
+export function legacySourcePresentation(
+  sourceId: string,
+): Readonly<ResolvedPresentation> | undefined {
+  return LEGACY_SOURCE_PRESENTATIONS.get(sourceId);
+}
+
+// A source's presentation: the bundle's own block when it has one, else the
+// dashboard's block for that legacy source ID, else nothing.
+export function sourcePresentation(source: SourceSummary): ResolvedPresentation {
+  const own = source.presentation;
+  if (own != null && typeof own === "object" && !Array.isArray(own)) return own;
+  return legacySourcePresentation(source.source_id) ?? {};
+}
+
+// An https address worth linking; anything else is left out.
+export function httpsUrl(value: unknown): string | undefined {
+  const text = presentableText(value);
+  return text && /^https:\/\//i.test(text) ? text : undefined;
 }
 
 // The number of facts a source was compared on: those with a relative gap,
@@ -150,14 +218,10 @@ export function comparedFactCount(
 }
 
 // A source whose figures are totals reproduced from a published report (for
-// example EUROMOD on EU-SILC from a JRC country report): its presentation
-// block states their input basis or credits the report's authors.
+// example EUROMOD on EU-SILC from a JRC country report), as its presentation
+// declares with `kind`. An input basis or a credit alone does not make one.
 export function isReportedTotalsSource(source: SourceSummary): boolean {
-  const presentation = sourcePresentation(source);
-  return (
-    presentableText(presentation.input_basis) != null ||
-    presentableText(presentation.credit) != null
-  );
+  return sourcePresentation(source).kind === PUBLISHED_TOTALS_KIND;
 }
 
 // Whether the page withholds the source's summary measure (the mean of its
@@ -187,30 +251,91 @@ export interface SourcePresentationLines {
   periodsLabel?: string;
   versionsLabel?: string;
   credit?: string;
+  // The report the credit names, when the dashboard records its address.
+  reportUrl?: string;
 }
 
-// The lines a source's card shows under its name, from the bundle's
-// `presentation` block and the source's model and dataset versions. Each line
-// is left out when the bundle gives nothing for it.
+// The input period line of a source's figures: "Input period ..." from its
+// presentation, or, for reproduced report totals that name none,
+// SILC_INCOME_YEAR_NOT_RECORDED.
+export function inputPeriodText(source: SourceSummary): string | undefined {
+  const inputPeriod = presentableText(sourcePresentation(source).input_period);
+  if (inputPeriod) return `Input period ${inputPeriod}`;
+  return isReportedTotalsSource(source) ? SILC_INCOME_YEAR_NOT_RECORDED : undefined;
+}
+
+// The lines a source's card shows under its name, from its presentation (see
+// sourcePresentation) and the source's model and dataset versions. Each line
+// is left out when the presentation gives nothing for it.
 export function sourcePresentationLines(source: SourceSummary): SourcePresentationLines {
   const presentation = sourcePresentation(source);
   const systemYear = presentableText(presentation.system_year);
-  const inputPeriod = presentableText(presentation.input_period);
   const modelVersion = presentableText(source.model_version);
   const datasetVersion = presentableText(source.dataset_version);
-  const join = (parts: (string | null)[]) => parts.filter(Boolean).join(" · ") || undefined;
+  const join = (parts: (string | null | undefined)[]) =>
+    parts.filter(Boolean).join(" · ") || undefined;
   return {
     inputBasis: presentableText(presentation.input_basis),
     periodsLabel: join([
       systemYear ? `System year ${systemYear}` : null,
-      inputPeriod ? `Input period ${inputPeriod}` : null,
+      inputPeriodText(source),
     ]),
     versionsLabel: join([
       modelVersion ? `Model ${modelVersion}` : null,
       datasetVersion ? `Dataset ${datasetVersion}` : null,
     ]),
     credit: presentableText(presentation.credit),
+    reportUrl: httpsUrl(presentation.report_url),
   };
+}
+
+// "JRC and the French EUROMOD national team, CC BY 4.0": the credit each
+// figure carries, cut from the source's full credit. A credit worded another
+// way is kept whole, so a figure never goes uncredited.
+export function shortCredit(credit: unknown): string | undefined {
+  const text = presentableText(credit);
+  if (!text) return undefined;
+  const team = /\bJRC and the (\S+) EUROMOD national team\b/.exec(text);
+  if (!team || !text.includes(CC_BY_LICENCE)) return text;
+  return `JRC and the ${team[1]} EUROMOD national team, ${CC_BY_LICENCE}`;
+}
+
+export interface TextSegment {
+  text: string;
+  href?: string;
+}
+
+// A full credit cut into text and links: "CC BY 4.0" links to the licence,
+// and the report's title ("EUROMOD Country Report – France 2022–2025") links
+// to the report when its https address is known. A credit that names no
+// report title gets a "Report (PDF)" link after it instead.
+export function creditSegments(credit: string, reportUrl?: string): TextSegment[] {
+  const links: { start: number; end: number; href: string }[] = [];
+  const licence = credit.indexOf(CC_BY_LICENCE);
+  if (licence >= 0) {
+    links.push({ start: licence, end: licence + CC_BY_LICENCE.length, href: CC_BY_4_0_URL });
+  }
+  const report = httpsUrl(reportUrl);
+  const title = report ? /EUROMOD Country Report – [^,(]+?(?=,| Annex|\(|$)/.exec(credit) : null;
+  const titleEnd = title ? title.index + title[0].length : -1;
+  const overlapsLicence =
+    title != null && licence >= 0 && title.index < licence + CC_BY_LICENCE.length && titleEnd > licence;
+  if (report && title && !overlapsLicence) {
+    links.push({ start: title.index, end: titleEnd, href: report });
+  }
+  links.sort((left, right) => left.start - right.start);
+  const segments: TextSegment[] = [];
+  let cursor = 0;
+  for (const link of links) {
+    if (link.start > cursor) segments.push({ text: credit.slice(cursor, link.start) });
+    segments.push({ text: credit.slice(link.start, link.end), href: link.href });
+    cursor = link.end;
+  }
+  if (cursor < credit.length) segments.push({ text: credit.slice(cursor) });
+  if (report && !(title && !overlapsLicence)) {
+    segments.push({ text: " " }, { text: "Report (PDF)", href: report });
+  }
+  return segments;
 }
 
 // Each distinct acknowledgement the page's sources carry, in source order, to
@@ -238,9 +363,10 @@ function formatMeanGap(value: string | null | undefined, neutral: boolean): stri
   return parsed == null ? "Not scored" : `${(parsed * 100).toFixed(1)}% mean error`;
 }
 
-function comparedFactsLabel(count: number): string {
+// "22 of 726 facts compared": a withheld source's count, shown alone.
+function comparedFactsLabel(count: number, universe: number): string {
   if (count === 0) return "No compared facts";
-  return `${count.toLocaleString("en-US")} compared ${count === 1 ? "fact" : "facts"}`;
+  return `${count.toLocaleString("en-US")} of ${universe.toLocaleString("en-US")} facts compared`;
 }
 
 function summaryNote(source: SourceSummary): string {
@@ -366,7 +492,7 @@ export function buildSourceOverviews(
       modelVersion: source.model_version,
       ...sourcePresentationLines(source),
       scoreLabel: withheld ? null : formatMeanGap(score.loss, neutral),
-      comparedLabel: comparedFactsLabel(comparable),
+      comparedLabel: comparedFactsLabel(comparable, coverageUniverse),
       summaryNote: withheld ? summaryNote(source) : undefined,
       coverageRateLabel: formatCoverageRate(covered, coverageUniverse),
       scoreScopeLabel: neutral
@@ -497,8 +623,9 @@ export function overviewCopy(
   const tagSentence = anyReported
     ? " Fact details show each reproduced figure’s gap tags, which record what the report " +
       "itself says about its own external comparison: definitional or coverage where its " +
-      "Source or Comments cell names a scope, unsourced external where it names no source, " +
-      "and unclassified where it names no reason."
+      "Source or Comments cell names a scope, and unsourced external where it names no " +
+      "source. A figure whose report cells state none of these reads “The report states no " +
+      "gap type”."
     : "";
   return {
     neutralWording: true,

@@ -17,28 +17,37 @@ import {
   splitDashboardPath,
 } from "./nav-items";
 
-function datasetAccuracyItems() {
-  const group = NAV_GROUPS.find((item) => item.label === "Dataset accuracy");
-  if (!group) throw new Error("Dataset accuracy nav group not found");
+function datasetComparisonItems() {
+  const group = NAV_GROUPS.find((item) => item.label === "Dataset comparisons");
+  if (!group) throw new Error("Dataset comparisons nav group not found");
   return group.items;
 }
 
 test("keeps calibration targets out of the sidebar", () => {
-  const items = datasetAccuracyItems();
+  const items = datasetComparisonItems();
 
   expect(items.some((item) => item.label === "Calibration targets")).toBe(false);
   expect(items.some((item) => item.href === "/microcosm/targets")).toBe(false);
 });
 
-test("places external checks at the bottom of dataset accuracy", () => {
-  const items = datasetAccuracyItems();
+test("no navigation heading words a comparison as accuracy", () => {
+  expect(NAV_GROUPS.map((group) => group.label)).toEqual([
+    "Dataset comparisons",
+    "Releases",
+    "Reference",
+  ]);
+  expect(NAV_GROUPS.some((group) => /accura/i.test(group.label))).toBe(false);
+});
+
+test("places external checks at the bottom of dataset comparisons", () => {
+  const items = datasetComparisonItems();
 
   expect(items.at(-1)?.href).toBe("https://www.policyengine.org/scorecard");
   expect(items.at(-1)?.label).toBe("External checks");
 });
 
 test("models the external checks icon separately from its label", () => {
-  const externalChecks = datasetAccuracyItems().find(
+  const externalChecks = datasetComparisonItems().find(
     (item) => item.href === "https://www.policyengine.org/scorecard",
   );
 
@@ -47,7 +56,7 @@ test("models the external checks icon separately from its label", () => {
 });
 
 test("targets path does not activate calibration fit", () => {
-  const items = datasetAccuracyItems();
+  const items = datasetComparisonItems();
   const calibrationFit = items.find((item) => item.label === "Calibration fit");
 
   if (!calibrationFit) {
@@ -59,7 +68,7 @@ test("targets path does not activate calibration fit", () => {
   expect(isActive("/microcosm/targets", calibrationFit)).toBe(false);
 });
 test("opens external navigation in a new tab without changing internal navigation", () => {
-  const items = datasetAccuracyItems();
+  const items = datasetComparisonItems();
   const externalChecks = items.find(
     (item) => item.href === "https://www.policyengine.org/scorecard",
   );
@@ -77,7 +86,7 @@ test("opens external navigation in a new tab without changing internal navigatio
 });
 
 test("preserves the Cross-dataset navigation label and route", () => {
-  const item = datasetAccuracyItems().find((candidate) => candidate.label === "Cross-dataset");
+  const item = datasetComparisonItems().find((candidate) => candidate.label === "Cross-dataset");
   expect(item).toEqual({
     href: "/microcosm/datasets",
     label: "Cross-dataset",
@@ -123,7 +132,7 @@ test("US navigation lists every page", () => {
 
 test("artifact-narrowed capabilities hide pages the release does not serve", () => {
   const groups = navGroupsForCountry("us", ["calibration", "targets"]);
-  expect(groups.map((group) => group.label)).toEqual(["Dataset accuracy"]);
+  expect(groups.map((group) => group.label)).toEqual(["Dataset comparisons"]);
   expect(groups[0].items.map((item) => item.href)).toEqual(["/microcosm"]);
 });
 

@@ -338,6 +338,54 @@ reads no checkpoint entries. A Belgium re-run changes, because its standalone
 source is now out of sample and recompiled snapshots classify non-Belgian
 Eurostat rows by country.
 
+### How the dashboard shows these fields
+
+The dashboard (`frontend/lib/cross-dataset/presentation.ts` and
+`fact-presentation.ts`) treats a source as reproduced report totals only when
+its `presentation.kind` is `published_totals`; an input basis or a credit
+alone does not make one. It shows no summary measure, bucket bar or group
+column for such a source, or for any source with 1 to 29 compared facts; the
+card shows the count alone ("22 of 726 facts compared"), with no coverage
+percentage beside it, and links to the source's facts. On those pages it
+numbers no source and words differences as gaps.
+
+Each figure of a reproduced source shows, in its fact-table cell and its
+accessible label:
+
+- the input basis, verbatim, from the cell's `input_basis` or the source's;
+- for an `input_carried` figure, right after it, "Carried from the uprated
+  input, not simulated (report flag N).", and the column header adds a note
+  whenever the page holds such a figure;
+- its system year (the cell's `policy_period`, or the benchmark period of a
+  native cell) and the source's input period, or "SILC income year not
+  recorded in this bundle" when the source names none;
+- the Chronicle fact it is compared with;
+- its gap tags, or "The report states no gap type" for an empty list, and
+  nothing when the cell has no `gap_tags` (no comparison); tags outside the
+  three never show;
+- "The report states its external figure ..." for a `*_stated` flag that is
+  `true`; the fact detail lists both flags as "Yes" or "Not stated";
+- a short credit cut from the full one: "JRC and the French EUROMOD national
+  team, CC BY 4.0".
+
+The column header, the source card and the fact detail show the full credit,
+with "CC BY 4.0" linked to <https://creativecommons.org/licenses/by/4.0/> and
+the report's title linked to the report when an https address is known (a
+figure's `estimate_source.report_url`). The fact detail also shows the
+tagger's `tag_evidence.note` under the report's Source and Comments cells.
+
+The published Belgium run (`evaluation-f28ca06a0b0d2baf13c87f2f`) gives
+`euromod_be2025_jrc_silc` no `presentation`, and its bytes stay as published.
+The dashboard supplies that one source ID, and only while its bundle has no
+`presentation`, with `kind` `published_totals`, the input-basis sentence
+above, system year 2023, a credit naming the JRC and the Belgian EUROMOD
+national team for the 2025 report (EUROMOD Country Report – Belgium
+2021–2024) and that report's address. The system year comes from the
+source's checkpoint builder, whose four compared JRC rows are all
+`*_euromod_2023`; the address comes from the Chronicle package manifest of
+that report. No record of the source states its EU-SILC wave or income year,
+so its figures read "SILC income year not recorded in this bundle".
+
 ## Publish frontend partitions
 
 After a full evaluation run, publish the web partitions from the same pinned

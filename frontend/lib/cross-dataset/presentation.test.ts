@@ -9,27 +9,35 @@ import type {
 } from "./artifact";
 import beSummaryJson from "./fixtures/be-frontend-bundle/summary.json";
 import {
+  CC_BY_4_0_URL,
   CROSS_DATASET_PAGE_TITLE,
+  EUROMOD_ON_SILC_INPUT_BASIS,
   GROUP_DIMENSIONS,
   MIN_COMPARED_FACTS,
+  PUBLISHED_TOTALS_KIND,
+  SILC_INCOME_YEAR_NOT_RECORDED,
   availableGroupDimensions,
   buildGroupRows,
   buildSourceOverviews,
   comparedFactCount,
+  creditSegments,
   crossDatasetUiState,
   geographyFilterOptions,
   groupFactsHref,
   isReportedTotalsSource,
+  legacySourcePresentation,
   orderSourceSummaries,
   overviewCopy,
   performanceBarLabel,
   sampleFilterOptions,
   presentableText,
+  shortCredit,
   showsSummaryMeasure,
   sourceAcknowledgements,
   sourceCompactLabel,
   sourceDisplayLabel,
   sourceFactsHref,
+  sourcePresentation,
   sourcePresentationLines,
   summaryMeasureWithheld,
   usesNeutralWording,
@@ -842,12 +850,21 @@ function groupCell(count: number, loss: string | null): GroupSourceSummary {
   };
 }
 
+// The credit the JRC checkpoint builder writes for France.
+const FR_CREDIT =
+  "EUROMOD J2.0+ figures published by the JRC and the French EUROMOD national team in " +
+  "EUROMOD Country Report – France 2022–2025, Annex 3 (Publications Office of the European " +
+  "Union, 2026). © European Union, 2026, CC BY 4.0. Reproduced from the report; we did not " +
+  "run EUROMOD. Changes: rows selected, printed millions of euro restated in euro, and each " +
+  "total compared with a Eurostat administrative total.";
+
 const reportedPresentation = {
+  kind: "published_totals",
   input_basis:
     "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics.",
   system_year: "2022–2025 (one row per tax-benefit system year)",
   input_period: "EU-SILC 2024 (FR_2024_c1), income reference year 2023",
-  credit: "Figures published by the JRC and the French EUROMOD national team, CC BY 4.0.",
+  credit: FR_CREDIT,
   acknowledgement: "EUROMOD figures here come from the published EUROMOD Country Reports.",
 };
 
@@ -891,7 +908,7 @@ test("a source under 30 compared facts shows no summary measure; one with 30 doe
   ];
   const [belowCard, atCard] = buildSourceOverviews(page, pageGroups);
   expect(belowCard.scoreLabel).toBeNull();
-  expect(belowCard.comparedLabel).toBe("29 compared facts");
+  expect(belowCard.comparedLabel).toBe("29 of 300 facts compared");
   expect(belowCard.summaryNote).toBe(
     "Fewer than 30 compared facts: each figure is compared on its own, with no summary measure.",
   );
@@ -967,7 +984,8 @@ test("the Belgium bundle withholds only its EUROMOD source's summary and numbers
 
   const cards = buildSourceOverviews(beSummary, []);
   expect(cards.map((card) => card.sourceId)).toEqual(ids);
-  expect(cards[0]).toMatchObject({ scoreLabel: null, comparedLabel: "4 compared facts" });
+  // The count stands alone, with no coverage percentage beside it.
+  expect(cards[0]).toMatchObject({ scoreLabel: null, comparedLabel: "4 of 726 facts compared" });
   expect(cards[1].scoreLabel).toBe("24.8% mean gap");
   expect(cards[2].scoreLabel).toBe("19.6% mean gap");
 
@@ -994,19 +1012,28 @@ test("reported totals never show a summary measure, however many facts they comp
   };
   expect(isReportedTotalsSource(reported)).toBe(true);
   expect(summaryMeasureWithheld(reported)).toBe(true);
-  const card = buildSourceOverviews({ ...euOnlySummary, sources: [reported] }, [])[0];
+  const card = buildSourceOverviews(
+    { ...euOnlySummary, fact_count: 726, sources: [reported] },
+    [],
+  )[0];
   expect(card.scoreLabel).toBeNull();
-  expect(card.comparedLabel).toBe("120 compared facts");
+  expect(card.comparedLabel).toBe("120 of 726 facts compared");
   expect(card.summaryNote).toBe(
     "Totals reproduced from a published report: each figure is compared on its own, with no summary measure.",
   );
-  // Periods alone do not make a source reported totals; an input basis or a
-  // credit does.
+  // Only `kind: "published_totals"` makes a source reported totals: periods,
+  // an input basis or a credit alone do not, nor does another kind.
+  expect(PUBLISHED_TOTALS_KIND).toBe("published_totals");
+  for (const presentation of [
+    { system_year: "2025" },
+    { credit: "Credit line." },
+    { input_basis: "Synthetic population calibrated to administrative totals." },
+    { kind: "synthetic_population", input_basis: EUROMOD_ON_SILC_INPUT_BASIS },
+  ]) {
+    expect(isReportedTotalsSource({ ...summary.sources[0], presentation })).toBe(false);
+  }
   expect(
-    isReportedTotalsSource({ ...summary.sources[0], presentation: { system_year: "2025" } }),
-  ).toBe(false);
-  expect(
-    isReportedTotalsSource({ ...summary.sources[0], presentation: { credit: "Credit line." } }),
+    isReportedTotalsSource({ ...summary.sources[0], presentation: { kind: "published_totals" } }),
   ).toBe(true);
   // A source with no compared facts has no measure to withhold.
   expect(summaryMeasureWithheld(withComparedFacts(0))).toBe(false);
@@ -1115,10 +1142,12 @@ test("a page with only reported totals compares figures and shows no summary sec
   );
   expect(copy.explainerLead).toContain("each of its figures is compared on its own");
   expect(copy.explainerLead).toContain("unsourced external where it names no source");
+  expect(copy.explainerLead).toContain("“The report states no gap type”");
+  expect(copy.explainerLead).not.toMatch(/unclassified/i);
   const card = buildSourceOverviews(euOnlySummary, euOnlyGroups)[0];
   expect(card).toMatchObject({
     scoreLabel: null,
-    comparedLabel: "7 compared facts",
+    comparedLabel: "7 of 73 facts compared",
     inputBasis: reportedPresentation.input_basis,
     credit: reportedPresentation.credit,
     periodsLabel:
@@ -1190,4 +1219,107 @@ test("each distinct acknowledgement shows once, in source order", () => {
   ]);
   expect(sourceAcknowledgements(summary.sources)).toEqual([]);
   expect(sourceAcknowledgements(beSummary.sources)).toEqual([]);
+});
+
+// The 2025 Belgian report's address, as the Chronicle package manifest records it.
+const BE_2025_REPORT_URL =
+  "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2025-02/Y15_CR_BE_final.pdf";
+
+test("the published Belgium bundle's EUROMOD source gets the dashboard's labels", () => {
+  const [euromod, axiom, euromodRun] = beSummary.sources;
+  // The published bundle gives the source no presentation; its bytes stay.
+  expect(euromod.presentation).toBeUndefined();
+  const presentation = sourcePresentation(euromod);
+  expect(presentation).toEqual(legacySourcePresentation("euromod_be2025_jrc_silc") ?? {});
+  expect(presentation).toMatchObject({
+    kind: "published_totals",
+    input_basis: EUROMOD_ON_SILC_INPUT_BASIS,
+    system_year: "2023",
+    report_url: BE_2025_REPORT_URL,
+  });
+  // No record of that source states its EU-SILC wave or income year.
+  expect(presentation.input_period).toBeUndefined();
+  expect(isReportedTotalsSource(euromod)).toBe(true);
+  expect(isReportedTotalsSource(axiom)).toBe(false);
+  expect(isReportedTotalsSource(euromodRun)).toBe(false);
+
+  const card = buildSourceOverviews(beSummary, [])[0];
+  expect(card).toMatchObject({
+    inputBasis: EUROMOD_ON_SILC_INPUT_BASIS,
+    periodsLabel: "System year 2023 · " + SILC_INCOME_YEAR_NOT_RECORDED,
+    reportUrl: BE_2025_REPORT_URL,
+    summaryNote:
+      "Totals reproduced from a published report: each figure is compared on its own, with no summary measure.",
+  });
+  expect(card.credit).toContain("JRC and the Belgian EUROMOD national team");
+  expect(card.credit).toContain("EUROMOD Country Report – Belgium 2021–2024");
+  expect(card.credit).toContain("© European Union, 2025, CC BY 4.0");
+  expect(shortCredit(card.credit)).toBe("JRC and the Belgian EUROMOD national team, CC BY 4.0");
+  // The fallback carries no acknowledgement of its own.
+  expect(sourceAcknowledgements(beSummary.sources)).toEqual([]);
+  // The Microcosm-BE cards keep their lines as the bundle gives them.
+  expect(buildSourceOverviews(beSummary, [])[1]).toMatchObject({
+    inputBasis: undefined,
+    credit: undefined,
+    reportUrl: undefined,
+  });
+});
+
+test("the Belgian fallback applies to that one source ID, and only without a presentation", () => {
+  const plain = beSummary.sources[0];
+  // A bundle that gives the source a presentation of its own wins.
+  const own = { kind: "published_totals", input_basis: "Bundle wording." };
+  expect(sourcePresentation({ ...plain, presentation: own })).toBe(own);
+  // Its 2026 successor, and every other ID, gets nothing from the dashboard.
+  for (const id of ["euromod_be2026_jrc_silc", "euromod_fr2026_jrc_silc", "microcosm_be_v04_axiom"]) {
+    expect(sourcePresentation({ ...plain, source_id: id })).toEqual({});
+    expect(isReportedTotalsSource({ ...plain, source_id: id })).toBe(false);
+  }
+  fc.assert(
+    fc.property(fc.string(), (id) => {
+      fc.pre(id !== "euromod_be2025_jrc_silc");
+      expect(legacySourcePresentation(id)).toBeUndefined();
+      expect(sourcePresentation({ ...plain, source_id: id })).toEqual({});
+      expect(summaryMeasureWithheld({ ...plain, source_id: id })).toBe(true); // 4 compared facts
+      expect(isReportedTotalsSource({ ...plain, source_id: id })).toBe(false);
+    }),
+    { numRuns: 300 },
+  );
+  // Inherited object keys are not IDs.
+  for (const id of ["constructor", "__proto__", "toString", "hasOwnProperty"]) {
+    expect(sourcePresentation({ ...plain, source_id: id })).toEqual({});
+  }
+});
+
+test("a credit links its licence, and its report when the address is known", () => {
+  const url = "https://example.test/jrc/Y16_CR_FR.pdf";
+  const segments = creditSegments(FR_CREDIT, url);
+  expect(segments.map((segment) => segment.text).join("")).toBe(FR_CREDIT);
+  expect(segments.filter((segment) => segment.href)).toEqual([
+    { text: "EUROMOD Country Report – France 2022–2025", href: url },
+    { text: "CC BY 4.0", href: CC_BY_4_0_URL },
+  ]);
+  expect(CC_BY_4_0_URL).toBe("https://creativecommons.org/licenses/by/4.0/");
+  // Without an https address only the licence is linked.
+  for (const reportUrl of [undefined, "http://example.test/report.pdf", "javascript:alert(1)"]) {
+    expect(
+      creditSegments(FR_CREDIT, reportUrl).filter((segment) => segment.href),
+    ).toEqual([{ text: "CC BY 4.0", href: CC_BY_4_0_URL }]);
+  }
+  // A credit that names no report title gets a report link after it.
+  expect(creditSegments("Figures by the JRC, CC BY 4.0.", url)).toEqual([
+    { text: "Figures by the JRC, " },
+    { text: "CC BY 4.0", href: CC_BY_4_0_URL },
+    { text: "." },
+    { text: " " },
+    { text: "Report (PDF)", href: url },
+  ]);
+});
+
+test("each figure's short credit names the JRC and the national team under CC BY 4.0", () => {
+  expect(shortCredit(FR_CREDIT)).toBe("JRC and the French EUROMOD national team, CC BY 4.0");
+  // A credit worded another way is kept whole, never dropped.
+  expect(shortCredit("Figures by the JRC.")).toBe("Figures by the JRC.");
+  expect(shortCredit("  ")).toBeUndefined();
+  expect(shortCredit(undefined)).toBeUndefined();
 });

@@ -8,10 +8,15 @@ import type {
 import type { Country } from "@/components/layout/country-context";
 import { DEFAULT_COUNTRY, isCountry } from "@policyengine/calibration-tree/countries";
 import {
+  httpsUrl,
+  inputPeriodText,
   isReportedTotalsSource,
   presentableText,
+  SILC_INCOME_YEAR_NOT_RECORDED,
+  shortCredit,
   sourceAcknowledgements,
   sourceDisplayLabel,
+  sourcePresentation,
   sourcePresentationLines,
   summaryMeasureWithheld,
   usesNeutralWording,
@@ -53,19 +58,31 @@ export interface FactSourceRowView {
   // figures are compared one by one: the cell shows no percentage and names
   // the Chronicle fact the figure is compared with.
   figureByFigure: boolean;
+  // On each reproduced report total: its input basis, verbatim, and for a
+  // figure carried from the input rather than simulated, INPUT_CARRIED_NOTE
+  // right after it.
+  inputBasisLine?: string;
+  inputCarriedNote?: string;
   // "System year 2022": the tax-benefit system year this figure describes.
   systemYearLabel?: string;
   // "Input period EU-SILC 2024, income reference year 2023": the survey input
-  // behind a reproduced report total, on each of its figures.
+  // behind a reproduced report total, on each of its figures (or
+  // SILC_INCOME_YEAR_NOT_RECORDED when the source names none).
   inputPeriodLine?: string;
   // "Compared with Eurostat €32.77B".
   benchmarkLine?: string;
-  // "Gap tag: Unclassified", for a figure the bundle tags; "Gap tag not
-  // recorded" for a reproduced report total that carries no tag.
+  // "Gap tag: Coverage" or "Gap tags: Definitional, Coverage" for a figure
+  // whose report cells state a gap type; NO_GAP_TYPE_STATED when they state
+  // none; absent when the figure has no recorded comparison.
   gapLabel?: string;
-  // Notes on the report's own external figure when the bundle flags it as
-  // survey-based or as covering more than private households.
+  // Notes on the report's own external figure when its cells state that the
+  // figure is survey-based or covers more than private households.
   externalFlags: string[];
+  // "JRC and the French EUROMOD national team, CC BY 4.0", on each
+  // reproduced report total.
+  creditLine?: string;
+  // The report a reproduced figure comes from, when its address is known.
+  reportUrl?: string;
 }
 
 // One gap tag with its label and what it means.
@@ -118,16 +135,20 @@ export interface FactSourceDetailView extends FactSourceRowView {
   // The source's own description of its inputs and results (bundle text).
   inputBasis?: string;
   sourceProvenance?: string;
-  // The source's credit and licence line, and its periods line.
+  // The source's full credit and licence line, the report it names when its
+  // address is known, and its periods line.
   credit?: string;
+  reportUrl?: string;
   periodsLabel?: string;
   // The source's system years and input period, as the bundle words them.
   systemYearsLabel?: string;
   inputPeriodLabel?: string;
   gapTags: GapTagView[];
-  // The report text behind the gap tags: PDF page, Source and Comments cells.
+  // The report text behind the gap tags: PDF page, Source and Comments
+  // cells, and the tagger's reading of them when recorded.
   tagEvidence: DisplayField[];
-  // The two flags on the report's external figure, Yes or No, when recorded.
+  // What the report's cells state about its external figure, "Yes" or "Not
+  // stated", when recorded.
   externalFlagFields: DisplayField[];
   // Reproduced report totals carry no sampling uncertainty, so their detail
   // lists none; on a page a withheld source reaches, a source lists its
@@ -353,6 +374,19 @@ function statusLabel(status: string): string {
 // source carried the estimate from its input data without simulating it.
 export const INPUT_CARRIED_LABEL = "Input carried, not simulated";
 
+// Follows the input basis ("EUROMOD totals simulated on ...") on a reproduced
+// report total the report flags Simulated = N, so it never reads as simulated.
+export const INPUT_CARRIED_NOTE =
+  "Carried from the uprated input, not simulated (report flag N).";
+
+// The column header's note when any figure in the column is carried.
+export const INPUT_CARRIED_COLUMN_NOTE =
+  "Figures marked “Input carried” in this column are carried from the uprated input, " +
+  "not simulated (report flag N).";
+
+// A figure whose report cells state no gap type.
+export const NO_GAP_TYPE_STATED = "The report states no gap type";
+
 function estimateBasisLabel(basis: string | undefined): string {
   if (!basis) return "Not recorded";
   if (basis === "input_carried") return INPUT_CARRIED_LABEL;
@@ -403,49 +437,52 @@ export function estimateSourceView(
   };
 }
 
-export const GAP_TAG_LABELS: Record<string, string> = {
+// The three gap tags, the only ones (docs/cross-dataset-api.md, "Checkpoint
+// fields"), with their labels.
+export const GAP_TAG_LABELS: Readonly<Record<string, string>> = {
   definitional: "Definitional",
   coverage: "Coverage",
   unsourced_external: "Unsourced external figure",
-  unclassified: "Unclassified",
 };
 
 // What each tag records about the report's own comparison with its External
-// column (docs/cross-dataset-api.md, "Checkpoint fields").
-const GAP_TAG_DESCRIPTIONS: Record<string, string> = {
+// column.
+const GAP_TAG_DESCRIPTIONS: Readonly<Record<string, string>> = {
   definitional: "The report’s Source or Comments cell names what its external figure counts.",
   coverage: "The report’s Source or Comments cell names whom or where its external figure covers.",
   unsourced_external: "The report names no source for its external figure.",
-  unclassified: "The report names no reason for a difference from its external figure.",
 };
 
-// Shown for a reproduced report total whose cell carries no gap tag, so a
-// figure never appears without one.
-export const GAP_TAG_NOT_RECORDED = "Gap tag not recorded";
+function isGapTag(key: string): boolean {
+  return Object.prototype.hasOwnProperty.call(GAP_TAG_LABELS, key);
+}
 
-// A cell's gap tags in the bundle's order, each once; anything that is not a
-// non-empty string is left out.
+// A cell's gap tags in the bundle's order, each once. Only the three tags are
+// kept; anything else is left out.
 export function gapTagViews(tags: unknown): GapTagView[] {
   if (!Array.isArray(tags)) return [];
   const seen = new Set<string>();
   const views: GapTagView[] = [];
   for (const tag of tags) {
     const key = presentableText(tag);
-    if (!key || seen.has(key)) continue;
+    if (!key || !isGapTag(key) || seen.has(key)) continue;
     seen.add(key);
-    views.push({
-      key,
-      label: GAP_TAG_LABELS[key] ?? sentenceIdentifier(key),
-      description: GAP_TAG_DESCRIPTIONS[key],
-    });
+    views.push({ key, label: GAP_TAG_LABELS[key], description: GAP_TAG_DESCRIPTIONS[key] });
   }
   return views;
 }
 
-// "Gap tag: Unclassified" or "Gap tags: Definitional, Coverage".
+// "Gap tag: Coverage" or "Gap tags: Definitional, Coverage".
 export function gapTagLabel(tags: readonly GapTagView[]): string | undefined {
   if (!tags.length) return undefined;
   return (tags.length === 1 ? "Gap tag: " : "Gap tags: ") + tags.map((tag) => tag.label).join(", ");
+}
+
+// A cell's gap line: its tags, NO_GAP_TYPE_STATED for an empty list (the
+// report states no gap type), and nothing when the cell has no comparison.
+export function cellGapLabel(tags: unknown): string | undefined {
+  if (!Array.isArray(tags)) return undefined;
+  return gapTagLabel(gapTagViews(tags)) ?? NO_GAP_TYPE_STATED;
 }
 
 function periodValue(period: string | undefined): string | undefined {
@@ -454,45 +491,43 @@ function periodValue(period: string | undefined): string | undefined {
   return presentableText(separator >= 0 ? period.slice(separator + 1) : undefined);
 }
 
-// The tax-benefit system year one figure describes, for a source whose
-// presentation names its system years: the cell's policy period, or, for a
-// period-native cell (one checkpoint row per system year, compared with the
-// Chronicle fact of the same year), its benchmark period.
-function figureSystemYear(source: SourceSummary, cell: FactSourceCell): string | undefined {
-  if (!presentableText(source.presentation?.system_year)) return undefined;
+// The tax-benefit system year one reproduced report total describes: the
+// cell's policy period (the bundle writes the row's system year there), or,
+// for a period-native cell (one checkpoint row per system year, compared with
+// the Chronicle fact of the same year), its benchmark period.
+function figureSystemYear(cell: FactSourceCell): string | undefined {
   return (
     periodValue(cell.policy_period) ??
     (cell.period_treatment === "native" ? periodValue(cell.benchmark_period) : undefined)
   );
 }
 
+// Each flag reads as what the report's cells state; `false` means they do not
+// say so, never that the external figure was checked and found otherwise.
+const EXTERNAL_FLAGS = [
+  {
+    key: "external_survey_based_stated",
+    label: "Report states the external figure is survey-based",
+    note: "The report states its external figure is survey-based",
+  },
+  {
+    key: "external_scope_beyond_private_households_stated",
+    label: "Report states the external figure covers more than private households",
+    note: "The report states its external figure covers more than private households",
+  },
+] as const;
+
 function externalFlags(cell: FactSourceCell): string[] {
-  const flags: string[] = [];
-  if (cell.external_survey_based === true) {
-    flags.push("The report’s external figure is survey-based");
-  }
-  if (cell.external_scope_beyond_private_households === true) {
-    flags.push("The report’s external figure covers more than private households");
-  }
-  return flags;
+  return EXTERNAL_FLAGS.filter((flag) => cell[flag.key] === true).map((flag) => flag.note);
 }
 
 function externalFlagFields(cell: FactSourceCell): DisplayField[] {
-  const yesNo = (value: boolean) => (value ? "Yes" : "No");
-  const fields: DisplayField[] = [];
-  if (typeof cell.external_survey_based === "boolean") {
-    fields.push({
-      label: "External figure survey-based",
-      value: yesNo(cell.external_survey_based),
-    });
-  }
-  if (typeof cell.external_scope_beyond_private_households === "boolean") {
-    fields.push({
-      label: "External figure covers more than private households",
-      value: yesNo(cell.external_scope_beyond_private_households),
-    });
-  }
-  return fields;
+  return EXTERNAL_FLAGS.flatMap((flag) => {
+    const value = cell[flag.key];
+    return typeof value === "boolean"
+      ? [{ label: flag.label, value: value ? "Yes" : "Not stated" }]
+      : [];
+  });
 }
 
 function tagEvidenceFields(cell: FactSourceCell): DisplayField[] {
@@ -512,6 +547,8 @@ function tagEvidenceFields(cell: FactSourceCell): DisplayField[] {
   if (typeof evidence.comments === "string") {
     fields.push({ label: "Report Comments cell", value: reportCell(evidence.comments) });
   }
+  const note = presentableText(evidence.note);
+  if (note) fields.push({ label: "Our reading of the report text", value: note });
   return fields;
 }
 
@@ -549,12 +586,24 @@ function sourceRowView(
     !figureByFigure && Number.isFinite(error) && cell.absolute_relative_error != null
       ? (error * 100).toFixed(1) + (neutral ? "% gap" : "% error")
       : "";
-  const systemYear = supported ? figureSystemYear(source, cell) : undefined;
+  // A reproduced report total names, on each figure, its input basis, its
+  // system year, its survey input and its credit: the cell's own (the bundle
+  // writes them on each figure), else its source's.
+  const reported = supported && isReportedTotalsSource(source);
+  const presentation = sourcePresentation(source);
+  const systemYear = reported ? figureSystemYear(cell) : undefined;
   const systemYearLabel = systemYear ? "System year " + systemYear : undefined;
-  const reported = isReportedTotalsSource(source);
-  const inputPeriod =
-    reported && supported ? presentableText(source.presentation?.input_period) : undefined;
-  const inputPeriodLine = inputPeriod ? "Input period " + inputPeriod : undefined;
+  const inputPeriodLine = reported ? inputPeriodText(source) : undefined;
+  const inputBasisLine = reported
+    ? (presentableText(cell.input_basis) ?? presentableText(presentation.input_basis))
+    : undefined;
+  const inputCarriedNote = reported && inputCarried ? INPUT_CARRIED_NOTE : undefined;
+  const creditLine = reported
+    ? shortCredit(presentableText(cell.credit) ?? presentation.credit)
+    : undefined;
+  const reportUrl = reported
+    ? (httpsUrl(cell.estimate_source?.report_url) ?? httpsUrl(presentation.report_url))
+    : undefined;
   const benchmarkLine =
     figureByFigure && supported && cell.benchmark_value != null
       ? "Compared with " +
@@ -562,26 +611,23 @@ function sourceRowView(
         " " +
         formatFactValue(cell.benchmark_value, fact.unit)
       : undefined;
-  const gapLabel = supported
-    ? (gapTagLabel(gapTagViews(cell.gap_tags)) ?? (reported ? GAP_TAG_NOT_RECORDED : undefined))
-    : undefined;
+  const gapLabel = supported ? cellGapLabel(cell.gap_tags) : undefined;
   const flags = supported ? externalFlags(cell) : [];
-  const inputBasis = reported ? presentableText(source.presentation?.input_basis) : undefined;
-  const credit = reported ? presentableText(source.presentation?.credit) : undefined;
   const reason = reasonLabel(cell.reason_code);
   const spokenStatus = displayStatus.replaceAll(" · ", ", ");
   const aria = supported
     ? [
         sourceLabel + ": " + spokenStatus,
         "estimate " + estimate,
+        inputBasisLine,
+        inputCarriedNote,
         systemYearLabel,
         inputPeriodLine,
         benchmarkLine,
         displayError || undefined,
         gapLabel,
         ...flags,
-        inputBasis,
-        credit,
+        creditLine,
       ]
         .filter((part): part is string => part != null)
         .join("; ")
@@ -595,11 +641,42 @@ function sourceRowView(
     supported,
     inputCarried,
     figureByFigure,
+    inputBasisLine,
+    inputCarriedNote,
     systemYearLabel,
     inputPeriodLine,
     benchmarkLine,
     gapLabel,
     externalFlags: flags,
+    creditLine,
+    reportUrl,
+  };
+}
+
+// The notes a fact table's column header shows under a source's name: its
+// input basis, its periods and, when any figure on the page is carried from
+// the input, INPUT_CARRIED_COLUMN_NOTE; then its full credit, linked to the
+// report when a figure on the page (or the dashboard) records its address.
+export interface FactColumnHeaderView {
+  notes: string[];
+  credit?: string;
+  reportUrl?: string;
+}
+
+export function factColumnHeader(
+  source: SourceSummary,
+  rows: readonly FactRowView[],
+): FactColumnHeaderView {
+  const lines = sourcePresentationLines(source);
+  const cells = rows
+    .map((row) => row.sourceCells[source.source_id])
+    .filter((cell): cell is FactSourceRowView => cell != null);
+  const carried = cells.some((cell) => cell.inputCarriedNote != null);
+  return {
+    notes: [lines.inputBasis, lines.periodsLabel, carried ? INPUT_CARRIED_COLUMN_NOTE : undefined]
+      .filter((line): line is string => line != null),
+    credit: lines.credit,
+    reportUrl: cells.find((cell) => cell.reportUrl)?.reportUrl ?? lines.reportUrl,
   };
 }
 
@@ -645,14 +722,19 @@ function sourceDetailView(
   const row = sourceRowView(fact, source, neutral);
   const cell = fact.sources[source.source_id];
   const lines = sourcePresentationLines(source);
+  const presentation = sourcePresentation(source);
+  const reported = isReportedTotalsSource(source);
   const sourceFields = {
-    inputBasis: lines.inputBasis,
+    inputBasis: row.inputBasisLine ?? lines.inputBasis,
     sourceProvenance: presentableText(source.provenance),
-    credit: lines.credit,
+    credit: presentableText(cell?.credit) ?? lines.credit,
+    reportUrl: row.reportUrl ?? lines.reportUrl,
     periodsLabel: lines.periodsLabel,
-    systemYearsLabel: presentableText(source.presentation?.system_year),
-    inputPeriodLabel: presentableText(source.presentation?.input_period),
-    showsUncertainty: !isReportedTotalsSource(source),
+    systemYearsLabel: presentableText(presentation.system_year),
+    inputPeriodLabel:
+      presentableText(presentation.input_period) ??
+      (reported ? SILC_INCOME_YEAR_NOT_RECORDED : undefined),
+    showsUncertainty: !reported,
     gapTileTitle: neutral ? "Absolute relative gap" : "Absolute relative error",
   };
   if (!cell) {

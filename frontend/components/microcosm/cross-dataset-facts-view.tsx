@@ -21,10 +21,12 @@ import type {
   FactsPage,
 } from "@/lib/cross-dataset/artifact";
 import { SourceAcknowledgements } from "@/components/microcosm/source-acknowledgements";
+import { SourceCredit } from "@/components/microcosm/source-credit";
 import {
   buildFactDetailView,
   buildFactRowView,
   factCatalogHref,
+  factColumnHeader,
   factSortOptions,
   parseFactCatalogParams,
   type DisplayField,
@@ -33,7 +35,6 @@ import {
 import {
   sourceAcknowledgements,
   sourceDisplayLabel,
-  sourcePresentationLines,
   usesNeutralWording,
 } from "@/lib/cross-dataset/presentation";
 
@@ -383,12 +384,10 @@ export function CrossDatasetFactsView({ search }: { search: string }) {
                     Observation
                   </th>
                   {selectedSources.map((source) => {
-                    // A source's input basis, periods and credit label every
-                    // figure in its column, once per column.
-                    const lines = sourcePresentationLines(source);
-                    const notes = [lines.inputBasis, lines.periodsLabel, lines.credit].filter(
-                      (line): line is string => line != null,
-                    );
+                    // The header states the column's input basis, periods and
+                    // full credit; each figure below repeats its own input
+                    // basis, years and short credit, however far down it sits.
+                    const header = factColumnHeader(source, rows);
                     return (
                       <th
                         scope="col"
@@ -396,7 +395,7 @@ export function CrossDatasetFactsView({ search }: { search: string }) {
                         className="min-w-[220px] px-4 py-2.5 align-top"
                       >
                         {sourceDisplayLabel(source)}
-                        {notes.map((note) => (
+                        {header.notes.map((note) => (
                           <span
                             key={note}
                             className="mt-1 block text-[11px] font-normal normal-case tracking-normal"
@@ -404,6 +403,13 @@ export function CrossDatasetFactsView({ search }: { search: string }) {
                             {note}
                           </span>
                         ))}
+                        {header.credit && (
+                          <SourceCredit
+                            text={header.credit}
+                            reportUrl={header.reportUrl}
+                            className="mt-1 block text-[11px] font-normal normal-case tracking-normal"
+                          />
+                        )}
                       </th>
                     );
                   })}
@@ -451,11 +457,14 @@ export function CrossDatasetFactsView({ search }: { search: string }) {
                             </div>
                           )}
                           {[
+                            cell.inputBasisLine,
+                            cell.inputCarriedNote,
                             cell.systemYearLabel,
                             cell.inputPeriodLine,
                             cell.benchmarkLine,
                             cell.gapLabel,
                             ...cell.externalFlags,
+                            cell.creditLine,
                           ]
                             .filter((line): line is string => line != null)
                             .map((line) => (
@@ -664,11 +673,16 @@ export function CrossDatasetFactDetailView({
                     {cell.inputBasis && (
                       <p className="mt-1.5 text-xs text-muted-foreground">{cell.inputBasis}</p>
                     )}
+                    {cell.inputCarriedNote && (
+                      <p className="mt-1 text-xs text-muted-foreground">{cell.inputCarriedNote}</p>
+                    )}
                     {cell.periodsLabel && (
                       <p className="mt-1 text-xs text-muted-foreground">{cell.periodsLabel}</p>
                     )}
                     {cell.credit && (
-                      <p className="mt-1 text-xs text-muted-foreground">{cell.credit}</p>
+                      <p className="mt-1 text-xs text-muted-foreground">
+                        <SourceCredit text={cell.credit} reportUrl={cell.reportUrl} />
+                      </p>
                     )}
                     {cell.sourceProvenance && (
                       <p className="mt-1 text-xs text-muted-foreground">{cell.sourceProvenance}</p>
@@ -710,17 +724,20 @@ export function CrossDatasetFactDetailView({
                       </div>
                       {cell.figureByFigure ? (
                         // A figure compared on its own shows its gap tags,
-                        // not a percentage.
-                        <div className="rounded-md border border-border p-3">
-                          <div className="font-mono text-[11px] text-muted-foreground">
-                            Gap tags
+                        // not a percentage; a figure with no recorded
+                        // comparison shows neither.
+                        cell.gapLabel != null && (
+                          <div className="rounded-md border border-border p-3">
+                            <div className="font-mono text-[11px] text-muted-foreground">
+                              Gap tags
+                            </div>
+                            <div className="mt-1 text-sm font-semibold">
+                              {cell.gapTags.length
+                                ? cell.gapTags.map((tag) => tag.label).join(", ")
+                                : cell.gapLabel}
+                            </div>
                           </div>
-                          <div className="mt-1 text-sm font-semibold">
-                            {cell.gapTags.length
-                              ? cell.gapTags.map((tag) => tag.label).join(", ")
-                              : (cell.gapLabel ?? "None recorded")}
-                          </div>
-                        </div>
+                        )
                       ) : (
                         <div className="rounded-md border border-border p-3">
                           <div className="font-mono text-[11px] text-muted-foreground">
@@ -769,14 +786,14 @@ export function CrossDatasetFactDetailView({
                       </div>
                     )}
 
-                    {(cell.gapTags.length > 0 ||
+                    {(cell.gapLabel != null ||
                       cell.externalFlags.length > 0 ||
                       cell.tagEvidence.length > 0 ||
                       cell.externalFlagFields.length > 0) && (
                       <div className="rounded-md border border-border bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
                         <div className="font-mono text-[11px]">Gap tags</div>
-                        {cell.gapTags.length === 0 && (
-                          <p className="mt-1 text-foreground">{cell.gapLabel ?? "None recorded"}</p>
+                        {cell.gapTags.length === 0 && cell.gapLabel != null && (
+                          <p className="mt-1 text-foreground">{cell.gapLabel}</p>
                         )}
                         <ul className="mt-1 space-y-0.5 text-foreground">
                           {cell.gapTags.map((tag) => (
@@ -873,7 +890,9 @@ export function CrossDatasetFactDetailView({
                               ? [{ label: "Input period", value: cell.inputPeriodLabel }]
                               : []),
                             { label: "Population period", value: cell.populationPeriodLabel },
-                            ...(cell.systemYearLabel && cell.policyPeriodLabel === "Not available"
+                            // A reproduced figure's policy period is its
+                            // system year, listed above.
+                            ...(cell.systemYearLabel
                               ? []
                               : [{ label: "Policy period", value: cell.policyPeriodLabel }]),
                             { label: "Period treatment", value: cell.periodTreatmentLabel },

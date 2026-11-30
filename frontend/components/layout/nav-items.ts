@@ -19,11 +19,12 @@ export interface NavItem {
   also?: string[];
 }
 
-// Grouped by what the reader is doing: judging accuracy (the two validation
-// legs, then the blind spots), managing releases, or looking things up.
+// Grouped by what the reader is doing: comparing datasets with published facts
+// (the two validation legs, then the blind spots), managing releases, or
+// looking things up.
 export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
-    label: "Dataset accuracy",
+    label: "Dataset comparisons",
     items: [
       { href: "/microcosm", label: "Calibration fit", capability: "calibration" },
       {

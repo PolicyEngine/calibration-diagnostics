@@ -50,6 +50,8 @@ export interface SourceScore {
   covered: number;
   scored: number;
   relative_error_count?: number;
+  // Both null for a source whose checkpoint has `presentation` (its figures
+  // are compared one by one, never summarised).
   display_score: string | null;
   loss: string | null;
 }
@@ -64,8 +66,12 @@ export interface PerformanceBuckets {
 
 // How a source describes its own inputs, written by the bundle from the
 // source's checkpoint (fixed keys, each an optional non-empty string). The
-// dashboard shows the bundle's wording; it keeps none of its own.
+// dashboard shows the bundle's wording; it keeps its own only for the one
+// published source that predates this block (presentation.ts).
 export interface SourcePresentation {
+  // What the source's figures are. "published_totals", the only value, marks
+  // totals reproduced from a published report rather than produced by a run.
+  kind?: string;
   // What the estimates are, e.g. totals simulated on survey input.
   input_basis?: string;
   // The policy system year the estimates describe.
@@ -110,7 +116,8 @@ export interface GroupSourceSummary {
   evaluable: number;
   scored: number;
   relative_error_count?: number;
-  display_score: string | null;
+  // Absent, not null, for a source whose checkpoint has `presentation`.
+  display_score?: string | null;
   loss?: string | null;
   performance_buckets: PerformanceBuckets;
   reason_codes: Record<string, number>;
@@ -151,11 +158,13 @@ export interface EstimateSource {
 
 // The report text behind a cell's gap tags: the page the row is printed on
 // and the report's own Source and Comments cells, verbatim ("" or "-" when
-// the report leaves them blank).
+// the report leaves them blank), and optionally the tagger's one-line reading
+// of those cells.
 export interface TagEvidence {
   pdf_page: number;
   source: string;
   comments: string;
+  note?: string;
 }
 
 export interface FactSourceCell {
@@ -184,14 +193,22 @@ export interface FactSourceCell {
   benchmark_basis?: string;
   absolute_relative_error?: string | null;
   alignment?: Record<string, unknown>;
-  // Why a compared gap may arise: definitional, coverage,
-  // unsourced_external, or unclassified (alone). Checkpoint rows only.
+  // On each figure of a source whose checkpoint has `presentation`: that
+  // source's input basis and credit, verbatim. Its `policy_period` is then
+  // the figure's tax-benefit system year.
+  input_basis?: string;
+  credit?: string;
+  // The gap types the report's own cells state for its comparison with its
+  // External figure, from definitional, coverage and unsourced_external. An
+  // empty list means the report states no gap type; a cell without the key
+  // has no comparison. Checkpoint rows only.
   gap_tags?: string[];
   tag_evidence?: TagEvidence;
-  // Whether the report's External figure is survey-based, or covers more
-  // than private households. Present and false when checked and not.
-  external_survey_based?: boolean;
-  external_scope_beyond_private_households?: boolean;
+  // Whether the report's cells state that its External figure is
+  // survey-based, or covers more than private households. False means the
+  // report does not say so, not that it was checked and found otherwise.
+  external_survey_based_stated?: boolean;
+  external_scope_beyond_private_households_stated?: boolean;
 }
 
 export interface CrossDatasetFact {
