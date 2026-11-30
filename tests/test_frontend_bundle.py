@@ -902,6 +902,9 @@ COMPARISON_FIELDS = {
     "external_scope_beyond_private_households_stated",
 }
 FIGURE_LABEL_FIELDS = {"input_basis", "credit", "policy_period"}
+# The labels only a reproduced-totals figure carries. Every cell whose
+# capability states a policy period carries it, on main as here.
+REPRODUCED_FIGURE_LABEL_FIELDS = {"input_basis", "credit"}
 
 
 def standalone_summary(**extra: Any) -> dict[str, Any]:
@@ -1459,7 +1462,9 @@ def test_belgium_page_acknowledges_only_the_reproduced_figures(
     rows = json.loads((output / "facts" / "00001.json").read_text())["rows"]
     for row in rows:
         for source_id in ("microcosm_be_v04_axiom", "microcosm_be_v04_euromod"):
-            assert not FIGURE_LABEL_FIELDS & set(row["sources"][source_id])
+            # Our own runs gain no reproduced-figure label. A Microcosm cell
+            # keeps the policy period its capability states, as it does on main.
+            assert not REPRODUCED_FIGURE_LABEL_FIELDS & set(row["sources"][source_id])
     figures = [
         row["sources"]["euromod_be2026_jrc_silc"]
         for row in rows

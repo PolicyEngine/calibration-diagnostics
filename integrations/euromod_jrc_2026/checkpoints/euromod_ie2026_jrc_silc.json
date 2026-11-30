@@ -8,11 +8,12 @@
   "population_year": 2024,
   "provenance": "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics. Published in the JRC EUROMOD Country Report – Ireland 2022–2025 (2026), Annex 3, table A3.4; input EU-SILC 2024 (IE_2024_b1). Each total is compared with the Eurostat administrative total for the same concept and year.",
   "presentation": {
+    "kind": "published_totals",
     "input_basis": "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics.",
     "system_year": "2022–2025 (one row per tax-benefit system year)",
     "input_period": "EU-SILC 2024 (IE_2024_b1), income reference period the previous calendar year (2023)",
     "credit": "EUROMOD J2.0+ figures published by the JRC and the Irish EUROMOD national team in EUROMOD Country Report – Ireland 2022–2025, Annex 3 (Publications Office of the European Union, 2026). © European Union, 2026, CC BY 4.0. Reproduced from the report; we did not run EUROMOD. Changes: rows selected, printed millions of euro restated in euro, and each total compared with a Eurostat administrative total.",
-    "acknowledgement": "EUROMOD figures here come from the published EUROMOD Country Reports (EUROMOD J2.0+, tax-benefit systems 2022–2025); we did not run EUROMOD. The Joint Research Centre (JRC) of the European Commission maintains, develops and manages EUROMOD with Eurostat and national teams in each EU country, and the model owes much to the Institute for Social and Economic Research (ISER) and to everyone who has contributed to it. The figures are the JRC's and the national teams'; we are responsible for selecting, restating and interpreting them here."
+    "acknowledgement": "The EUROMOD-on-EU-SILC figures here are reproduced from the published EUROMOD Country Reports (EUROMOD J2.0+, tax-benefit systems 2022–2025); we did not run EUROMOD to produce them. The Joint Research Centre (JRC) of the European Commission maintains, develops and manages EUROMOD with Eurostat and national teams in each EU country, and the model owes much to the Institute for Social and Economic Research (ISER) and to everyone who has contributed to it. The reproduced figures are the JRC's and the national teams'; we are responsible for selecting, restating and interpreting them here."
   },
   "benchmark_sources": [
     "eurostat"
@@ -20,7 +21,7 @@
   "inputs": {
     "cells_csv_sha256": "d23c5d7161a05cedf23e3b4a4d23d6825ae1c53b72ce673eb575866f091e8fa5",
     "mappings_sha256": "b56a1baff51025b7526ab3c75bc8d4f4bbab5b38e7e7bfc45628e2b823c8f41d",
-    "tags_sha256": "7258a2bb6ef042c4b55a053965fda5aa6aa46ab1657f41a4fbccbdc0f9a3378c",
+    "tags_sha256": "4b12e8927e7ab58d3ff0195cab727d6b8dc16624c4386958c21e64fcd3a06d5a",
     "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_IE.pdf",
     "report_sha256": "1062839d14a4da72d34828650e2a2b2c8ebd516d1999722aa8ced7212351c842",
     "chronicle_snapshot_id": "chronicle-5def8696d8a618d35db26bcb"
@@ -51,16 +52,15 @@
         "printed_unit": "million national currency per year"
       },
       "comparison": {
-        "gap_tags": [
-          "unclassified"
-        ],
+        "gap_tags": [],
         "tag_evidence": {
           "pdf_page": 120,
           "source": "Statistical Information On Social Welfare Service - Annual Report 2021 (https://www.gov.ie/en/publication/9262a-2021-annual-statistics-report/)",
-          "comments": "For number of self-employed PRSI taxpayers, we count all those paying 'Class S' PRSI. Class S includes those with income from investments and rents where the income is > e5000 p.a"
+          "comments": "For number of self-employed PRSI taxpayers, we count all those paying 'Class S' PRSI. Class S includes those with income from investments and rents where the income is > e5000 p.a",
+          "note": "The comment is about payer numbers, not amounts."
         },
-        "external_survey_based": false,
-        "external_scope_beyond_private_households": false
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
       }
     },
     {
@@ -88,16 +88,15 @@
         "printed_unit": "million national currency per year"
       },
       "comparison": {
-        "gap_tags": [
-          "unclassified"
-        ],
+        "gap_tags": [],
         "tag_evidence": {
           "pdf_page": 120,
           "source": "Statistical Information On Social Welfare Service - Annual Report 2021 (https://www.gov.ie/en/publication/9262a-2021-annual-statistics-report/)",
-          "comments": "For number of self-employed PRSI taxpayers, we count all those paying 'Class S' PRSI. Class S includes those with income from investments and rents where the income is > e5000 p.a"
+          "comments": "For number of self-employed PRSI taxpayers, we count all those paying 'Class S' PRSI. Class S includes those with income from investments and rents where the income is > e5000 p.a",
+          "note": "The comment is about payer numbers, not amounts."
         },
-        "external_survey_based": false,
-        "external_scope_beyond_private_households": false
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
       }
     },
     {
@@ -125,16 +124,15 @@
         "printed_unit": "million national currency per year"
       },
       "comparison": {
-        "gap_tags": [
-          "unclassified"
-        ],
+        "gap_tags": [],
         "tag_evidence": {
           "pdf_page": 120,
           "source": "Statistical Information On Social Welfare Service - Annual Report 2021 (https://www.gov.ie/en/publication/9262a-2021-annual-statistics-report/)",
-          "comments": "For number of self-employed PRSI taxpayers, we count all those paying 'Class S' PRSI. Class S includes those with income from investments and rents where the income is > e5000 p.a"
+          "comments": "For number of self-employed PRSI taxpayers, we count all those paying 'Class S' PRSI. Class S includes those with income from investments and rents where the income is > e5000 p.a",
+          "note": "The comment is about payer numbers, not amounts."
         },
-        "external_survey_based": false,
-        "external_scope_beyond_private_households": false
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
       }
     },
     {
@@ -162,16 +160,15 @@
         "printed_unit": "million national currency per year"
       },
       "comparison": {
-        "gap_tags": [
-          "unclassified"
-        ],
+        "gap_tags": [],
         "tag_evidence": {
           "pdf_page": 120,
           "source": "Statistical Information On Social Welfare Service - Annual Report 2021 (https://www.gov.ie/en/publication/9262a-2021-annual-statistics-report/)",
-          "comments": "NEED RECIPIENT NUMBERS --- Number of employer PRSI tax payers not previously included"
+          "comments": "NEED RECIPIENT NUMBERS --- Number of employer PRSI tax payers not previously included",
+          "note": "The comment is about payer numbers, not amounts."
         },
-        "external_survey_based": false,
-        "external_scope_beyond_private_households": false
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
       }
     },
     {
@@ -199,16 +196,15 @@
         "printed_unit": "million national currency per year"
       },
       "comparison": {
-        "gap_tags": [
-          "unclassified"
-        ],
+        "gap_tags": [],
         "tag_evidence": {
           "pdf_page": 120,
           "source": "Statistical Information On Social Welfare Service - Annual Report 2021 (https://www.gov.ie/en/publication/9262a-2021-annual-statistics-report/)",
-          "comments": "NEED RECIPIENT NUMBERS --- Number of employer PRSI tax payers not previously included"
+          "comments": "NEED RECIPIENT NUMBERS --- Number of employer PRSI tax payers not previously included",
+          "note": "The comment is about payer numbers, not amounts."
         },
-        "external_survey_based": false,
-        "external_scope_beyond_private_households": false
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
       }
     },
     {
@@ -236,16 +232,15 @@
         "printed_unit": "million national currency per year"
       },
       "comparison": {
-        "gap_tags": [
-          "unclassified"
-        ],
+        "gap_tags": [],
         "tag_evidence": {
           "pdf_page": 120,
           "source": "Statistical Information On Social Welfare Service - Annual Report 2021 (https://www.gov.ie/en/publication/9262a-2021-annual-statistics-report/)",
-          "comments": "NEED RECIPIENT NUMBERS --- Number of employer PRSI tax payers not previously included"
+          "comments": "NEED RECIPIENT NUMBERS --- Number of employer PRSI tax payers not previously included",
+          "note": "The comment is about payer numbers, not amounts."
         },
-        "external_survey_based": false,
-        "external_scope_beyond_private_households": false
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
       }
     }
   ]
