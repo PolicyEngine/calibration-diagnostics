@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import { useCountry } from "@/components/layout/country-context";
 import { CalibrationExplorerDataPrefetch } from "@/components/microcosm/calibration-explorer-map";
 import { BuildMonitorView } from "@/components/microcosm/build-monitor-view";
+import { useViewerZone, ViewerTime } from "@/components/microcosm/viewer-time";
 import { StagingCalibrationMapPanel } from "@/components/microcosm/staging-calibration-map-panel";
 import {
   parseStagingTab,
@@ -39,13 +40,19 @@ import {
   type MicrocosmStagingRunResponse,
   type MicrocosmStagingRunSummary,
 } from "@/lib/api/hooks/use-microcosm";
+import type { CandidateRunState } from "@/lib/microcosm/staging-run-state";
+import { shortDateTime, type ViewerZone } from "@/lib/microcosm/viewer-time";
 import { countryRegistration, hasCapability } from "@policyengine/calibration-tree/countries";
 import {
+  formatCandidateCurrentStatus,
   formatStagingCurrentStatus,
   formatStagingStatus,
+  formatStateSource,
 } from "@/lib/microcosm/staging-status";
 import { formatWeightedTargetError } from "@/lib/microcosm/target-change-visualization";
 import { stagingComparisonBaseline } from "@/lib/microcosm/calibration-selection";
+import { candidateRunSelection } from "@/lib/microcosm/build-run-selection";
+import { stagingRunForCountry, withStagingRun } from "@/lib/microcosm/staging-run-url";
 
 type LossKind = "normalized_target_loss" | "raw_optimizer_objective" | undefined;
 
@@ -103,18 +110,6 @@ function statusTone(status: string | null | undefined): StatusTone {
   return "neutral";
 }
 
-function timeLabel(value: string | null | undefined): string {
-  if (!value) return "—";
-  const date = new Date(value);
-  if (Number.isNaN(date.valueOf())) return value;
-  return date.toLocaleString(undefined, {
-    month: "short",
-    day: "numeric",
-    hour: "2-digit",
-    minute: "2-digit",
-  });
-}
-
 function timestampFromId(value: string | null | undefined): string | null {
   const match = value?.match(/(\d{4})(\d{2})(\d{2})T(\d{2})(\d{2})(\d{2})Z$/);
   if (!match) return null;
@@ -122,7 +117,7 @@ function timestampFromId(value: string | null | undefined): string | null {
   return `${year}-${month}-${day}T${hour}:${minute}:${second}Z`;
 }
 
-function runStartTime(run: MicrocosmStagingRunSummary): string | null | undefined {
+function runStartTimestamp(run: MicrocosmStagingRunSummary): string | null | undefined {
   return (
     run.started_at ??
     timestampFromId(run.candidate_release_id) ??
@@ -131,23 +126,17 @@ function runStartTime(run: MicrocosmStagingRunSummary): string | null | undefine
   );
 }
 
-function runLabel(run: MicrocosmStagingRunSummary): string {
-  return `${timeLabel(runStartTime(run))} · ${shortReleaseId(
+// A run in the picker: its start in the viewer's zone, with the zone's short
+// name, and its short identifier.
+export function runLabel(run: MicrocosmStagingRunSummary, zone: ViewerZone | null): string {
+  return `${shortDateTime(runStartTimestamp(run), zone, { zoneName: true })} · ${shortReleaseId(
     run.candidate_release_id || run.run_id,
   )}`;
 }
 
-// Display a running or queued run as stalled after six hours without an update.
-const STALL_MS = 6 * 60 * 60 * 1000;
-
-function effectiveStatus(
-  status: string | null | undefined,
-  updatedAt: string | null | undefined,
-): string | null {
-  if (status !== "running" && status !== "queued") return status ?? null;
-  const t = updatedAt ? new Date(updatedAt).valueOf() : NaN;
-  if (Number.isFinite(t) && Date.now() - t > STALL_MS) return "stalled";
-  return status ?? null;
+// Where the run picker's states come from; each option's tooltip names it.
+function stateSourceTitle(run: MicrocosmStagingRunSummary): string {
+  return `State from the ${formatStateSource(run.state_source).toLowerCase()}`;
 }
 
 const STATUS_INDICATOR_CLASS: Record<StatusTone, string> = {
@@ -162,20 +151,19 @@ function RunSelect({
   runs,
   selected,
   placeholder,
+  zone,
   onSelect,
 }: {
   runs: MicrocosmStagingRunSummary[];
   selected: string;
   placeholder: string;
+  zone: ViewerZone | null;
   onSelect: (runId: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const selectedRun = runs.find((run) => run.run_id === selected);
-  const selectedStatus = effectiveStatus(
-    selectedRun?.status,
-    selectedRun?.updated_at,
-  );
+  const selectedStatus = selectedRun?.status ?? null;
   const selectedTone = statusTone(selectedStatus);
   const disabled = !runs.length;
 
@@ -218,10 +206,13 @@ function RunSelect({
           />
         ) : null}
         <span className="min-w-0 flex-1 truncate font-medium">
-          {selectedRun ? runLabel(selectedRun) : placeholder}
+          {selectedRun ? runLabel(selectedRun, zone) : placeholder}
         </span>
         {selectedRun ? (
-          <span className="shrink-0 text-xs text-muted-foreground">
+          <span
+            className="shrink-0 text-xs text-muted-foreground"
+            title={stateSourceTitle(selectedRun)}
+          >
             {formatStagingStatus(selectedStatus)}
           </span>
         ) : null}
@@ -249,7 +240,7 @@ function RunSelect({
           <ul role="listbox" aria-label="Run" className="max-h-80 overflow-y-auto p-1 text-sm">
             {runs.map((run) => {
               const active = run.run_id === selected;
-              const shownStatus = effectiveStatus(run.status, run.updated_at);
+              const shownStatus = run.status;
               const tone = statusTone(shownStatus);
               return (
                 <li key={run.run_id} role="presentation">
@@ -269,8 +260,11 @@ function RunSelect({
                       aria-hidden="true"
                       className={`h-2 w-2 shrink-0 rounded-full ${STATUS_INDICATOR_CLASS[tone]}`}
                     />
-                    <span className="min-w-0 flex-1 truncate font-medium">{runLabel(run)}</span>
-                    <span className="shrink-0 text-xs text-muted-foreground">
+                    <span className="min-w-0 flex-1 truncate font-medium">{runLabel(run, zone)}</span>
+                    <span
+                      className="shrink-0 text-xs text-muted-foreground"
+                      title={stateSourceTitle(run)}
+                    >
                       {formatStagingStatus(shownStatus)}
                     </span>
                   </button>
@@ -278,6 +272,10 @@ function RunSelect({
               );
             })}
           </ul>
+          <p className="border-t border-border px-3 py-2 text-[11px] leading-snug text-muted-foreground">
+            States come from the telemetry collector when it has a record of the run, otherwise
+            from the Hugging Face staging repository.
+          </p>
         </div>
       ) : null}
     </div>
@@ -291,6 +289,161 @@ function agoLabel(value: string | null | undefined): string {
   if (mins < 60) return `${mins}m ago`;
   if (mins < 60 * 48) return `${Math.round(mins / 60)}h ago`;
   return `${Math.round(mins / 60 / 24)}d ago`;
+}
+
+// An overview time in the viewer's zone and named, with how long ago it was:
+// "Nov 3, 09:50 PM GMT+4 · 3d ago".
+function timeWithAgo(value: string | null | undefined, zone: ViewerZone | null): string {
+  const ago = agoLabel(value);
+  return `${shortDateTime(value, zone, { zoneName: true })}${ago ? ` · ${ago}` : ""}`;
+}
+
+// What the run's Hugging Face copy last recorded: "Running, Calibration,
+// epoch 273 of 1500 · updated Oct 20, 06:09 · 2d ago".
+function huggingFaceCopyLabel(
+  state: CandidateRunState,
+  progress: Record<string, unknown>,
+  zone: ViewerZone | null,
+): string {
+  const recorded = [formatStagingStatus(state.hugging_face_status)];
+  if (state.hugging_face_stage) {
+    recorded.push(formatStagingCurrentStatus({ ...progress, stage: state.hugging_face_stage }));
+  }
+  return `${recorded.join(", ")} · updated ${timeWithAgo(state.hugging_face_updated_at, zone)}`;
+}
+
+// Whether the Run internals sections read a Hugging Face copy that has fallen
+// behind the collector's record, which the note below then says. An
+// unfinished run's stage events and calibration progress come from the
+// collector's record instead, so no copy is behind them.
+export function runInternalsReadTheCopy(run: {
+  state?: CandidateRunState | null;
+  run_internals_source?: string | null;
+}): boolean {
+  return run.run_internals_source !== "collector" && Boolean(run.state?.hugging_face_differs);
+}
+
+// The Run internals note when the run's Hugging Face copy, which those
+// sections read, has fallen behind the collector's record.
+export function HuggingFaceCopyNote({
+  state,
+  progress,
+  zone,
+}: {
+  state: CandidateRunState;
+  progress: Record<string, unknown>;
+  zone: ViewerZone | null;
+}) {
+  return (
+    <span>
+      These sections read the run&apos;s Hugging Face copy ({huggingFaceCopyLabel(state, progress, zone)}); the
+      status above comes from the telemetry collector.
+    </span>
+  );
+}
+
+// A stage event's start in the Stage timeline table.
+export function StageEventTime({ time, zone }: { time: string | null; zone: ViewerZone | null }) {
+  const ms = time ? Date.parse(time) : NaN;
+  if (Number.isNaN(ms)) return <>{shortDateTime(time, zone)}</>;
+  return (
+    <ViewerTime ms={ms}>{shortDateTime(time, zone, { zoneName: true })}</ViewerTime>
+  );
+}
+
+// An overview row. Hovering over the value shows it in full, as it may be
+// truncated.
+function OverviewRow({
+  label,
+  value,
+  wrap = false,
+}: {
+  label: string;
+  value: string;
+  // Long text, such as a failure message, wraps to three lines instead of one.
+  wrap?: boolean;
+}) {
+  return (
+    <>
+      <div
+        className={`whitespace-nowrap px-5 text-primary ${overviewMetricLabelTypographyClassName}`}
+      >
+        {label}
+      </div>
+      <div
+        className={`min-w-0 pr-5 text-xs ${wrap ? "line-clamp-3 break-words" : "truncate"} ${overviewMetricValueClassName}`}
+        title={value}
+      >
+        {value}
+      </div>
+    </>
+  );
+}
+
+// The selected candidate's identity and state. The state is the telemetry
+// collector's when it has a record of the run, else the Hugging Face copy's;
+// when the copy has fallen behind the collector, the card also says what the
+// copy still records.
+export function CandidateOverview({
+  candidateReleaseId,
+  state,
+  progress,
+  calibration,
+  collectorNote,
+  zone,
+}: {
+  candidateReleaseId: string;
+  state: CandidateRunState | null;
+  progress: Record<string, unknown>;
+  calibration: MicrocosmStagingRunResponse["calibration"];
+  collectorNote: string | null;
+  zone: ViewerZone | null;
+}) {
+  const currentStatus = state
+    ? formatCandidateCurrentStatus(state)
+    : formatStagingCurrentStatus(progress);
+  const huggingFaceCopy = state?.hugging_face_differs
+    ? huggingFaceCopyLabel(state, progress, zone)
+    : null;
+  const lastUpdate = timeWithAgo(state?.updated_at, zone);
+  const lastHeartbeat = state?.heartbeat_at ? timeWithAgo(state.heartbeat_at, zone) : null;
+  return (
+    <SectionCard title="Candidate overview" className="w-full" padded={false}>
+      <div className="grid grid-cols-[min-content_minmax(0,1fr)] items-baseline gap-y-3 py-3.5">
+        <OverviewRow label="Candidate" value={candidateReleaseId} />
+        <OverviewRow label="Status" value={formatStagingStatus(state?.status ?? null)} />
+        {state && <OverviewRow label="Status from" value={formatStateSource(state.state_source)} />}
+        <OverviewRow label="Last update" value={lastUpdate} />
+        {state?.heartbeat_at && lastHeartbeat && (
+          <OverviewRow label="Last heartbeat" value={lastHeartbeat} />
+        )}
+        <OverviewRow label="Current status" value={currentStatus} />
+        {state?.failure?.message && (
+          <OverviewRow label="Failure" value={state.failure.message} wrap />
+        )}
+        {huggingFaceCopy && (
+          <OverviewRow label="Hugging Face copy" value={huggingFaceCopy} />
+        )}
+        {calibration && (
+          <>
+            <div
+              className={`whitespace-nowrap px-5 text-primary ${overviewMetricLabelTypographyClassName}`}
+            >
+              Dataset
+            </div>
+            <div className={`min-w-0 text-xs ${overviewMetricValueClassName}`}>
+              <CalibrationOriginPill origin={calibrationOrigin(calibration)} />
+            </div>
+          </>
+        )}
+      </div>
+      {collectorNote && (
+        <p className="border-t border-border/60 px-5 py-2 text-xs text-muted-foreground">
+          {collectorNote}
+        </p>
+      )}
+    </SectionCard>
+  );
 }
 
 // Human rendering for the small details dicts events carry (n_targets,
@@ -354,20 +507,26 @@ function RunInternalsPanel({
   lossValues,
   status,
   stage,
+  huggingFaceCopyNote,
   buildManifest,
   artifacts,
   open,
   onOpenChange,
+  zone,
   className = "",
 }: {
   runData: MicrocosmStagingRunResponse;
   lossValues: number[];
   status: string | null;
   stage: string | null;
+  // Set when the run's state comes from the collector and its Hugging Face
+  // copy, which every section here reads, has fallen behind.
+  huggingFaceCopyNote: ReactNode;
   buildManifest: Record<string, unknown> | null;
   artifacts: Record<string, { path?: string; staging_path?: string }>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  zone: ViewerZone | null;
   className?: string;
 }) {
   return (
@@ -383,6 +542,11 @@ function RunInternalsPanel({
             Optimizer progress, stage timeline with logged numbers, build manifest (versions,
             hashes, validation results), and uploaded artifacts.
           </div>
+          {huggingFaceCopyNote ? (
+            <div className="mt-1 max-w-2xl text-xs leading-snug tone-warn">
+              {huggingFaceCopyNote}
+            </div>
+          ) : null}
         </div>
         <span className="shrink-0 text-xs text-muted-foreground transition-transform group-open:rotate-180">
           ▾
@@ -515,13 +679,13 @@ function RunInternalsPanel({
                           {blocked && <StatusPill tone="warning">blocked</StatusPill>}
                         </td>
                         <td className="whitespace-nowrap px-3 py-1.5 text-xs text-muted-foreground">
-                          {timeLabel(time)}
+                          <StageEventTime time={time} zone={zone} />
                         </td>
                         <td className="whitespace-nowrap px-3 py-1.5 text-right font-mono text-xs tabular-nums text-muted-foreground">
                           {index === all.length - 1 && event.stage !== "complete" && !failed && !blocked
-                            ? status === "stalled"
-                              ? "⚠ last event"
-                              : "…"
+                            ? status === "running" || status == null
+                              ? "…"
+                              : "⚠ last event"
                             : durationLabel(duration)}
                         </td>
                         <td className="px-3 py-1.5">
@@ -765,12 +929,27 @@ function ScoreRow({
   );
 }
 
-export function MicrocosmStagingView() {
+export function MicrocosmStagingView({
+  localRunsEnabled,
+}: {
+  // Whether the server names a local runs folder for the build monitor.
+  localRunsEnabled: boolean;
+}) {
   const { country } = useCountry();
   const searchParams = useSearchParams();
   const [tab, setTab] = useState<StagingTab>(() => parseStagingTab(searchParams.get("view")));
-  // The run selected on either tab, so switching tabs keeps the same run.
-  const [runId, setRunId] = useState("");
+  // The run selected on either tab, so switching tabs keeps the same run. A
+  // link names it in the `run` query parameter, and choosing a run writes it
+  // there with the country, so the page's URL opens the same run. It is read
+  // from the URL on every render, so Back and Forward follow it, and a run of
+  // another country is ignored.
+  const runId = stagingRunForCountry(searchParams, country);
+  const chooseRun = useCallback(
+    (next: string) => {
+      window.history.replaceState(null, "", withStagingRun(window.location.href, next, country));
+    },
+    [country],
+  );
 
   const changeTab = useCallback((next: StagingTab) => {
     setTab(next);
@@ -794,9 +973,14 @@ export function MicrocosmStagingView() {
 
   const tabs = <StagingPageTabs value={tab} onChange={changeTab} />;
   return tab === "progress" ? (
-    <BuildMonitorView tabs={tabs} preferredRunId={runId || undefined} onRunChange={setRunId} />
+    <BuildMonitorView
+      tabs={tabs}
+      preferredRunId={runId || undefined}
+      onRunChange={chooseRun}
+      localRunsEnabled={localRunsEnabled}
+    />
   ) : (
-    <MicrocosmStagingRunsView tabs={tabs} preferredRunId={runId || undefined} onRunChange={setRunId} />
+    <MicrocosmStagingRunsView tabs={tabs} preferredRunId={runId || undefined} onRunChange={chooseRun} />
   );
 }
 
@@ -812,6 +996,7 @@ function MicrocosmStagingRunsView({
   const { data: runsData, isLoading: runsLoading, error: runsError } = useMicrocosmStagingRuns();
   const runs = runsData?.runs ?? [];
   const [selectedRun, setSelectedRun] = useState("");
+  const zone = useViewerZone();
   const [runInternalsOpen, setRunInternalsOpen] = useState(false);
   const [pageIntroHeight, setPageIntroHeight] = useState(0);
 
@@ -828,13 +1013,25 @@ function MicrocosmStagingRunsView({
     [onRunChange, resetRunVisualState],
   );
 
+  // Whenever the list or the page's run changes, apply one rule: the run a
+  // link names, or the one carried over from the Build progress tab, when it
+  // is a staging candidate; else the run shown while the list holds it; else
+  // the newest. The notice comes from the same answer, so the two agree after
+  // every refresh. A choice made here has already written the page's run.
+  const candidateRunIds = useMemo(() => runs.map((run) => run.run_id), [runs]);
+  const candidateRunIdsKey = candidateRunIds.join("\n");
+  const candidateSelection = candidateRunSelection(candidateRunIds, selectedRun, preferredRunId);
+  // The page's run the last time the rule ran, so a change of it (a link
+  // that removes or replaces the run) is told apart from a list refresh.
+  const lastPreferredRunId = useRef(preferredRunId);
   useEffect(() => {
-    if (selectedRun || !runs[0]) return;
-    // Open the run carried over from the Build progress tab when it is a
-    // staging run; otherwise the newest.
-    const preferred = runs.find((run) => run.run_id === preferredRunId);
-    resetRunVisualState((preferred ?? runs[0]).run_id);
-  }, [preferredRunId, resetRunVisualState, runs, selectedRun]);
+    const pageRunChanged = lastPreferredRunId.current !== preferredRunId;
+    lastPreferredRunId.current = preferredRunId;
+    const { runId } = candidateRunSelection(candidateRunIds, selectedRun, preferredRunId, pageRunChanged);
+    if (runId && runId !== selectedRun) resetRunVisualState(runId);
+  }, [candidateRunIdsKey, preferredRunId]);
+  // The named run is not a staging candidate in this repository.
+  const preferredRunMissing = candidateRunIds.length > 0 && candidateSelection.missing;
 
   const { data: runData, isLoading: runLoading, error: runError } =
     useMicrocosmStagingRun(selectedRun);
@@ -883,13 +1080,18 @@ function MicrocosmStagingRunsView({
     [calibrationEvents],
   );
   const progress = runData?.progress ?? {};
-  const rawStatus = typeof progress.status === "string" ? progress.status : null;
-  const stage = typeof progress.stage === "string" ? progress.stage : null;
-  const updatedAt = typeof progress.updated_at === "string" ? progress.updated_at : null;
-  const status = effectiveStatus(rawStatus, updatedAt);
-  const statusLabel = formatStagingStatus(status);
-  const lastUpdate = `${timeLabel(updatedAt)}${agoLabel(updatedAt) ? ` · ${agoLabel(updatedAt)}` : ""}`;
-  const currentStatus = formatStagingCurrentStatus(progress);
+  // The collector's state when it has a record of the run, else the Hugging
+  // Face copy's, derived on the server with the Build progress tab's rule.
+  const candidateState = runData?.state ?? null;
+  const status = candidateState?.status ?? null;
+  const stage = candidateState?.stage ?? null;
+  // Run internals read the Hugging Face copy; say so when it has fallen behind.
+  const internalsCopyNote = candidateState && runData && runInternalsReadTheCopy(runData) ? (
+    <HuggingFaceCopyNote state={candidateState} progress={progress} zone={zone} />
+  ) : null;
+  // The selected run's own note: the collector may have answered for it even
+  // when the run list's request failed, or the other way round.
+  const collectorNote = runData?.collector_note ?? null;
   const candidateReleaseId = runData?.candidate_release_id ?? selectedRun;
   const buildManifest = (runData?.build_manifest ?? null) as Record<string, unknown> | null;
   const artifacts = ((runData?.run_manifest as Record<string, unknown> | null)?.artifacts ??
@@ -912,12 +1114,12 @@ function MicrocosmStagingRunsView({
         eyebrow="Microcosm · staging"
         title="Staging candidates"
         status={tabs}
-        description="Monitor Microcosm build candidates before they are promoted to the published Hugging Face release channel."
         actions={
           <RunSelect
             runs={runs}
             selected={selectedRun}
             placeholder={runSelectPlaceholder}
+            zone={zone}
             onSelect={selectRun}
           />
         }
@@ -925,6 +1127,12 @@ function MicrocosmStagingRunsView({
       />
 
       <div className="flex flex-col gap-5">
+        {preferredRunMissing && (
+          <div role="status" className="rounded-md border px-3 py-2 text-sm pill-warn">
+            Run {preferredRunId} is not a staging candidate in this repository, so another candidate is shown.
+            The Build progress tab may still have it.
+          </div>
+        )}
         {runsLoading && !runs.length ? (
             <LoadingBlock label="Loading staging runs…" />
           ) : runsError ? (
@@ -963,70 +1171,14 @@ function MicrocosmStagingRunsView({
                 <CalibrationExplorerDataPrefetch stagingRunId={selectedRun} />
               )}
               <div className="flex min-w-0 flex-col gap-5">
-              <SectionCard
-                title="Candidate overview"
-                className="w-full"
-                padded={false}
-              >
-                <div className="grid grid-cols-[min-content_minmax(0,1fr)] items-baseline gap-y-3 py-3.5">
-                  <div
-                    className={`whitespace-nowrap px-5 text-primary ${overviewMetricLabelTypographyClassName}`}
-                  >
-                    Candidate
-                  </div>
-                  <div
-                    className={`min-w-0 truncate text-xs ${overviewMetricValueClassName}`}
-                    title={candidateReleaseId}
-                  >
-                    {candidateReleaseId}
-                  </div>
-                  <div
-                    className={`whitespace-nowrap px-5 text-primary ${overviewMetricLabelTypographyClassName}`}
-                  >
-                    Status
-                  </div>
-                  <div
-                    className={`min-w-0 truncate text-xs ${overviewMetricValueClassName}`}
-                    title={statusLabel}
-                  >
-                    {statusLabel}
-                  </div>
-                  <div
-                    className={`whitespace-nowrap px-5 text-primary ${overviewMetricLabelTypographyClassName}`}
-                  >
-                    Last update
-                  </div>
-                  <div
-                    className={`min-w-0 truncate text-xs ${overviewMetricValueClassName}`}
-                    title={lastUpdate}
-                  >
-                    {lastUpdate}
-                  </div>
-                  <div
-                    className={`whitespace-nowrap px-5 text-primary ${overviewMetricLabelTypographyClassName}`}
-                  >
-                    Current status
-                  </div>
-                  <div
-                    className={`min-w-0 truncate text-xs ${overviewMetricValueClassName}`}
-                    title={currentStatus}
-                  >
-                    {currentStatus}
-                  </div>
-                  {runData.calibration && (
-                    <>
-                      <div
-                        className={`whitespace-nowrap px-5 text-primary ${overviewMetricLabelTypographyClassName}`}
-                      >
-                        Dataset
-                      </div>
-                      <div className={`min-w-0 text-xs ${overviewMetricValueClassName}`}>
-                        <CalibrationOriginPill origin={calibrationOrigin(runData.calibration)} />
-                      </div>
-                    </>
-                  )}
-                </div>
-              </SectionCard>
+              <CandidateOverview
+                candidateReleaseId={candidateReleaseId}
+                state={candidateState}
+                progress={progress}
+                calibration={runData.calibration ?? null}
+                collectorNote={collectorNote}
+                zone={zone}
+              />
 
               {candidateValidationPending && (
                 <SectionCard
@@ -1172,10 +1324,12 @@ function MicrocosmStagingRunsView({
                   lossValues={lossValues}
                   status={status}
                   stage={stage}
+                  huggingFaceCopyNote={internalsCopyNote}
                   buildManifest={buildManifest}
                   artifacts={artifacts}
                   open={runInternalsOpen}
                   onOpenChange={setRunInternalsOpen}
+                  zone={zone}
                 />
               )}
               </div>
@@ -1204,10 +1358,12 @@ function MicrocosmStagingRunsView({
                   lossValues={lossValues}
                   status={status}
                   stage={stage}
+                  huggingFaceCopyNote={internalsCopyNote}
                   buildManifest={buildManifest}
                   artifacts={artifacts}
                   open={runInternalsOpen}
                   onOpenChange={setRunInternalsOpen}
+                  zone={zone}
                 />
               )}
               </div>

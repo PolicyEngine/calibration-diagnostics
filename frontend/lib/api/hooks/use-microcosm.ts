@@ -5,6 +5,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { buildListRefetchInterval, buildRunRefetchInterval } from "@/lib/microcosm/build-refresh";
 import { releaseLabel } from "@/components/shared/format";
 import {
   useCountry,
@@ -18,6 +19,7 @@ import { withBasePath } from "@/lib/base-path";
 import type { BuildRunSource } from "@/lib/microcosm/build-monitor";
 import type { StagingComparisonRelease } from "@policyengine/calibration-tree/staging-artifact";
 import type { BuildRunResponse, BuildRunsResponse } from "@/lib/microcosm/build-runs";
+import type { CandidateRunState } from "@/lib/microcosm/staging-run-state";
 import type { ExplorerState } from "@policyengine/calibration-tree/calibration-explorer";
 import type { CalibrationTreeResponse } from "@policyengine/calibration-tree/calibration-tree";
 import {
@@ -45,13 +47,14 @@ import type {
   TargetChangeTreeApiResponse,
   TargetChangeTreeResponse,
 } from "@/lib/microcosm/target-change-tree";
+import type { ParentBuildResponse } from "@/lib/microcosm/inherited-calibration";
 import { HOSTED_US_RELEASE } from "@/lib/microcosm/production-release";
 import {
   hasCapability,
   type CountryCapability,
   type RepositoryVisibility,
 } from "@policyengine/calibration-tree/countries";
-import { apiGet } from "../client";
+import { ApiError, apiGet, retryFailedQuery } from "../client";
 
 export interface MicrocosmGates {
   parity_gaps?: number | null;
@@ -163,6 +166,25 @@ export interface MicrocosmTargetRow {
     dimension_set_key?: string | null;
     universe_constraint_set_key?: string | null;
     universe_constraint_count?: number | null;
+    // A target built from several facts lists them here, ratio operands
+    // included. When its identity spans several of them, its record, fact
+    // keys and universe constraint above are null, and so is its group-by
+    // value unless its hierarchy shows that every one of them shares it. A
+    // target whose identity is one fact, such as a ratio-scaled cell, shows
+    // that fact's fields. A single-fact target carries none of these four
+    // fields.
+    member_fact_count?: number | null;
+    member_fact_keys?: string[];
+    // Read in this order: null when it carries no complete group-by pair;
+    // otherwise false when its identity is one fact or its hierarchy lists
+    // the pair; otherwise true when the release has a hierarchy, which leaves
+    // the pair out; otherwise null. A hierarchy that leaves the pair out does
+    // not show that the facts differ in it.
+    layout_groupby_unlisted_across_facts?: boolean | null;
+    // True when its identity spans several facts, false when it is one fact.
+    // Unlike the group-by pair, this reads the same whichever identity fact
+    // Microcosm picks as the representative.
+    identity_spans_several_facts?: boolean;
     filters?: {
       key: string;
       label: string;
@@ -193,7 +215,10 @@ export interface MicrocosmVariableRow {
   variable: string;
   variable_label?: string | null;
   measure: string | null;
-  level: string;
+  // The category's one level, or null when its targets sit at several.
+  level: string | null;
+  // Every level the category's targets sit at.
+  levels: string[];
   policyengine_variables?: string[];
   policyengine_map_to?: string | null;
   policyengine_filter_variable?: string | null;
@@ -346,6 +371,11 @@ export interface MicrocosmReleaseEntry {
   is_local_area?: boolean;
   // A Microcosm cut's line folder; absent when the folder is release_id.
   release_directory?: string;
+  // A build in its own folder (release_id is `<release>/<build>`): its
+  // release and build, and whether releases.json marks it withdrawn.
+  release?: string;
+  build?: string;
+  withdrawn?: boolean;
 }
 
 export interface MicrocosmReleasesResponse {
@@ -513,7 +543,10 @@ export interface MicrocosmComparisonVariableRow {
   source?: string | null;
   variable?: string | null;
   measure?: string | null;
+  // The category's one level, or null when its targets sit at several.
   level?: string | null;
+  // Every level the category's targets sit at.
+  levels: string[];
   common_targets: number;
   relative_targets: number;
   improved: number;
@@ -573,7 +606,9 @@ export interface MicrocosmComparison {
   rows: MicrocosmComparisonRow[];
 }
 
-export interface MicrocosmStagingRunSummary {
+// Status, stage and times are the collector's when it has a record of the
+// run (`state_source`); the Hugging Face values are kept as `hugging_face_*`.
+export interface MicrocosmStagingRunSummary extends CandidateRunState {
   run_id: string;
   candidate_release_id?: string | null;
   release_id?: string | null;
@@ -581,10 +616,6 @@ export interface MicrocosmStagingRunSummary {
   run_kind?: string | null;
   non_release?: boolean | null;
   schema_version?: number | null;
-  status?: string | null;
-  stage?: string | null;
-  started_at?: string | null;
-  updated_at?: string | null;
   progress_path?: string | null;
   run_manifest_path?: string | null;
 }
@@ -600,6 +631,9 @@ export interface MicrocosmStagingRunsResponse {
     run_manifest_path: string;
     detail: string;
   }[];
+  // Why run states come from Hugging Face although the collector may know
+  // them: the collector is not configured, or could not be read.
+  collector_note?: string | null;
 }
 
 export interface MicrocosmStagingRunResponse {
@@ -633,6 +667,14 @@ export interface MicrocosmStagingRunResponse {
   reform_validation?: ReformValidationResponse | null;
   build_manifest?: Record<string, unknown> | null;
   release_manifest?: Record<string, unknown> | null;
+  // The run's state: the collector's when it has a record of the run, else
+  // the Hugging Face copy's. Null when staging is unavailable.
+  state?: CandidateRunState | null;
+  collector_note?: string | null;
+  // Where `events` and `calibration_progress` come from: the collector's
+  // record for an unfinished run it has one of, else the copy of the run's
+  // Hugging Face files.
+  run_internals_source?: "collector" | "hugging_face";
 }
 
 export interface MicrocosmVariableValue {
@@ -942,6 +984,12 @@ export function releaseRoleSuffix(entry: MicrocosmReleaseEntry): string {
   return "";
 }
 
+// A build releases.json marks withdrawn stays listed and selectable, labelled
+// so that nobody takes it for a build in use.
+export function releaseWithdrawnSuffix(entry: MicrocosmReleaseEntry): string {
+  return entry.withdrawn ? " · Withdrawn" : "";
+}
+
 // The empty selection follows the dashboard manifest; explicit ids remain
 // historical release selections.
 export function releaseSelectOptions(
@@ -955,12 +1003,13 @@ export function releaseSelectOptions(
     {
       value: "",
       label: selectedDefault
-        ? `${defaultLabel} · ${releaseLabel(selectedDefault.release_id, selectedDefault.date)}`
+        ? `${defaultLabel} · ${releaseLabel(selectedDefault.release_id, selectedDefault.date)}` +
+          releaseWithdrawnSuffix(selectedDefault)
         : defaultLabel,
     },
     ...releases.map((r) => ({
       value: r.release_id,
-      label: `${releaseLabel(r.release_id, r.date)}${releaseRoleSuffix(r)}`,
+      label: `${releaseLabel(r.release_id, r.date)}${releaseRoleSuffix(r)}${releaseWithdrawnSuffix(r)}`,
     })),
   ];
 }
@@ -1609,7 +1658,7 @@ export function useMicrocosmTargetDiagnostics(params: {
 }
 
 // Build monitor: local run folders (when the server enables them) or the
-// staging repository. Local runs refresh faster because reading them is free.
+// staging repository. See `build-refresh` for how often each is asked again.
 export function useBuildRuns(source: BuildRunSource, enabled = true) {
   const { country } = useCountry();
   return useQuery({
@@ -1617,8 +1666,36 @@ export function useBuildRuns(source: BuildRunSource, enabled = true) {
     queryFn: () => apiGet<BuildRunsResponse>("/microcosm/builds", { source, country }),
     enabled,
     placeholderData: keepPreviousData,
-    staleTime: 5 * 1000,
-    refetchInterval: source === "local" ? 10 * 1000 : 30 * 1000,
+    // Switching tabs does not ask again within a minute.
+    staleTime: 60 * 1000,
+    refetchInterval: buildListRefetchInterval(source),
+  });
+}
+
+// Whether to ask again for a run detail that failed: never when the server
+// found no such run (404), so a link to one says so at once; otherwise as
+// every query is (`retryFailedQuery`).
+export function retryBuildRun(failureCount: number, error: Error): boolean {
+  if (error instanceof ApiError && error.status === 404) return false;
+  return retryFailedQuery(failureCount, error);
+}
+
+// The build whose calibration `releaseId` inherits, and that build's staging
+// run, read from the parent build manifest at the build's pinned commit. The
+// answer does not change, so one that arrived is never asked for again. A
+// release the tree manifest does not hold (404) is not retried, but is asked
+// for again the next time the map mounts.
+export function useMicrocosmParentBuild(releaseId: string | undefined) {
+  const { country } = useCountry();
+  return useQuery({
+    queryKey: ["microcosm", "parent-build", country, releaseId],
+    queryFn: () =>
+      apiGet<ParentBuildResponse>("/microcosm/parent-build", { country, release: releaseId }),
+    enabled: Boolean(releaseId),
+    staleTime: Infinity,
+    retry: (failureCount, error) =>
+      !(error instanceof ApiError && error.status === 404) &&
+      retryFailedQuery(failureCount, error),
   });
 }
 
@@ -1630,7 +1707,17 @@ export function useBuildRun(source: BuildRunSource, runId?: string) {
       apiGet<BuildRunResponse>("/microcosm/builds/run", { source, country, id: runId }),
     enabled: Boolean(runId),
     placeholderData: keepPreviousData,
-    staleTime: 5 * 1000,
-    refetchInterval: source === "local" ? 10 * 1000 : 30 * 1000,
+    // A run that is not running is not asked for again when switching tabs;
+    // the build monitor asks again when the run list shows it changed.
+    staleTime: (query) => (query.state.data?.run.state === "running" ? 30 * 1000 : Infinity),
+    // A run that is not found gives way to the default run instead.
+    refetchInterval: (query) =>
+      buildRunRefetchInterval(
+        source,
+        query.state.data?.run.state,
+        query.state.status === "error" &&
+          !(query.state.error instanceof ApiError && query.state.error.status === 404),
+      ),
+    retry: retryBuildRun,
   });
 }

@@ -13,6 +13,16 @@
 // - version 3 (UK): version 2 plus a `blocked` run status with the gate phase
 //   and gates that refused the candidate, and a class on every failure.
 
+import {
+  downsampleReadings,
+  type MachineReading,
+  type MachineSegment,
+  machineReadings,
+  machineSegments,
+  type SleepBand,
+  sleepBands,
+} from "@/lib/microcosm/machine-readings";
+
 type JsonObject = Record<string, unknown>;
 
 export type BuildRunSource = "local" | "staging";
@@ -54,6 +64,9 @@ export interface BuildRunDocuments {
 export interface StageSpan {
   stage: string;
   depth: number;
+  // False for a completion that arrived with no start, such as a graph
+  // node's: it has a span, but is not a stage nested in the open one.
+  start_recorded: boolean;
   start_ms: number;
   // null while the stage is still running.
   end_ms: number | null;
@@ -96,6 +109,9 @@ export interface StageWork {
 // Whether a run's telemetry reached the staging repository. `local_only`
 // runs kept it on the build machine (no write token, uploads failed, or a
 // local-only run); `uploaded` says how many files reached the repository.
+// The collector does not know (its record says delivery mode "collector"),
+// so a collector record reports the uploads its run's Hugging Face copy
+// records, and `unknown` when there is no such record.
 export interface RunDelivery {
   uploads: "local_only" | "uploaded" | "disabled" | "unknown";
   repository: string | null;
@@ -192,6 +208,11 @@ export interface BuildTimeline {
   resources: ResourceSnapshot | null;
   identity: RunIdentity | null;
   delivery: RunDelivery | null;
+  // The build machine's readings (downsampled to about `READING_LIMIT`, and
+  // none in a run list), its sleeps and the machine each producer ran on.
+  readings: MachineReading[];
+  sleeps: SleepBand[];
+  machines: MachineSegment[];
 }
 
 function str(value: unknown): string | null {
@@ -257,6 +278,16 @@ export function formatStageName(stage: string): string {
   return text ? text[0].toUpperCase() + text.slice(1) : stage;
 }
 
+// Run kinds that are not comparable with full runs of the same pipeline, with
+// the label suffix for each. A smoke run builds a synthetic fixture; a dry run
+// (`--dry-run`) checks its configuration, pins its inputs and stops. The run
+// kind is part of their pipeline key, so they have their own group, history
+// and forecasts.
+const SEPARATE_RUN_KINDS: ReadonlyMap<string, string> = new Map([
+  ["smoke", "smoke"],
+  ["dry_run", "dry run"],
+]);
+
 function pipelineIdentity(
   documents: BuildRunDocuments,
   schemaVersion: 1 | 2 | 3,
@@ -266,13 +297,11 @@ function pipelineIdentity(
   const pipelineId = str(pipeline?.id);
   const country = str(identity?.country_code) ?? documents.country.toUpperCase();
   if (schemaVersion >= 2 && pipelineId) {
-    // A smoke run on a synthetic fixture is not comparable with a full run of
-    // the same pipeline, so the run kind is part of the key.
     const kind = str(identity?.run_kind);
-    const smoke = kind === "smoke";
+    const kindLabel = kind == null ? undefined : SEPARATE_RUN_KINDS.get(kind);
     return {
-      key: `${country}:${pipelineId}${smoke ? ":smoke" : ""}`,
-      label: `${formatStageName(pipelineId)}${smoke ? " (smoke)" : ""}`,
+      key: `${country}:${pipelineId}${kindLabel ? `:${kind}` : ""}`,
+      label: `${formatStageName(pipelineId)}${kindLabel ? ` (${kindLabel})` : ""}`,
     };
   }
   return {
@@ -281,7 +310,10 @@ function pipelineIdentity(
   };
 }
 
-function runState(
+// A run's state from its recorded status and when it last reported. The
+// Staging page's Candidate tab uses the same rule for runs the collector does
+// not know.
+export function runState(
   rawStatus: string | null,
   updatedMs: number | null,
   nowMs: number,
@@ -294,6 +326,37 @@ function runState(
   if (rawStatus === "blocked") return "blocked";
   if (updatedMs != null && nowMs - updatedMs > stallMs) return "stalled";
   return "running";
+}
+
+export const FINAL_RUN_STATES: ReadonlySet<BuildRunState> = new Set([
+  "passed",
+  "blocked",
+  "failed",
+]);
+
+export interface RecordedRunState {
+  state: BuildRunState | null;
+  // The record's latest update.
+  updated_ms: number | null;
+}
+
+// Whether a run's collector record must give way to its Hugging Face copy:
+// the record stopped before the run ended (it says running, or stalled once
+// its heartbeats stopped), and the copy recorded the end (passed, blocked or
+// failed) after the record's latest update. Otherwise the collector's record
+// stands, final or newer. Both Staging tabs choose between the two sources
+// with this rule.
+export function collectorMissedTheEnd(
+  collector: RecordedRunState,
+  huggingFace: RecordedRunState,
+): boolean {
+  return (
+    (collector.state == null || !FINAL_RUN_STATES.has(collector.state)) &&
+    huggingFace.state != null &&
+    FINAL_RUN_STATES.has(huggingFace.state) &&
+    huggingFace.updated_ms != null &&
+    (collector.updated_ms == null || huggingFace.updated_ms > collector.updated_ms)
+  );
 }
 
 function resourceSnapshot(value: unknown, at: number | null): ResourceSnapshot | null {
@@ -366,6 +429,52 @@ function runDelivery(documents: BuildRunDocuments): RunDelivery | null {
   };
 }
 
+function uploadsKnown(delivery: RunDelivery | null): boolean {
+  return delivery != null && delivery.uploads !== "unknown";
+}
+
+// A collector record with its run's upload record taken from the run's Hugging
+// Face copy: the copy's failed write check (version 1) or delivery block
+// (version 2 and later). Uploads to Hugging Face never pass through the
+// collector, so its own delivery block always says mode "collector" with no
+// counts. The record is unchanged when the copy records no uploads.
+export function withHuggingFaceUploads(
+  collector: BuildRunDocuments,
+  huggingFace: BuildRunDocuments,
+): BuildRunDocuments {
+  const check = obj(huggingFace.run_manifest?.delivery_check);
+  const delivery =
+    obj(huggingFace.progress?.delivery) ?? obj(huggingFace.run_manifest?.delivery);
+  if (!check && !delivery) return collector;
+  let progress = collector.progress;
+  if (progress && "delivery" in progress) {
+    const { delivery: _collectorDelivery, ...rest } = progress;
+    progress = rest;
+  }
+  return {
+    ...collector,
+    progress,
+    run_manifest: {
+      ...collector.run_manifest,
+      ...(check ? { delivery_check: check } : {}),
+      ...(delivery ? { delivery } : {}),
+    },
+  };
+}
+
+// A run read again from the collector, keeping the uploads `listed` (the same
+// run in the monitor's list, where they came from the Hugging Face copy) when
+// the collector's record does not know them.
+export function keepListedUploads(
+  fresh: BuildTimeline,
+  listed: BuildTimeline | null,
+): BuildTimeline {
+  if (uploadsKnown(fresh.delivery) || !listed || !uploadsKnown(listed.delivery)) {
+    return fresh;
+  }
+  return { ...fresh, delivery: listed.delivery };
+}
+
 function runIdentity(manifest: JsonObject | null): RunIdentity | null {
   const identity = obj(manifest?.identity);
   if (!identity) return null;
@@ -399,6 +508,7 @@ function newSpan(
   return {
     stage,
     depth,
+    start_recorded: true,
     start_ms: startMs,
     end_ms: null,
     status: "running",
@@ -489,6 +599,24 @@ function spansFromTransitions(events: JsonObject[]): {
   return { spans, terminal };
 }
 
+// How deep a starting stage sits, and in which open stage: under its recorded
+// parent (microcosm-emitter 0.14.0 and later record it as
+// `details.stage_span.parent_stage_id`, null at the top), else under every
+// stage still open.
+function startDepth(
+  event: JsonObject,
+  open: StageSpan[],
+): { depth: number; recorded: boolean; parent: StageSpan | null } {
+  const recorded = obj(obj(event.details)?.stage_span);
+  if (!recorded || !("parent_stage_id" in recorded)) {
+    return { depth: open.length, recorded: false, parent: null };
+  }
+  const parentId = str(recorded.parent_stage_id);
+  if (parentId == null) return { depth: 0, recorded: true, parent: null };
+  const parent = [...open].reverse().find((candidate) => candidate.stage === parentId) ?? null;
+  return { depth: parent ? parent.depth + 1 : open.length, recorded: true, parent };
+}
+
 // Version 2 and later: explicit, nestable started/completed/failed events.
 function spansFromLifecycle(events: JsonObject[]): {
   spans: StageSpan[];
@@ -496,6 +624,16 @@ function spansFromLifecycle(events: JsonObject[]): {
 } {
   const spans: StageSpan[] = [];
   const open: StageSpan[] = [];
+  // Stages whose start recorded its parent, each with that open parent. The
+  // emitter that records parents ends a stage's nested stages before it, so
+  // one still open when an enclosing stage ends lost its own end.
+  const recordedStarts = new Map<StageSpan, StageSpan | null>();
+  const nestedIn = (inner: StageSpan, outer: StageSpan): boolean => {
+    for (let parent = recordedStarts.get(inner) ?? null; parent; parent = recordedStarts.get(parent) ?? null) {
+      if (parent === outer) return true;
+    }
+    return false;
+  };
   let terminal: { stage: string; event: JsonObject; time: number } | null = null;
   for (const event of events) {
     if (str(event.event_type) === "calibration") continue;
@@ -513,7 +651,9 @@ function spansFromLifecycle(events: JsonObject[]): {
       continue;
     }
     if (status === "started") {
-      const span = newSpan(stage, open.length, time, event);
+      const { depth, recorded, parent } = startDepth(event, open);
+      const span = newSpan(stage, depth, time, event);
+      if (recorded) recordedStarts.set(span, parent);
       spans.push(span);
       open.push(span);
       continue;
@@ -531,6 +671,18 @@ function spansFromLifecycle(events: JsonObject[]): {
       index < 0 && reportedElapsed != null && reportedElapsed >= 0
         ? Math.max(0, time - reportedElapsed * 1000)
         : time;
+    if (index >= 0 && recordedStarts.has(open[index])) {
+      const ending = open[index];
+      for (const inner of open.splice(index + 1)) {
+        // Only a stage recorded inside the ending one ends with it.
+        if (!nestedIn(inner, ending)) {
+          open.push(inner);
+          continue;
+        }
+        inner.end_ms = time;
+        if (inner.status === "running") inner.status = status === "failed" ? "failed" : "completed";
+      }
+    }
     // A completion without a start uses its reported elapsed time when the
     // graph observer provides one; otherwise it remains instantaneous.
     const span =
@@ -539,6 +691,7 @@ function spansFromLifecycle(events: JsonObject[]): {
         : newSpan(stage, open.length, inferredStart, event);
     if (index < 0) {
       span.resources_start = null;
+      span.start_recorded = false;
       spans.push(span);
     }
     span.end_ms = time;
@@ -893,7 +1046,25 @@ export function buildTimeline(
     resources: latestResources,
     identity: runIdentity(documents.run_manifest),
     delivery: runDelivery(documents),
+    readings: downsampleReadings(machineReadings(events)),
+    sleeps: sleepBands(events),
+    machines: machineSegments(events),
   };
+}
+
+// The stages nested in a stage, in the order they started: the spans after it
+// that sit deeper, up to the next one that does not, leaving out completions
+// that arrived with no start.
+export function childSpans(timeline: BuildTimeline, parent: StageSpan): StageSpan[] {
+  const index = timeline.spans.indexOf(parent);
+  if (index < 0) return [];
+  const children: StageSpan[] = [];
+  for (const span of timeline.spans.slice(index + 1)) {
+    if (span.depth <= parent.depth) break;
+    // A response from a server older than the field has none.
+    if (span.start_recorded !== false) children.push(span);
+  }
+  return children;
 }
 
 // Cores a stage kept busy on average: CPU seconds over wall seconds.
@@ -947,11 +1118,12 @@ export interface StageStat {
   median_ms: number;
   p90_ms: number;
   max_ms: number;
-  // Median and p90 of the runs where the stage ran to its end: a stage that
-  // failed, or the last stage of a stalled run, stopped early. Null when no
-  // run finished the stage. Pace and "typical" use these.
+  // Median, p90 and longest time of the runs where the stage ran to its end:
+  // a stage that failed, or the last stage of a stalled run, stopped early.
+  // Null when no run finished the stage. Pace and "typical" use these.
   finished_median_ms: number | null;
   finished_p90_ms: number | null;
+  finished_max_ms: number | null;
   // Runs where the stage stopped early.
   cut_short: number;
   // Median start, measured from the start of the run.
@@ -1044,6 +1216,7 @@ export function stageStatistics(history: BuildTimeline[]): StageStat[] {
     max_ms: Math.max(...entry.durations),
     finished_median_ms: entry.finished.length ? quantile(entry.finished, 0.5) : null,
     finished_p90_ms: entry.finished.length ? quantile(entry.finished, 0.9) : null,
+    finished_max_ms: entry.finished.length ? Math.max(...entry.finished) : null,
     cut_short: entry.durations.length - entry.finished.length,
     median_offset_ms: quantile(entry.offsets, 0.5),
     share: 0,
@@ -1826,5 +1999,5 @@ export function phaseTotals(run: BuildTimeline, nowMs: number = Date.now()): Pha
 
 // The list view ships timelines without per-epoch calibration points.
 export function compactTimeline(timeline: BuildTimeline): BuildTimeline {
-  return { ...timeline, calibration: [] };
+  return { ...timeline, calibration: [], readings: [] };
 }

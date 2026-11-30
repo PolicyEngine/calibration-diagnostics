@@ -9,6 +9,9 @@ import {
   type BuildTimeline,
   buildTimeline,
   calibrationRate,
+  childSpans,
+  compactTimeline,
+  comparableHistory,
   stopStatistics,
   failureReason,
   forecastCompletion,
@@ -258,6 +261,84 @@ describe("buildTimeline, version 2 lifecycle", () => {
     expect(smoke.pipeline_label).toBe("UK FRS calibration (smoke)");
   });
 
+  // A calibration dry run (`--dry-run`) registers run kind `dry_run`: it
+  // checks its configuration, pins its inputs and stops, so its two stages
+  // are the start of every full run's and it ends in minutes.
+  function dryRun(runId: string): BuildRunDocuments {
+    return {
+      run_id: runId,
+      source: "staging",
+      country: "uk",
+      progress: {
+        schema_version: 2,
+        run_id: runId,
+        country_code: "GB",
+        pipeline: { id: "uk-frs-calibration", version: "collector-v1" },
+        run_kind: "dry_run",
+        started_at: at(-min(20)),
+        updated_at: at(-min(2)),
+        status: "completed",
+        current_stage: "complete",
+      },
+      run_manifest: null,
+      calibration_progress: null,
+      events: [
+        v2Event(1, -min(20), "created", "started"),
+        v2Event(2, -min(20), "preflight", "started"),
+        v2Event(3, -min(19), "preflight", "completed"),
+        v2Event(4, -min(19), "input_pinning", "started"),
+        v2Event(5, -min(2), "input_pinning", "completed"),
+        v2Event(6, -min(2), "complete", "completed"),
+      ],
+    };
+  }
+
+  const calibrationRun: BuildRunDocuments = {
+    ...documents,
+    progress: { ...documents.progress!, run_kind: "calibration" },
+  };
+
+  test("keeps dry runs apart from full runs of the same pipeline", () => {
+    const dry = buildTimeline(dryRun("uk-dry"), T0 + min(9));
+
+    expect(dry.state).toBe("passed");
+    expect(dry.pipeline).toBe("GB:uk-frs-calibration:dry_run");
+    expect(dry.pipeline_label).toBe("UK FRS calibration (dry run)");
+  });
+
+  test("a dry run is not in a calibration run's history or forecast", () => {
+    const live = buildTimeline(calibrationRun, T0 + min(9));
+    const dry = buildTimeline(dryRun("uk-dry"), T0 + min(9));
+
+    expect(live.pipeline).toBe("GB:uk-frs-calibration");
+    expect(comparableHistory(live, [live, dry])).toEqual([]);
+    expect(forecastCompletion(live, [live, dry], T0 + min(9))?.basis_runs).toEqual([]);
+  });
+
+  test("a spine build is a pipeline of its own", () => {
+    // The spine build registers pipeline `uk-frs-spine` and run kind `spine`,
+    // so it never shares a calibration run's history.
+    const spine = buildTimeline(
+      {
+        ...calibrationRun,
+        run_id: "uk-spine",
+        progress: {
+          ...calibrationRun.progress!,
+          run_id: "uk-spine",
+          pipeline: { id: "uk-frs-spine", version: "collector-v1" },
+          run_kind: "spine",
+          status: "completed",
+        },
+      },
+      T0 + min(9),
+    );
+    const live = buildTimeline(calibrationRun, T0 + min(9));
+
+    expect(spine.pipeline).toBe("GB:uk-frs-spine");
+    expect(spine.pipeline_label).toBe("UK FRS spine");
+    expect(comparableHistory(live, [live, spine])).toEqual([]);
+  });
+
   test("reads the solver rate from calibration progress", () => {
     const run = buildTimeline(documents, T0 + min(9));
     const rate = calibrationRate(run.calibration)!;
@@ -504,6 +585,17 @@ describe("cross-run statistics", () => {
     expect(compile.samples).toBe(3);
     expect(compile.cut_short).toBe(1);
     expect(compile.finished_median_ms).toBe(min(60));
+  });
+
+  test("a stage's longest finished time leaves out runs where it stopped early", () => {
+    const stats = stageStatistics(runs);
+    // The failed run's gates ran for a minute before failing: the stage's
+    // longest time, but not a finished one.
+    const gates = stats.find((stat) => stat.stage === "release_gates")!;
+    expect(gates.max_ms).toBe(min(1));
+    expect(gates.finished_max_ms).toBeNull();
+    const compile = stats.find((stat) => stat.stage === "target_compilation")!;
+    expect(compile.finished_max_ms).toBe(min(60));
   });
 
   test("gate statistics measure compute lost and group reasons", () => {
@@ -1001,19 +1093,10 @@ describe("solver passes inside calibration", () => {
 });
 
 describe("version 3 outcomes", () => {
-  // The staging contract fixtures live beside the contract parser in the
-  // calibration tree package.
-  const FIXTURES = join(
-    import.meta.dir,
-    "..",
-    "..",
-    "packages",
-    "calibration-tree",
-    "src",
-    "fixtures",
-    "staging-contract",
-    "v3",
-  );
+  // Three runs of the staging contract's version 3 fixtures, copied from the
+  // calibration tree package, which doesn't publish its fixtures (see
+  // fixtures/staging-contract/README.md).
+  const FIXTURES = join(import.meta.dir, "fixtures", "staging-contract", "v3");
   const fixtureText = (path: string) => readFileSync(join(FIXTURES, path)).toString();
   const fixtureJson = (path: string) => JSON.parse(fixtureText(path)) as Record<string, unknown>;
 
@@ -1204,5 +1287,210 @@ describe("version 3 outcomes", () => {
     expect(run.failure?.message).toBe(
       "The gates refused the candidate at terminal (3 blocking failures: a, b, c, d, e and 1 more).",
     );
+  });
+});
+
+describe("the build machine (microcosm-emitter 0.14.0 and later)", () => {
+  const GIB = 1024 ** 3;
+  let sequence = 0;
+  function event(offset: number, stage: string, status: string, producer: string, details: Record<string, unknown> = {}) {
+    sequence += 1;
+    return {
+      schema_version: 2,
+      sequence,
+      run_id: "us-modal.run",
+      event_type: "stage",
+      stage,
+      stage_id: stage,
+      status,
+      time: at(offset),
+      timestamp: at(offset),
+      message: null,
+      details,
+      resources: null,
+      producer_id: producer,
+    };
+  }
+  function reading(memory: number, stages: string[]) {
+    return {
+      reading: {
+        interval_seconds: 30,
+        late_seconds: 0,
+        stages,
+        progress: null,
+        process_tree: {
+          processes: 2,
+          memory_bytes: memory,
+          memory_peak_bytes: memory,
+          interval_memory_peak_bytes: memory,
+          cpu_user_cores: 3,
+          cpu_system_cores: 1,
+          disk_read_bytes: 0,
+          disk_written_bytes: 0,
+        },
+        machine: { memory_available_bytes: 100 * GIB, cpu_busy_share: 0.1 },
+      },
+    };
+  }
+  const environment = {
+    kind: "modal_container",
+    os: "Linux",
+    os_version: "4.4.0",
+    architecture: "x86_64",
+    cpu_model: "AMD EPYC",
+    logical_cpus: 64,
+    memory_total_bytes: 512 * GIB,
+    cgroup_cpu_limit_cores: null,
+    cgroup_memory_limit_bytes: null,
+    modal: { task_id: "ta-01", region: "us-east", cloud_provider: "CLOUD_PROVIDER_AWS" },
+    emitter_version: "0.14.0",
+    python_version: "3.13.13",
+  };
+
+  function documents(): BuildRunDocuments {
+    sequence = 0;
+    const span = (parent: string | null, occurrence = 1) => ({ stage_span: { parent_stage_id: parent, occurrence } });
+    return {
+      run_id: "us-modal.run",
+      source: "staging",
+      country: "us",
+      progress: {
+        schema_version: 2,
+        run_id: "us-modal.run",
+        pipeline: { id: "us-acs-local-release", version: "collector-v1" },
+        started_at: at(0),
+        updated_at: at(min(90)),
+        heartbeat_at: at(min(90)),
+        status: "running",
+        current_stage: "calibrate",
+      },
+      run_manifest: null,
+      calibration_progress: null,
+      events: [
+        event(0, "created", "started", "p1", {
+          identity: { git_commit: "abc", modal_resources: { class: "heavy", cpu: 4, cpu_limit: null, memory_mib: 131072 } },
+          environment,
+        }),
+        event(0, "load", "started", "p1", span(null)),
+        event(min(1), "load", "progress", "p1", reading(2 * GIB, ["load"])),
+        event(min(2), "read_inputs", "started", "p1", span("load")),
+        // The end of `read_inputs` never arrived; `stage_pins` is recorded
+        // as `load`'s, not as nested in `read_inputs`.
+        event(min(3), "stage_pins", "started", "p1", span("load")),
+        event(min(4), "stage_pins", "completed", "p1"),
+        event(min(10), "load", "completed", "p1"),
+        event(min(10), "calibrate", "started", "p1", span(null)),
+        event(min(11), "calibrate", "progress", "p1", reading(8 * GIB, ["calibrate"])),
+        event(min(41), "calibrate", "progress", "p1", {
+          ...reading(9 * GIB, ["calibrate"]),
+          sleep: { started_at: at(min(12)), ended_at: at(min(41)), seconds: 29 * 60 },
+        }),
+        event(min(90), "calibrate", "progress", "p1", reading(10 * GIB, ["calibrate"])),
+      ],
+    };
+  }
+
+  test("a run's readings, sleeps and machines come from its events", () => {
+    const timeline = buildTimeline(documents(), T0 + min(91));
+
+    expect(timeline.readings.map((item) => [item.time_ms - T0, item.memory_bytes, item.cpu_cores])).toEqual([
+      [min(1), 2 * GIB, 4],
+      [min(11), 8 * GIB, 4],
+      [min(41), 9 * GIB, 4],
+      [min(90), 10 * GIB, 4],
+    ]);
+    expect(timeline.sleeps).toEqual([{ start_ms: T0 + min(12), end_ms: T0 + min(41), estimated: false, producer_id: "p1" }]);
+    expect(timeline.machines.map((machine) => [machine.kind, machine.modal_task_id, machine.request?.cpu])).toEqual([
+      ["modal_container", "ta-01", 4],
+    ]);
+  });
+
+  test("a stage nests in its recorded parent, even when an earlier stage's end is missing", () => {
+    const timeline = buildTimeline(documents(), T0 + min(91));
+    const depth = Object.fromEntries(timeline.spans.map((span) => [span.stage, span.depth]));
+
+    expect(depth).toEqual({ load: 0, read_inputs: 1, stage_pins: 1, calibrate: 0 });
+  });
+
+  test("a stage that ends closes the stages still open inside it", () => {
+    const timeline = buildTimeline(documents(), T0 + min(91));
+    const readInputs = timeline.spans.find((span) => span.stage === "read_inputs");
+
+    expect(readInputs?.end_ms).toBe(T0 + min(10));
+    expect(readInputs?.status).toBe("completed");
+  });
+
+  test("a stage that ends leaves open a later stage recorded at its own level", () => {
+    const span = (parent: string | null) => ({ stage_span: { parent_stage_id: parent, occurrence: 1 } });
+    sequence = 0;
+    const run = documents();
+    run.events = [
+      event(0, "sampling", "started", "p1", span(null)),
+      // The next stage's start reached the record before this one's end.
+      event(min(10), "construction", "started", "p1", span(null)),
+      event(min(10), "sampling", "completed", "p1"),
+      event(min(20), "construction", "completed", "p1"),
+    ];
+    const timeline = buildTimeline(run, T0 + min(91));
+
+    expect(timeline.spans.map((item) => [item.stage, item.depth, item.end_ms! - T0])).toEqual([
+      ["sampling", 0, min(10)],
+      ["construction", 0, min(20)],
+    ]);
+  });
+
+  test("an ending stage leaves open a stage nested in a later sibling", () => {
+    const span = (parent: string | null) => ({ stage_span: { parent_stage_id: parent, occurrence: 1 } });
+    sequence = 0;
+    const run = documents();
+    run.events = [
+      event(0, "first", "started", "p1", span(null)),
+      event(min(1), "second", "started", "p1", span(null)),
+      event(min(2), "second_part", "started", "p1", span("second")),
+      event(min(3), "first", "completed", "p1"),
+      event(min(4), "second_part", "completed", "p1"),
+      event(min(5), "second", "completed", "p1"),
+    ];
+    const timeline = buildTimeline(run, T0 + min(91));
+
+    expect(timeline.spans.map((item) => [item.stage, item.depth, item.end_ms! - T0])).toEqual([
+      ["first", 0, min(3)],
+      ["second", 0, min(5)],
+      ["second_part", 1, min(4)],
+    ]);
+  });
+
+  test("a completion with no start inside a stage is not one of its nested stages", () => {
+    sequence = 0;
+    const run = documents();
+    run.events = [
+      event(0, "target_compilation", "started", "p1"),
+      // A graph node's completion, which the UK full build reports while the
+      // stage runs, with no start of its own.
+      event(min(2), "household_weights", "completed", "p1"),
+      event(min(3), "solve_inputs", "started", "p1"),
+      event(min(4), "solve_inputs", "completed", "p1"),
+      event(min(5), "target_compilation", "completed", "p1"),
+    ];
+    const timeline = buildTimeline(run, T0 + min(91));
+    const [compilation] = timeline.spans.filter((item) => item.depth === 0);
+
+    expect(childSpans(timeline, compilation).map((item) => item.stage)).toEqual(["solve_inputs"]);
+  });
+
+  test("a top-level stage's nested stages are the ones that started inside it", () => {
+    const timeline = buildTimeline(documents(), T0 + min(91));
+    const [load, calibrate] = timeline.spans.filter((span) => span.depth === 0);
+
+    expect(childSpans(timeline, load).map((span) => span.stage)).toEqual(["read_inputs", "stage_pins"]);
+    expect(childSpans(timeline, calibrate)).toEqual([]);
+  });
+
+  test("the run list leaves the readings out and keeps the sleeps and machines", () => {
+    const compact = compactTimeline(buildTimeline(documents(), T0 + min(91)));
+
+    expect(compact.readings).toEqual([]);
+    expect(compact.sleeps).toHaveLength(1);
+    expect(compact.machines).toHaveLength(1);
   });
 });
