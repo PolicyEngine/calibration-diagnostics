@@ -5,7 +5,6 @@ import {
   selectableCountries,
   type CountryCapability,
 } from "@policyengine/calibration-tree/countries";
-import { isCrossDatasetOnlyCountry } from "@/lib/microcosm/cross-dataset-only";
 
 // A page is shown when the country (or the release artifact, which can narrow
 // a registration) serves its capability. Pages that run on country-specific
@@ -158,29 +157,15 @@ export interface CountryOption {
   label: string;
 }
 
-export interface CountryOptionGroup {
-  // Null when every selectable country is in one group.
-  label: string | null;
-  options: CountryOption[];
-}
-
-// The Dataset selector's options, in registry order: countries with a
-// Microcosm build, then countries registered for cross-dataset results only.
-// One group needs no heading.
-export function countrySelectorGroups(
+// The Dataset selector's options: one list in registry order (US, UK, then
+// the EU countries by code), with no group headings, whether or not a country
+// has a Microcosm build. The sidebar's dataset line names each country's
+// build.
+export function countrySelectorOptions(
   countries: readonly Country[] = selectableCountries(),
-): CountryOptionGroup[] {
-  const option = (value: Country): CountryOption => ({
+): CountryOption[] {
+  return countries.map((value) => ({
     value,
     label: `${value.toUpperCase()} · ${countryRegistration(value).label}`,
-  });
-  const built = countries.filter((country) => !isCrossDatasetOnlyCountry(country));
-  const crossDatasetOnly = countries.filter(isCrossDatasetOnlyCountry);
-  if (!built.length || !crossDatasetOnly.length) {
-    return countries.length ? [{ label: null, options: countries.map(option) }] : [];
-  }
-  return [
-    { label: "Microcosm builds", options: built.map(option) },
-    { label: "Cross-dataset only", options: crossDatasetOnly.map(option) },
-  ];
+  }));
 }

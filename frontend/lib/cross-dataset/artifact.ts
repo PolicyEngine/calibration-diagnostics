@@ -395,7 +395,10 @@ function validateDocumentIdentity(
   path: string,
 ): asserts value is Record<string, unknown> {
   if (!isRecord(value) || value.schema_version !== CROSS_DATASET_BUNDLE_SCHEMA) {
-    throw new ArtifactError("malformed_artifact", `Artifact partition ${path} has the wrong schema.`);
+    throw new ArtifactError(
+      "malformed_artifact",
+      `Artifact partition ${path} is not in the expected schema.`,
+    );
   }
   if (value.run_id !== manifest.run_id || value.snapshot_id !== manifest.snapshot_id) {
     throw new ArtifactError("stale_artifact", `Artifact partition ${path} belongs to another run or snapshot.`);
@@ -467,7 +470,7 @@ export class CrossDatasetArtifactReader {
         if (actual !== descriptor.sha256) {
           throw new ArtifactError(
             "hash_mismatch",
-            `Cross-dataset partition ${descriptor.path} failed its SHA-256 check.`,
+            `Cross-dataset partition ${descriptor.path} does not match its SHA-256.`,
           );
         }
         return parseJson(text, descriptor.path);

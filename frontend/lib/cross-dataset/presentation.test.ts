@@ -1,24 +1,38 @@
 import { expect, test } from "bun:test";
+import fc from "fast-check";
 
 import type {
   CrossDatasetGroup,
   CrossDatasetSummary,
+  GroupSourceSummary,
+  SourceSummary,
 } from "./artifact";
+import beSummaryJson from "./fixtures/be-frontend-bundle/summary.json";
 import {
   CROSS_DATASET_PAGE_TITLE,
   GROUP_DIMENSIONS,
+  MIN_COMPARED_FACTS,
   availableGroupDimensions,
   buildGroupRows,
   buildSourceOverviews,
+  comparedFactCount,
   crossDatasetUiState,
   geographyFilterOptions,
   groupFactsHref,
+  isReportedTotalsSource,
   orderSourceSummaries,
+  overviewCopy,
+  performanceBarLabel,
   sampleFilterOptions,
   presentableText,
+  showsSummaryMeasure,
+  sourceAcknowledgements,
   sourceCompactLabel,
   sourceDisplayLabel,
+  sourceFactsHref,
   sourcePresentationLines,
+  summaryMeasureWithheld,
+  usesNeutralWording,
 } from "./presentation";
 
 const summary: CrossDatasetSummary = {
@@ -784,4 +798,396 @@ test("a bundle with no Microcosm source offers no Sample options", () => {
   ];
   expect(sampleFilterOptions(groups)).toEqual([]);
   expect(geographyFilterOptions(groups)).toEqual([{ key: "country", label: "Country" }]);
+});
+
+// The published Belgium bundle's summary: EUROMOD BE_2025 on EU-SILC with 4
+// compared facts beside two Microcosm-BE sources with 56 and 55.
+const beSummary = beSummaryJson as unknown as CrossDatasetSummary;
+
+// Wording a page a EUROMOD source reaches never uses.
+const BANNED_WORDING = /\b(scor(e|es|ed|ing)|errors?|off|wrong|fail(s|ed|ure)?)\b/i;
+
+// A source shaped like the US CPS source with `count` compared facts.
+function withComparedFacts(count: number, sourceId = "small"): SourceSummary {
+  return {
+    ...summary.sources[1],
+    source_id: sourceId,
+    label: `Source with ${count} compared facts`,
+    result_count: count,
+    score: {
+      covered: count,
+      scored: count,
+      relative_error_count: count,
+      display_score: "90",
+      loss: "0.1",
+    },
+  };
+}
+
+function groupCell(count: number, loss: string | null): GroupSourceSummary {
+  return {
+    evaluable: count,
+    scored: count,
+    relative_error_count: count,
+    display_score: loss == null ? null : "90",
+    loss,
+    performance_buckets: {
+      within_bounds: count,
+      outside_bounds: 0,
+      far_outside_bounds: 0,
+      unavailable: Math.max(0, 300 - count),
+      total: Math.max(300, count),
+    },
+    reason_codes: {},
+  };
+}
+
+const reportedPresentation = {
+  input_basis:
+    "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics.",
+  system_year: "2022–2025 (one row per tax-benefit system year)",
+  input_period: "EU-SILC 2024 (FR_2024_c1), income reference year 2023",
+  credit: "Figures published by the JRC and the French EUROMOD national team, CC BY 4.0.",
+  acknowledgement: "EUROMOD figures here come from the published EUROMOD Country Reports.",
+};
+
+const reportedSource: SourceSummary = {
+  ...withComparedFacts(7, "euromod_fr2026_jrc_silc"),
+  label: "EUROMOD J2.0+ on EU-SILC (JRC country report 2026)",
+  presentation: reportedPresentation,
+  provenance: "Read from the report's annex tables.",
+};
+
+const euOnlySummary: CrossDatasetSummary = {
+  ...summary,
+  jurisdictions: ["FR"],
+  fact_count: 73,
+  sources: [reportedSource],
+};
+
+const euOnlyGroups: CrossDatasetGroup[] = [
+  {
+    dimension: "ledger_source",
+    key: "eurostat",
+    label: "Eurostat",
+    fact_count: 73,
+    sources: { euromod_fr2026_jrc_silc: groupCell(7, "0.04") },
+  },
+];
+
+test("a source under 30 compared facts shows no summary measure; one with 30 does", () => {
+  expect(MIN_COMPARED_FACTS).toBe(30);
+  const below = withComparedFacts(29, "below");
+  const at = withComparedFacts(30, "at");
+  const page = { ...summary, fact_count: 300, sources: [below, at] };
+  const pageGroups: CrossDatasetGroup[] = [
+    {
+      dimension: "geography",
+      key: "country",
+      label: "Country",
+      fact_count: 300,
+      sources: { below: groupCell(29, "0.1"), at: groupCell(30, "0.1") },
+    },
+  ];
+  const [belowCard, atCard] = buildSourceOverviews(page, pageGroups);
+  expect(belowCard.scoreLabel).toBeNull();
+  expect(belowCard.comparedLabel).toBe("29 compared facts");
+  expect(belowCard.summaryNote).toBe(
+    "Fewer than 30 compared facts: each figure is compared on its own, with no summary measure.",
+  );
+  // The page holds a withheld source, so the shown measure reads as a gap.
+  expect(atCard.scoreLabel).toBe("10.0% mean gap");
+  expect(atCard.summaryNote).toBeUndefined();
+  // A filter never brings a withheld measure back.
+  const filtered = buildSourceOverviews(page, pageGroups, { geography: "country", sample: "all" });
+  expect(filtered[0].scoreLabel).toBeNull();
+  expect(filtered[1].scoreLabel).toBe("10.0% mean gap");
+  // Nor does a group cell, which for a one-group source would repeat it.
+  const rows = buildGroupRows(pageGroups, "geography", page.sources, "be");
+  expect(rows[0].sources.below.scoreLabel).toBeNull();
+  expect(rows[0].sources.at.scoreLabel).toBe("10.0% mean gap");
+});
+
+test("the US sources keep their summaries and the page keeps its copy", () => {
+  expect(usesNeutralWording(summary.sources)).toBe(false);
+  const cards = buildSourceOverviews(summary, groups);
+  expect(cards.every((card) => card.scoreLabel != null && card.summaryNote === undefined)).toBe(
+    true,
+  );
+  const copy = overviewCopy(summary.sources, "US");
+  expect(copy).toMatchObject({
+    neutralWording: false,
+    numberedSources: true,
+    showLegend: true,
+    showGroupMatrix: true,
+    sourcesTitle: "Model and dataset performance",
+    groupTitle: "Error by Chronicle group",
+  });
+  expect(copy.description).toBe(
+    "Every model or standalone dataset is classified against the complete Chronicle fact " +
+      "catalog published for US. Error measures closeness only among comparable facts " +
+      "executed by the current adapter, using the same fact-level 100%-capped approach as " +
+      "the calibration fit view.",
+  );
+  expect(copy.explainerLead).toBe(
+    "The reported value is the fact-level mean absolute relative error, with each fact’s " +
+      "error capped at 100% before averaging. Lower is better.",
+  );
+  expect(copy.groupDescription).toBe(
+    "Each cell shows fact-level mean error after capping each comparable fact at 100%. " +
+      "Select a grouping to inspect the underlying facts and why others were not evaluated in this run.",
+  );
+  expect(copy.segmentLabels).toEqual({
+    withinBounds: "Within 10%",
+    outsideBounds: "10–25% error",
+    farOutsideBounds: "Over 25% error",
+    unavailable: "No mapping / no comparable error",
+  });
+  expect(performanceBarLabel("Microcosm + PolicyEngine-US", false)).toBe(
+    "Microcosm + PolicyEngine-US target performance distribution",
+  );
+  expect(performanceBarLabel("Public CPS + Tax-Calculator", false, "IRS SOI")).toBe(
+    "Public CPS + Tax-Calculator target performance distribution for IRS SOI",
+  );
+});
+
+test("the Belgium bundle withholds only its EUROMOD source's summary and numbers no source", () => {
+  const ids = beSummary.sources.map((source) => source.source_id);
+  expect(ids).toEqual([
+    "euromod_be2025_jrc_silc",
+    "microcosm_be_v04_axiom",
+    "microcosm_be_v04_euromod",
+  ]);
+  const [euromod, axiom, euromodRun] = beSummary.sources;
+  expect(comparedFactCount(euromod.score)).toBe(4);
+  expect(summaryMeasureWithheld(euromod)).toBe(true);
+  expect(showsSummaryMeasure(axiom)).toBe(true);
+  expect(showsSummaryMeasure(euromodRun)).toBe(true);
+  expect(usesNeutralWording(beSummary.sources)).toBe(true);
+
+  const cards = buildSourceOverviews(beSummary, []);
+  expect(cards.map((card) => card.sourceId)).toEqual(ids);
+  expect(cards[0]).toMatchObject({ scoreLabel: null, comparedLabel: "4 compared facts" });
+  expect(cards[1].scoreLabel).toBe("24.8% mean gap");
+  expect(cards[2].scoreLabel).toBe("19.6% mean gap");
+
+  const copy = overviewCopy(beSummary.sources, "BE");
+  expect(copy).toMatchObject({
+    neutralWording: true,
+    numberedSources: false,
+    showLegend: true,
+    showGroupMatrix: true,
+    sourcesTitle: "Sources compared with Chronicle facts",
+    groupTitle: "Mean gap by Chronicle group",
+  });
+  expect(copy.explainerLead).not.toContain("Lower is better");
+  // Only the Microcosm sources get a group-matrix column and a bucket bar.
+  expect(beSummary.sources.filter(showsSummaryMeasure).map((source) => source.source_id)).toEqual(
+    ["microcosm_be_v04_axiom", "microcosm_be_v04_euromod"],
+  );
+});
+
+test("reported totals never show a summary measure, however many facts they compare", () => {
+  const reported: SourceSummary = {
+    ...reportedSource,
+    score: { covered: 120, scored: 120, relative_error_count: 120, display_score: "90", loss: "0.1" },
+  };
+  expect(isReportedTotalsSource(reported)).toBe(true);
+  expect(summaryMeasureWithheld(reported)).toBe(true);
+  const card = buildSourceOverviews({ ...euOnlySummary, sources: [reported] }, [])[0];
+  expect(card.scoreLabel).toBeNull();
+  expect(card.comparedLabel).toBe("120 compared facts");
+  expect(card.summaryNote).toBe(
+    "Totals reproduced from a published report: each figure is compared on its own, with no summary measure.",
+  );
+  // Periods alone do not make a source reported totals; an input basis or a
+  // credit does.
+  expect(
+    isReportedTotalsSource({ ...summary.sources[0], presentation: { system_year: "2025" } }),
+  ).toBe(false);
+  expect(
+    isReportedTotalsSource({ ...summary.sources[0], presentation: { credit: "Credit line." } }),
+  ).toBe(true);
+  // A source with no compared facts has no measure to withhold.
+  expect(summaryMeasureWithheld(withComparedFacts(0))).toBe(false);
+});
+
+test("property: from 1 to 29 compared facts the summary is withheld everywhere; from 30 it shows", () => {
+  fc.assert(
+    fc.property(
+      fc.integer({ min: 1, max: 200 }),
+      fc.double({ min: 0, max: 1, noNaN: true }),
+      (count, loss) => {
+        const source: SourceSummary = {
+          ...withComparedFacts(count, "s"),
+          score: {
+            covered: count,
+            scored: count,
+            relative_error_count: count,
+            display_score: "90",
+            loss: String(loss),
+          },
+        };
+        const page = { ...summary, fact_count: 300, sources: [source] };
+        const pageGroups: CrossDatasetGroup[] = [
+          {
+            dimension: "ledger_source",
+            key: "eurostat",
+            label: "Eurostat",
+            fact_count: 300,
+            sources: { s: groupCell(count, String(loss)) },
+          },
+        ];
+        const shown = count >= MIN_COMPARED_FACTS;
+        expect(showsSummaryMeasure(source)).toBe(shown);
+        expect(buildSourceOverviews(page, pageGroups)[0].scoreLabel != null).toBe(shown);
+        expect(
+          buildSourceOverviews(page, pageGroups, { geography: "country", sample: "all" })[0]
+            .scoreLabel != null,
+        ).toBe(shown);
+        for (const row of buildGroupRows(pageGroups, "ledger_source", page.sources, "be")) {
+          expect(row.sources.s.scoreLabel != null).toBe(shown);
+        }
+        const copy = overviewCopy(page.sources, "FR");
+        expect(copy.showGroupMatrix).toBe(shown);
+        expect(copy.showLegend).toBe(shown);
+        expect(copy.numberedSources).toBe(shown);
+      },
+    ),
+    { numRuns: 300 },
+  );
+});
+
+test("a bundle without a relative-gap count falls back to the compared count", () => {
+  expect(comparedFactCount({ scored: 12 })).toBe(12);
+  expect(comparedFactCount({ scored: 12, relative_error_count: 40 })).toBe(40);
+  const source: SourceSummary = {
+    ...withComparedFacts(40, "s"),
+    score: { covered: 12, scored: 12, display_score: "90", loss: "0.1" },
+  };
+  expect(summaryMeasureWithheld(source)).toBe(true);
+});
+
+test("property: source order follows the bundle, never a measure", () => {
+  fc.assert(
+    fc.property(
+      fc.array(
+        fc.tuple(
+          fc.integer({ min: 0, max: 500 }),
+          fc.option(fc.double({ min: 0, max: 1, noNaN: true }), { nil: null }),
+        ),
+        { minLength: 1, maxLength: 6 },
+      ),
+      (specs) => {
+        const sources = specs.map(([count, loss], index): SourceSummary => ({
+          ...withComparedFacts(count, `source_${index}`),
+          score: {
+            covered: count,
+            scored: count,
+            relative_error_count: count,
+            display_score: null,
+            loss: loss == null ? null : String(loss),
+          },
+        }));
+        const page = { ...summary, sources };
+        expect(buildSourceOverviews(page, []).map((card) => card.sourceId)).toEqual(
+          sources.map((source) => source.source_id),
+        );
+        expect(orderSourceSummaries(sources)).toEqual(sources);
+      },
+    ),
+    { numRuns: 200 },
+  );
+});
+
+test("a page with only reported totals compares figures and shows no summary section", () => {
+  const copy = overviewCopy(euOnlySummary.sources, "FR");
+  expect(copy).toMatchObject({
+    neutralWording: true,
+    numberedSources: false,
+    showLegend: false,
+    showGroupMatrix: false,
+    sourcesTitle: "Sources compared with Chronicle facts",
+  });
+  expect(copy.description).toBe(
+    "Every model or standalone dataset is compared with the complete Chronicle fact catalog " +
+      "published for FR.",
+  );
+  expect(copy.explainerLead).toContain("each of its figures is compared on its own");
+  expect(copy.explainerLead).toContain("unsourced external where it names no source");
+  const card = buildSourceOverviews(euOnlySummary, euOnlyGroups)[0];
+  expect(card).toMatchObject({
+    scoreLabel: null,
+    comparedLabel: "7 compared facts",
+    inputBasis: reportedPresentation.input_basis,
+    credit: reportedPresentation.credit,
+    periodsLabel:
+      "System year 2022–2025 (one row per tax-benefit system year) · " +
+      "Input period EU-SILC 2024 (FR_2024_c1), income reference year 2023",
+  });
+  expect(buildGroupRows(euOnlyGroups, "ledger_source", euOnlySummary.sources, "be")[0].sources)
+    .toMatchObject({ euromod_fr2026_jrc_silc: { scoreLabel: null } });
+  expect(sourceFactsHref("euromod_fr2026_jrc_silc", "be")).toBe(
+    "/microcosm/datasets?country=be&view=facts&source=euromod_fr2026_jrc_silc",
+  );
+});
+
+test("copy on a page a withheld source reaches stays neutral", () => {
+  const pages: SourceSummary[][] = [
+    beSummary.sources,
+    euOnlySummary.sources,
+    [reportedSource, ...summary.sources],
+    [withComparedFacts(4, "few"), summary.sources[0]],
+  ];
+  for (const sources of pages) {
+    const copy = overviewCopy(sources, "BE");
+    const strings: string[] = [
+      copy.description,
+      copy.explainerLead,
+      copy.sourcesTitle,
+      copy.groupTitle,
+      copy.groupDescription,
+      ...Object.values(copy.segmentLabels),
+      performanceBarLabel("Source", true),
+      performanceBarLabel("Source", true, "Group"),
+    ];
+    const page = { ...summary, sources };
+    for (const filter of [{}, { geography: "state", sample: "all" }]) {
+      for (const card of buildSourceOverviews(page, groups, filter)) {
+        strings.push(
+          card.scoreLabel ?? "",
+          card.comparedLabel,
+          card.summaryNote ?? "",
+          card.coverageRateLabel,
+          card.scoreScopeLabel,
+          card.coverageLabel,
+          card.inputBasis ?? "",
+          card.periodsLabel ?? "",
+          card.credit ?? "",
+        );
+      }
+    }
+    for (const row of buildGroupRows(groups, "ledger_source", sources, "be")) {
+      for (const cell of Object.values(row.sources)) {
+        strings.push(cell.scoreLabel ?? "", cell.coverageRateLabel, cell.coverageLabel);
+      }
+    }
+    expect(copy.neutralWording).toBe(true);
+    for (const text of strings) expect(text).not.toMatch(BANNED_WORDING);
+  }
+});
+
+test("each distinct acknowledgement shows once, in source order", () => {
+  const second: SourceSummary = {
+    ...reportedSource,
+    source_id: "second",
+    presentation: { ...reportedPresentation, acknowledgement: "Another acknowledgement." },
+  };
+  const third: SourceSummary = { ...reportedSource, source_id: "third" };
+  expect(sourceAcknowledgements([reportedSource, second, third, summary.sources[0]])).toEqual([
+    reportedPresentation.acknowledgement,
+    "Another acknowledgement.",
+  ]);
+  expect(sourceAcknowledgements(summary.sources)).toEqual([]);
+  expect(sourceAcknowledgements(beSummary.sources)).toEqual([]);
 });

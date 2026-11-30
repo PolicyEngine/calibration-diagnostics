@@ -143,8 +143,11 @@ whose capability the selected country lacks is not rendered for it. Switching
 country there opens the next country's landing page, the Calibration fit and
 targets pages redirect an explicit `?country=` that lacks them, and the shell
 replaces any other such page (a remembered country, an old link) with the
-landing page. The Dataset selector is a native select, grouped into Microcosm
-builds and cross-dataset-only countries once both kinds are registered.
+landing page. The Dataset selector is a native select that lists every
+selectable country in registry order (the United States, the United Kingdom,
+then Belgium, Spain, France, Ireland, Lithuania and the Netherlands in
+country-code order) with no group headings; the dataset line under it names
+whether the selected country has a Microcosm build.
 
 Schema readers remain backward-compatible for declared diagnostics schemas 2
 through 7 while published releases migrate. The top-level schema version selects

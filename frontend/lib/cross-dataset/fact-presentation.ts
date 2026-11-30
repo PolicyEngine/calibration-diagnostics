@@ -2,11 +2,20 @@ import type {
   CrossDatasetFact,
   EstimateSource,
   FactSort,
+  FactSourceCell,
   SourceSummary,
 } from "./artifact";
 import type { Country } from "@/components/layout/country-context";
 import { DEFAULT_COUNTRY, isCountry } from "@policyengine/calibration-tree/countries";
-import { presentableText, sourceDisplayLabel } from "./presentation";
+import {
+  isReportedTotalsSource,
+  presentableText,
+  sourceAcknowledgements,
+  sourceDisplayLabel,
+  sourcePresentationLines,
+  summaryMeasureWithheld,
+  usesNeutralWording,
+} from "./presentation";
 import { sourceAuthorityLabel } from "@policyengine/calibration-tree/source-labels";
 
 export interface FactCatalogParams {
@@ -40,6 +49,30 @@ export interface FactSourceRowView {
   // The source carried the estimate from its input data without simulating
   // it (estimate_basis "input_carried"); the status label then says so.
   inputCarried: boolean;
+  // The source's summary measure is withheld (summaryMeasureWithheld), so its
+  // figures are compared one by one: the cell shows no percentage and names
+  // the Chronicle fact the figure is compared with.
+  figureByFigure: boolean;
+  // "System year 2022": the tax-benefit system year this figure describes.
+  systemYearLabel?: string;
+  // "Input period EU-SILC 2024, income reference year 2023": the survey input
+  // behind a reproduced report total, on each of its figures.
+  inputPeriodLine?: string;
+  // "Compared with Eurostat €32.77B".
+  benchmarkLine?: string;
+  // "Gap tag: Unclassified", for a figure the bundle tags; "Gap tag not
+  // recorded" for a reproduced report total that carries no tag.
+  gapLabel?: string;
+  // Notes on the report's own external figure when the bundle flags it as
+  // survey-based or as covering more than private households.
+  externalFlags: string[];
+}
+
+// One gap tag with its label and what it means.
+export interface GapTagView {
+  key: string;
+  label: string;
+  description?: string;
 }
 
 // The published table cell behind an estimate, as one line linked to the
@@ -85,6 +118,23 @@ export interface FactSourceDetailView extends FactSourceRowView {
   // The source's own description of its inputs and results (bundle text).
   inputBasis?: string;
   sourceProvenance?: string;
+  // The source's credit and licence line, and its periods line.
+  credit?: string;
+  periodsLabel?: string;
+  // The source's system years and input period, as the bundle words them.
+  systemYearsLabel?: string;
+  inputPeriodLabel?: string;
+  gapTags: GapTagView[];
+  // The report text behind the gap tags: PDF page, Source and Comments cells.
+  tagEvidence: DisplayField[];
+  // The two flags on the report's external figure, Yes or No, when recorded.
+  externalFlagFields: DisplayField[];
+  // Reproduced report totals carry no sampling uncertainty, so their detail
+  // lists none; on a page a withheld source reaches, a source lists its
+  // sampling uncertainty only when the bundle gives one.
+  showsUncertainty: boolean;
+  // The title of the tile that shows the fact-level percentage.
+  gapTileTitle: string;
 }
 
 export interface FactDetailView {
@@ -103,6 +153,21 @@ export interface FactDetailView {
   universe: DisplayField[];
   provenance: DisplayField[];
   sourceCells: Record<string, FactSourceDetailView>;
+  // Whether the page words fact-level differences as gaps (usesNeutralWording).
+  neutralWording: boolean;
+  // "The comparison uses", before the aligned benchmark note.
+  benchmarkNotePrefix: string;
+  // The closing sentence of the sampling-uncertainty note.
+  uncertaintyNote: string;
+  // Each distinct source acknowledgement, shown once on the page.
+  acknowledgements: string[];
+}
+
+// Options for the fact views. `neutralWording` defaults to whether any of the
+// given sources has its summary measure withheld; pass the page's answer when
+// the view shows only some of the page's sources.
+export interface FactViewOptions {
+  neutralWording?: boolean;
 }
 
 const DEFAULT_PARAMS: FactCatalogParams = {
@@ -122,6 +187,16 @@ const DEFAULT_PARAMS: FactCatalogParams = {
 };
 
 const SORTS = new Set<FactSort>(["fact_key", "label", "error_desc"]);
+
+// The catalog's Sort options. The `error_desc` value stays as the API names it
+// (shared URLs carry it); a neutral page labels it by the gap it orders by.
+export function factSortOptions(neutral: boolean): readonly (readonly [FactSort, string])[] {
+  return [
+    ["fact_key", "Fact ID"],
+    ["label", "Fact label"],
+    ["error_desc", neutral ? "Largest gap" : "Largest error"],
+  ];
+}
 
 function boundedPositiveInteger(value: string | null, fallback: number, maximum: number): number {
   if (!value || !/^\d+$/.test(value)) return fallback;
@@ -328,11 +403,125 @@ export function estimateSourceView(
   };
 }
 
+export const GAP_TAG_LABELS: Record<string, string> = {
+  definitional: "Definitional",
+  coverage: "Coverage",
+  unsourced_external: "Unsourced external figure",
+  unclassified: "Unclassified",
+};
+
+// What each tag records about the report's own comparison with its External
+// column (docs/cross-dataset-api.md, "Checkpoint fields").
+const GAP_TAG_DESCRIPTIONS: Record<string, string> = {
+  definitional: "The report’s Source or Comments cell names what its external figure counts.",
+  coverage: "The report’s Source or Comments cell names whom or where its external figure covers.",
+  unsourced_external: "The report names no source for its external figure.",
+  unclassified: "The report names no reason for a difference from its external figure.",
+};
+
+// Shown for a reproduced report total whose cell carries no gap tag, so a
+// figure never appears without one.
+export const GAP_TAG_NOT_RECORDED = "Gap tag not recorded";
+
+// A cell's gap tags in the bundle's order, each once; anything that is not a
+// non-empty string is left out.
+export function gapTagViews(tags: unknown): GapTagView[] {
+  if (!Array.isArray(tags)) return [];
+  const seen = new Set<string>();
+  const views: GapTagView[] = [];
+  for (const tag of tags) {
+    const key = presentableText(tag);
+    if (!key || seen.has(key)) continue;
+    seen.add(key);
+    views.push({
+      key,
+      label: GAP_TAG_LABELS[key] ?? sentenceIdentifier(key),
+      description: GAP_TAG_DESCRIPTIONS[key],
+    });
+  }
+  return views;
+}
+
+// "Gap tag: Unclassified" or "Gap tags: Definitional, Coverage".
+export function gapTagLabel(tags: readonly GapTagView[]): string | undefined {
+  if (!tags.length) return undefined;
+  return (tags.length === 1 ? "Gap tag: " : "Gap tags: ") + tags.map((tag) => tag.label).join(", ");
+}
+
+function periodValue(period: string | undefined): string | undefined {
+  if (typeof period !== "string") return undefined;
+  const separator = period.indexOf(":");
+  return presentableText(separator >= 0 ? period.slice(separator + 1) : undefined);
+}
+
+// The tax-benefit system year one figure describes, for a source whose
+// presentation names its system years: the cell's policy period, or, for a
+// period-native cell (one checkpoint row per system year, compared with the
+// Chronicle fact of the same year), its benchmark period.
+function figureSystemYear(source: SourceSummary, cell: FactSourceCell): string | undefined {
+  if (!presentableText(source.presentation?.system_year)) return undefined;
+  return (
+    periodValue(cell.policy_period) ??
+    (cell.period_treatment === "native" ? periodValue(cell.benchmark_period) : undefined)
+  );
+}
+
+function externalFlags(cell: FactSourceCell): string[] {
+  const flags: string[] = [];
+  if (cell.external_survey_based === true) {
+    flags.push("The report’s external figure is survey-based");
+  }
+  if (cell.external_scope_beyond_private_households === true) {
+    flags.push("The report’s external figure covers more than private households");
+  }
+  return flags;
+}
+
+function externalFlagFields(cell: FactSourceCell): DisplayField[] {
+  const yesNo = (value: boolean) => (value ? "Yes" : "No");
+  const fields: DisplayField[] = [];
+  if (typeof cell.external_survey_based === "boolean") {
+    fields.push({
+      label: "External figure survey-based",
+      value: yesNo(cell.external_survey_based),
+    });
+  }
+  if (typeof cell.external_scope_beyond_private_households === "boolean") {
+    fields.push({
+      label: "External figure covers more than private households",
+      value: yesNo(cell.external_scope_beyond_private_households),
+    });
+  }
+  return fields;
+}
+
+function tagEvidenceFields(cell: FactSourceCell): DisplayField[] {
+  const evidence = cell.tag_evidence;
+  if (evidence == null || typeof evidence !== "object") return [];
+  // The report prints "-" or nothing for a blank cell.
+  const reportCell = (value: string) => {
+    const text = value.trim();
+    return text === "" || text === "-" ? "Blank in the report" : text;
+  };
+  const page = positiveInteger(evidence.pdf_page);
+  const fields: DisplayField[] = [];
+  if (page != null) fields.push({ label: "Report PDF page", value: String(page) });
+  if (typeof evidence.source === "string") {
+    fields.push({ label: "Report Source cell", value: reportCell(evidence.source) });
+  }
+  if (typeof evidence.comments === "string") {
+    fields.push({ label: "Report Comments cell", value: reportCell(evidence.comments) });
+  }
+  return fields;
+}
+
 function sourceRowView(
   fact: CrossDatasetFact,
   source: SourceSummary,
+  neutral: boolean,
 ): FactSourceRowView {
   const sourceLabel = sourceDisplayLabel(source);
+  const figureByFigure = summaryMeasureWithheld(source);
   const cell = fact.sources[source.source_id];
   if (!cell) {
     return {
@@ -343,6 +532,8 @@ function sourceRowView(
       ariaLabel: sourceLabel + ": Missing capability cell",
       supported: false,
       inputCarried: false,
+      figureByFigure,
+      externalFlags: [],
     };
   }
   const supported = cell.execution_method != null && cell.execution_method !== "none";
@@ -351,20 +542,49 @@ function sourceRowView(
   const estimate = supported
     ? formatFactValue(cell.estimate, fact.unit)
     : "Not evaluated";
+  // A figure-by-figure source shows its figure and the Chronicle fact, not a
+  // percentage between them.
   const error = Number(cell.absolute_relative_error);
   const displayError =
-    Number.isFinite(error) && cell.absolute_relative_error != null
-      ? (error * 100).toFixed(1) + "% error"
+    !figureByFigure && Number.isFinite(error) && cell.absolute_relative_error != null
+      ? (error * 100).toFixed(1) + (neutral ? "% gap" : "% error")
       : "";
+  const systemYear = supported ? figureSystemYear(source, cell) : undefined;
+  const systemYearLabel = systemYear ? "System year " + systemYear : undefined;
+  const reported = isReportedTotalsSource(source);
+  const inputPeriod =
+    reported && supported ? presentableText(source.presentation?.input_period) : undefined;
+  const inputPeriodLine = inputPeriod ? "Input period " + inputPeriod : undefined;
+  const benchmarkLine =
+    figureByFigure && supported && cell.benchmark_value != null
+      ? "Compared with " +
+        sourceAuthorityLabel(fact.ledger_source) +
+        " " +
+        formatFactValue(cell.benchmark_value, fact.unit)
+      : undefined;
+  const gapLabel = supported
+    ? (gapTagLabel(gapTagViews(cell.gap_tags)) ?? (reported ? GAP_TAG_NOT_RECORDED : undefined))
+    : undefined;
+  const flags = supported ? externalFlags(cell) : [];
+  const inputBasis = reported ? presentableText(source.presentation?.input_basis) : undefined;
+  const credit = reported ? presentableText(source.presentation?.credit) : undefined;
   const reason = reasonLabel(cell.reason_code);
   const spokenStatus = displayStatus.replaceAll(" · ", ", ");
   const aria = supported
-    ? sourceLabel +
-      ": " +
-      spokenStatus +
-      "; estimate " +
-      estimate +
-      (displayError ? "; " + displayError : "")
+    ? [
+        sourceLabel + ": " + spokenStatus,
+        "estimate " + estimate,
+        systemYearLabel,
+        inputPeriodLine,
+        benchmarkLine,
+        displayError || undefined,
+        gapLabel,
+        ...flags,
+        inputBasis,
+        credit,
+      ]
+        .filter((part): part is string => part != null)
+        .join("; ")
     : sourceLabel + ": " + spokenStatus + (reason ? "; " + reason : "");
   return {
     statusLabel: displayStatus,
@@ -374,6 +594,12 @@ function sourceRowView(
     ariaLabel: aria,
     supported,
     inputCarried,
+    figureByFigure,
+    systemYearLabel,
+    inputPeriodLine,
+    benchmarkLine,
+    gapLabel,
+    externalFlags: flags,
   };
 }
 
@@ -381,7 +607,9 @@ export function buildFactRowView(
   fact: CrossDatasetFact,
   sources: SourceSummary[],
   current: FactCatalogParams = DEFAULT_PARAMS,
+  options: FactViewOptions = {},
 ): FactRowView {
+  const neutral = options.neutralWording ?? usesNeutralWording(sources);
   return {
     factKey: fact.fact_key,
     label: fact.label,
@@ -393,7 +621,7 @@ export function buildFactRowView(
     detailHref: factDetailHref(fact.fact_key, current),
     detailAriaLabel: "View Chronicle fact " + fact.label,
     sourceCells: Object.fromEntries(
-      sources.map((source) => [source.source_id, sourceRowView(fact, source)]),
+      sources.map((source) => [source.source_id, sourceRowView(fact, source, neutral)]),
     ),
   };
 }
@@ -412,12 +640,29 @@ function fields(value: Record<string, unknown> | undefined): DisplayField[] {
 function sourceDetailView(
   fact: CrossDatasetFact,
   source: SourceSummary,
+  neutral: boolean,
 ): FactSourceDetailView {
-  const row = sourceRowView(fact, source);
+  const row = sourceRowView(fact, source, neutral);
   const cell = fact.sources[source.source_id];
+  const lines = sourcePresentationLines(source);
+  const sourceFields = {
+    inputBasis: lines.inputBasis,
+    sourceProvenance: presentableText(source.provenance),
+    credit: lines.credit,
+    periodsLabel: lines.periodsLabel,
+    systemYearsLabel: presentableText(source.presentation?.system_year),
+    inputPeriodLabel: presentableText(source.presentation?.input_period),
+    showsUncertainty: !isReportedTotalsSource(source),
+    gapTileTitle: neutral ? "Absolute relative gap" : "Absolute relative error",
+  };
   if (!cell) {
     return {
       ...row,
+      ...sourceFields,
+      showsUncertainty: sourceFields.showsUncertainty && !neutral,
+      gapTags: [],
+      tagEvidence: [],
+      externalFlagFields: [],
       benchmarkLabel: "Not available",
       benchmarkPeriodLabel: "Not available",
       benchmarkBasisLabel: "Not available",
@@ -434,8 +679,6 @@ function sourceDetailView(
       standardErrorLabel: "Not available",
       marginOfError90Label: "Not available",
       estimateBasisLabel: "Not recorded",
-      inputBasis: presentableText(source.presentation?.input_basis),
-      sourceProvenance: presentableText(source.provenance),
     };
   }
   const exposureLabels: Record<string, string> = {
@@ -445,8 +688,16 @@ function sourceDetailView(
     external_validation: "External validation",
     unknown_exposure: "Not evaluated",
   };
+  const supported = row.supported;
+  const standardErrorLabel = formatFactValue(cell.standard_error, fact.unit);
   return {
     ...row,
+    ...sourceFields,
+    showsUncertainty:
+      sourceFields.showsUncertainty && !(neutral && cell.standard_error == null),
+    gapTags: supported ? gapTagViews(cell.gap_tags) : [],
+    tagEvidence: supported ? tagEvidenceFields(cell) : [],
+    externalFlagFields: supported ? externalFlagFields(cell) : [],
     reasonLabel: cell.reason_detail ?? row.reasonLabel,
     benchmarkLabel: formatFactValue(cell.benchmark_value, fact.unit),
     benchmarkPeriodLabel: formatPeriod(cell.benchmark_period),
@@ -471,19 +722,19 @@ function sourceDetailView(
     alignment: fields(cell.alignment),
     datasetVersion: cell.dataset_version ?? source.dataset_version ?? "Not recorded",
     modelVersion: cell.model_version ?? source.model_version ?? "Not applicable",
-    standardErrorLabel: formatFactValue(cell.standard_error, fact.unit),
+    standardErrorLabel,
     marginOfError90Label: formatFactValue(cell.margin_of_error_90, fact.unit),
     estimateBasisLabel: estimateBasisLabel(cell.estimate_basis),
     estimateSource: estimateSourceView(cell.estimate_source),
-    inputBasis: presentableText(source.presentation?.input_basis),
-    sourceProvenance: presentableText(source.provenance),
   };
 }
 
 export function buildFactDetailView(
   fact: CrossDatasetFact,
   sources: SourceSummary[],
+  options: FactViewOptions = {},
 ): FactDetailView {
+  const neutral = options.neutralWording ?? usesNeutralWording(sources);
   const provenanceOrder: [string, string][] = [
     ["source_record_id", "Source record"],
     ["source_table", "Source table"],
@@ -515,7 +766,13 @@ export function buildFactDetailView(
       return value == null ? [] : [{ label, value: String(value) }];
     }),
     sourceCells: Object.fromEntries(
-      sources.map((source) => [source.source_id, sourceDetailView(fact, source)]),
+      sources.map((source) => [source.source_id, sourceDetailView(fact, source, neutral)]),
     ),
+    neutralWording: neutral,
+    benchmarkNotePrefix: neutral ? "The comparison uses" : "The score uses",
+    uncertaintyNote: neutral
+      ? "The comparison still uses the point estimate above."
+      : "The score still uses the point estimate above.",
+    acknowledgements: sourceAcknowledgements(sources),
   };
 }

@@ -2,14 +2,12 @@ import { expect, test } from "bun:test";
 
 import { hasCapability, selectableCountries } from "@policyengine/calibration-tree/countries";
 
-import { isCrossDatasetOnlyCountry } from "@/lib/microcosm/cross-dataset-only";
-
 import type { Country } from "./country-context";
 import {
   activeNavItem,
   countryHasPage,
   countryLandingPage,
-  countrySelectorGroups,
+  countrySelectorOptions,
   dashboardPage,
   isActive,
   navGroupsForCountry,
@@ -195,49 +193,37 @@ test("a dashboard path splits into its base path and page path", () => {
   expect(splitDashboardPath("/microcosms/x")).toEqual({ base: "", page: "/microcosms/x" });
 });
 
-test("the Dataset selector lists every selectable country once, Microcosm builds first", () => {
-  const groups = countrySelectorGroups();
-  const values = groups.flatMap((group) => group.options.map((option) => option.value));
-  expect([...values].sort()).toEqual([...selectableCountries()].sort());
+test("the Dataset selector lists every selectable country once, in registry order", () => {
+  const options = countrySelectorOptions();
+  const values = options.map((option) => option.value);
+  expect(values).toEqual(selectableCountries());
   expect(new Set(values).size).toBe(values.length);
-  const firstCrossDatasetOnly = values.findIndex(isCrossDatasetOnlyCountry);
-  if (firstCrossDatasetOnly >= 0) {
-    expect(values.slice(firstCrossDatasetOnly).every(isCrossDatasetOnlyCountry)).toBe(true);
-  }
-  expect(groups[0].options[0]).toEqual({ value: "us", label: "US · United States" });
-  // One kind of country needs no group headings.
-  expect(countrySelectorGroups(["us", "uk", "be"])).toEqual([
-    {
-      label: null,
-      options: [
-        { value: "us", label: "US · United States" },
-        { value: "uk", label: "UK · United Kingdom" },
-        { value: "be", label: "BE · Belgium" },
-      ],
-    },
+  expect(options[0]).toEqual({ value: "us", label: "US · United States" });
+  // The options are a flat list: no option carries a group.
+  expect(options.every((option) => Object.keys(option).sort().join() === "label,value")).toBe(
+    true,
+  );
+  // After the United States and the United Kingdom, countries follow in
+  // country-code order, whether or not they have a Microcosm build.
+  const european = values.slice(2) as string[];
+  expect(european).toEqual([...european].sort());
+  expect(countrySelectorOptions(["us", "uk", "be"])).toEqual([
+    { value: "us", label: "US · United States" },
+    { value: "uk", label: "UK · United Kingdom" },
+    { value: "be", label: "BE · Belgium" },
   ]);
 });
 
-test("the Dataset selector groups the cross-dataset-only EU countries after the Microcosm builds", () => {
-  expect(countrySelectorGroups()).toEqual([
-    {
-      label: "Microcosm builds",
-      options: [
-        { value: "us", label: "US · United States" },
-        { value: "uk", label: "UK · United Kingdom" },
-        { value: "be", label: "BE · Belgium" },
-      ],
-    },
-    {
-      label: "Cross-dataset only",
-      options: [
-        { value: "es" as Country, label: "ES · Spain" },
-        { value: "fr" as Country, label: "FR · France" },
-        { value: "ie" as Country, label: "IE · Ireland" },
-        { value: "lt" as Country, label: "LT · Lithuania" },
-        { value: "nl" as Country, label: "NL · Netherlands" },
-      ],
-    },
+test("the Dataset selector lists Belgium and the cross-dataset-only EU countries together in code order", () => {
+  expect(countrySelectorOptions()).toEqual([
+    { value: "us", label: "US · United States" },
+    { value: "uk", label: "UK · United Kingdom" },
+    { value: "be", label: "BE · Belgium" },
+    { value: "es" as Country, label: "ES · Spain" },
+    { value: "fr" as Country, label: "FR · France" },
+    { value: "ie" as Country, label: "IE · Ireland" },
+    { value: "lt" as Country, label: "LT · Lithuania" },
+    { value: "nl" as Country, label: "NL · Netherlands" },
   ]);
   for (const code of ["es", "fr", "ie", "lt", "nl"]) {
     const country = code as Country;

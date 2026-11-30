@@ -1,17 +1,23 @@
 import { expect, test } from "bun:test";
 
+import fc from "fast-check";
+
 import type {
   CrossDatasetFact,
   SourceSummary,
 } from "./artifact";
 import {
+  GAP_TAG_NOT_RECORDED,
   INPUT_CARRIED_LABEL,
   buildFactDetailView,
   buildFactRowView,
   estimateSourceView,
   factCatalogHref,
   factDetailHref,
+  factSortOptions,
   formatFactValue,
+  gapTagLabel,
+  gapTagViews,
   parseFactCatalogParams,
 } from "./fact-presentation";
 
@@ -22,7 +28,14 @@ const sources: SourceSummary[] = [
     source_type: "model_dataset_pair",
     capability_count: 2,
     result_count: 1,
-    score: { covered: 1, scored: 1, display_score: "95", loss: "0.1" },
+    // A source with a summary measure (at least 30 compared facts).
+    score: {
+      covered: 9_411,
+      scored: 9_411,
+      relative_error_count: 9_400,
+      display_score: "95",
+      loss: "0.1",
+    },
     performance_buckets: {
       within_bounds: 1,
       outside_bounds: 0,
@@ -267,6 +280,7 @@ const reportCell = {
 const euroFact: CrossDatasetFact = {
   ...fact,
   fact_key: "fr-income-tax-2023",
+  ledger_source: "eurostat",
   unit: "eur",
   observed_value: "80000000000",
   sources: {
@@ -286,16 +300,23 @@ const euroFact: CrossDatasetFact = {
 test("an input-carried estimate reads as carried, not as a direct evaluation", () => {
   const row = buildFactRowView(euroFact, [euromod]);
   const cell = row.sourceCells.euromod_fr2025_jrc_silc;
+  // Reported totals are compared figure by figure: no percentage, the
+  // Chronicle fact they are compared with, and a gap tag line.
   expect(cell).toMatchObject({
     statusLabel: INPUT_CARRIED_LABEL,
     estimateLabel: "€74.96B",
-    errorLabel: "6.3% error",
+    errorLabel: "",
+    figureByFigure: true,
+    benchmarkLine: "Compared with Eurostat €80.00B",
+    gapLabel: GAP_TAG_NOT_RECORDED,
     inputCarried: true,
     supported: true,
   });
   expect(cell.statusLabel).not.toContain("direct");
   expect(cell.ariaLabel).toBe(
-    "EUROMOD FR_2025 on EU-SILC (JRC country report 2026): Input carried, not simulated; estimate €74.96B; 6.3% error",
+    "EUROMOD FR_2025 on EU-SILC (JRC country report 2026): Input carried, not simulated; " +
+      "estimate €74.96B; Compared with Eurostat €80.00B; Gap tag not recorded; " +
+      "Bundle wording for the input basis.",
   );
   expect(row.observedValue).toBe("€80.00B");
 
@@ -379,4 +400,344 @@ test("euro values are scaled with a euro sign; dollar values are unchanged", () 
   expect(formatFactValue("1.08", "usd_per_eur")).toBe("$1.08");
   expect(formatFactValue("1234", "europeans")).toBe("1,234");
   expect(formatFactValue("1234", "count")).toBe("1,234");
+});
+
+const INPUT_BASIS =
+  "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics.";
+
+// Wording a page a EUROMOD source reaches never uses.
+const BANNED_WORDING = /\b(scor(e|es|ed|ing)|errors?|off|wrong|fail(s|ed|ure)?)\b/i;
+
+// A EUROMOD-on-SILC source as the JRC checkpoints publish it: 7 compared
+// facts, an input basis, periods, a credit and an acknowledgement.
+const jrc: SourceSummary = {
+  ...sources[0],
+  source_id: "euromod_fr2026_jrc_silc",
+  label: "EUROMOD J2.0+ on EU-SILC (JRC country report 2026)",
+  score: { covered: 7, scored: 7, relative_error_count: 7, display_score: "95", loss: "0.04" },
+  presentation: {
+    input_basis: INPUT_BASIS,
+    system_year: "2022–2025 (one row per tax-benefit system year)",
+    input_period: "EU-SILC 2024 (FR_2024_c1), income reference year 2023",
+    credit: "Figures published by the JRC and the French EUROMOD national team, CC BY 4.0.",
+    acknowledgement: "EUROMOD figures here come from the published EUROMOD Country Reports.",
+  },
+  provenance: "Bundle wording for the provenance.",
+};
+
+const jrcCell = {
+  status: "evaluable_via_model",
+  execution_method: "precomputed",
+  mapping_id: "precomputed-checkpoint:a3_6_r26_bunct_s_2022",
+  mapping_quality: "exact",
+  period_treatment: "native",
+  calibration_exposure: "out_of_sample",
+  score_eligible: true,
+  population_period: "calendar_year:2024",
+  estimate: "33606000000",
+  estimate_basis: "engine_simulated",
+  estimate_source: {
+    ...reportCell,
+    table: "A3.6",
+    table_row: 26,
+    variable: "bunct_s",
+    pdf_page: 184,
+    printed_value: "33,606",
+    simulated: "Y",
+  },
+  benchmark_value: "32767670000",
+  benchmark_period: "calendar_year:2022",
+  benchmark_basis: "chronicle_observed",
+  absolute_relative_error: "0.0255840589",
+  gap_tags: ["unsourced_external"],
+  tag_evidence: { pdf_page: 174, source: "-", comments: "" },
+  external_survey_based: false,
+  external_scope_beyond_private_households: false,
+};
+
+const jrcFact: CrossDatasetFact = {
+  ...fact,
+  fact_key: "fr-unemployment-2022",
+  label: "France 2022 unemployment benefit expenditure",
+  ledger_source: "eurostat",
+  unit: "eur",
+  observed_period: "calendar_year:2022",
+  observed_value: "32767670000",
+  sources: { euromod_fr2026_jrc_silc: jrcCell },
+};
+
+test("a reproduced report total names its system year, its benchmark and its gap tag", () => {
+  const cell = buildFactRowView(jrcFact, [jrc]).sourceCells.euromod_fr2026_jrc_silc;
+  expect(cell).toMatchObject({
+    statusLabel: "Evaluable · via model",
+    estimateLabel: "€33.61B",
+    errorLabel: "",
+    figureByFigure: true,
+    systemYearLabel: "System year 2022",
+    inputPeriodLine: "Input period EU-SILC 2024 (FR_2024_c1), income reference year 2023",
+    benchmarkLine: "Compared with Eurostat €32.77B",
+    gapLabel: "Gap tag: Unsourced external figure",
+    externalFlags: [],
+    inputCarried: false,
+  });
+  // Each figure carries its system year, survey input, input basis and credit.
+  expect(cell.ariaLabel).toBe(
+    "EUROMOD J2.0+ on EU-SILC (JRC country report 2026): Evaluable, via model; " +
+      "estimate €33.61B; System year 2022; " +
+      "Input period EU-SILC 2024 (FR_2024_c1), income reference year 2023; " +
+      "Compared with Eurostat €32.77B; Gap tag: Unsourced external figure; " +
+      INPUT_BASIS +
+      "; Figures published by the JRC and the French EUROMOD national team, CC BY 4.0.",
+  );
+
+  const detail = buildFactDetailView(jrcFact, [jrc]);
+  expect(detail).toMatchObject({
+    neutralWording: true,
+    benchmarkNotePrefix: "The comparison uses",
+    uncertaintyNote: "The comparison still uses the point estimate above.",
+    acknowledgements: ["EUROMOD figures here come from the published EUROMOD Country Reports."],
+  });
+  expect(detail.sourceCells.euromod_fr2026_jrc_silc).toMatchObject({
+    inputBasis: INPUT_BASIS,
+    credit: "Figures published by the JRC and the French EUROMOD national team, CC BY 4.0.",
+    periodsLabel:
+      "System year 2022–2025 (one row per tax-benefit system year) · " +
+      "Input period EU-SILC 2024 (FR_2024_c1), income reference year 2023",
+    systemYearsLabel: "2022–2025 (one row per tax-benefit system year)",
+    inputPeriodLabel: "EU-SILC 2024 (FR_2024_c1), income reference year 2023",
+    systemYearLabel: "System year 2022",
+    showsUncertainty: false,
+    gapTileTitle: "Absolute relative gap",
+    gapTags: [
+      {
+        key: "unsourced_external",
+        label: "Unsourced external figure",
+        description: "The report names no source for its external figure.",
+      },
+    ],
+    tagEvidence: [
+      { label: "Report PDF page", value: "174" },
+      { label: "Report Source cell", value: "Blank in the report" },
+      { label: "Report Comments cell", value: "Blank in the report" },
+    ],
+    externalFlagFields: [
+      { label: "External figure survey-based", value: "No" },
+      { label: "External figure covers more than private households", value: "No" },
+    ],
+  });
+});
+
+test("an input-carried report total is never marked simulated", () => {
+  const carried: CrossDatasetFact = {
+    ...jrcFact,
+    sources: {
+      euromod_fr2026_jrc_silc: {
+        ...jrcCell,
+        status: "evaluable_direct",
+        estimate_basis: "input_carried",
+        estimate_source: { ...jrcCell.estimate_source, simulated: "N" },
+        gap_tags: ["unclassified"],
+      },
+    },
+  };
+  const row = buildFactRowView(carried, [jrc]).sourceCells.euromod_fr2026_jrc_silc;
+  expect(row).toMatchObject({
+    statusLabel: INPUT_CARRIED_LABEL,
+    inputCarried: true,
+    gapLabel: "Gap tag: Unclassified",
+  });
+  expect(row.ariaLabel).toContain(INPUT_CARRIED_LABEL);
+  expect(row.ariaLabel).not.toContain("Simulated");
+  const detail = buildFactDetailView(carried, [jrc]).sourceCells.euromod_fr2026_jrc_silc;
+  expect(detail.estimateBasisLabel).toBe(INPUT_CARRIED_LABEL);
+  expect(detail.estimateSource?.simulatedLabel).toBe("No");
+});
+
+test("the report's external-figure flags show only when the bundle sets them", () => {
+  const flagged: CrossDatasetFact = {
+    ...jrcFact,
+    sources: {
+      euromod_fr2026_jrc_silc: {
+        ...jrcCell,
+        gap_tags: ["definitional", "coverage"],
+        tag_evidence: { pdf_page: 174, source: "NSSO", comments: "Includes institutions." },
+        external_survey_based: true,
+        external_scope_beyond_private_households: true,
+      },
+    },
+  };
+  const row = buildFactRowView(flagged, [jrc]).sourceCells.euromod_fr2026_jrc_silc;
+  expect(row.gapLabel).toBe("Gap tags: Definitional, Coverage");
+  expect(row.externalFlags).toEqual([
+    "The report’s external figure is survey-based",
+    "The report’s external figure covers more than private households",
+  ]);
+  const detail = buildFactDetailView(flagged, [jrc]).sourceCells.euromod_fr2026_jrc_silc;
+  expect(detail.tagEvidence).toEqual([
+    { label: "Report PDF page", value: "174" },
+    { label: "Report Source cell", value: "NSSO" },
+    { label: "Report Comments cell", value: "Includes institutions." },
+  ]);
+  expect(detail.externalFlagFields.map((field) => field.value)).toEqual(["Yes", "Yes"]);
+});
+
+test("gap tags keep the bundle's order, each once, and read in words", () => {
+  expect(gapTagViews(undefined)).toEqual([]);
+  expect(gapTagViews("coverage")).toEqual([]);
+  const views = gapTagViews(["coverage", "coverage", 7, "", "definitional", "new_tag"]);
+  expect(views.map((view) => view.key)).toEqual(["coverage", "definitional", "new_tag"]);
+  expect(views[2]).toEqual({ key: "new_tag", label: "New tag", description: undefined });
+  expect(gapTagLabel([])).toBeUndefined();
+  expect(gapTagLabel(gapTagViews(["unclassified"]))).toBe("Gap tag: Unclassified");
+});
+
+test("a Microcosm source beside reported totals keeps its percentage, worded as a gap", () => {
+  const row = buildFactRowView({ ...fact, sources: { ...fact.sources, ...jrcFact.sources } }, [
+    sources[0],
+    jrc,
+  ]);
+  expect(row.sourceCells.microcosm).toMatchObject({
+    errorLabel: "2.9% gap",
+    figureByFigure: false,
+    benchmarkLine: undefined,
+    gapLabel: undefined,
+  });
+  expect(row.sourceCells.microcosm.ariaLabel).toBe(
+    "Microcosm + PolicyEngine-US: Evaluable, projected; estimate $1.08B; 2.9% gap",
+  );
+  const detail = buildFactDetailView(fact, [sources[0], jrc]);
+  expect(detail.sourceCells.microcosm).toMatchObject({
+    gapTileTitle: "Absolute relative gap",
+    showsUncertainty: true,
+    gapTags: [],
+  });
+  // A view that shows one source takes the page's wording from the caller.
+  expect(
+    buildFactRowView(fact, [sources[0]], undefined, { neutralWording: true }).sourceCells
+      .microcosm.errorLabel,
+  ).toBe("2.9% gap");
+});
+
+test("beside reported totals, a source lists sampling uncertainty only when it has one", () => {
+  const withoutUncertainty: CrossDatasetFact = {
+    ...fact,
+    sources: {
+      ...jrcFact.sources,
+      microcosm: {
+        ...fact.sources.microcosm,
+        standard_error: undefined,
+        margin_of_error_90: undefined,
+      },
+    },
+  };
+  expect(
+    buildFactDetailView(withoutUncertainty, [sources[0], jrc]).sourceCells.microcosm
+      .showsUncertainty,
+  ).toBe(false);
+  expect(
+    buildFactDetailView(fact, [sources[0], jrc]).sourceCells.microcosm.showsUncertainty,
+  ).toBe(true);
+  // A US page keeps its uncertainty rows, "Not available" included.
+  expect(
+    buildFactDetailView(withoutUncertainty, sources).sourceCells.microcosm.showsUncertainty,
+  ).toBe(true);
+  // A source with no presentation shows no survey-input line on its figures.
+  expect(
+    buildFactRowView(fact, [sources[0], jrc]).sourceCells.microcosm.inputPeriodLine,
+  ).toBeUndefined();
+});
+
+test("a US page keeps its wording and shows no report fields", () => {
+  const row = buildFactRowView(fact, sources);
+  expect(row.sourceCells.microcosm).toMatchObject({
+    figureByFigure: false,
+    systemYearLabel: undefined,
+    benchmarkLine: undefined,
+    gapLabel: undefined,
+    externalFlags: [],
+  });
+  const detail = buildFactDetailView(fact, sources);
+  expect(detail).toMatchObject({
+    neutralWording: false,
+    benchmarkNotePrefix: "The score uses",
+    uncertaintyNote: "The score still uses the point estimate above.",
+    acknowledgements: [],
+  });
+  expect(detail.sourceCells.microcosm).toMatchObject({
+    gapTileTitle: "Absolute relative error",
+    showsUncertainty: true,
+    credit: undefined,
+    periodsLabel: undefined,
+    gapTags: [],
+    tagEvidence: [],
+    externalFlagFields: [],
+  });
+});
+
+test("the Sort option keeps its API value and reads as a gap on a neutral page", () => {
+  expect(factSortOptions(false)).toEqual([
+    ["fact_key", "Fact ID"],
+    ["label", "Fact label"],
+    ["error_desc", "Largest error"],
+  ]);
+  expect(factSortOptions(true)[2]).toEqual(["error_desc", "Largest gap"]);
+});
+
+test("property: every compared report total carries its gap tag and input basis, never a percentage", () => {
+  fc.assert(
+    fc.property(
+      fc.subarray(["definitional", "coverage", "unsourced_external", "unclassified"]),
+      fc.integer({ min: 1, max: 10 ** 12 }),
+      fc.double({ min: 0, max: 2, noNaN: true }),
+      fc.boolean(),
+      fc.boolean(),
+      (tags, estimate, gap, carried, surveyBased) => {
+        const generated: CrossDatasetFact = {
+          ...jrcFact,
+          sources: {
+            euromod_fr2026_jrc_silc: {
+              ...jrcCell,
+              estimate: String(estimate),
+              absolute_relative_error: String(gap),
+              estimate_basis: carried ? "input_carried" : "engine_simulated",
+              gap_tags: tags,
+              external_survey_based: surveyBased,
+            },
+          },
+        };
+        const row = buildFactRowView(generated, [jrc]).sourceCells.euromod_fr2026_jrc_silc;
+        expect(row.errorLabel).toBe("");
+        expect(row.gapLabel ?? "").not.toBe("");
+        expect(row.gapLabel).toBe(tags.length ? gapTagLabel(gapTagViews(tags)) : GAP_TAG_NOT_RECORDED);
+        expect(row.systemYearLabel).toBe("System year 2022");
+        expect(row.inputPeriodLine).toBe(
+          "Input period EU-SILC 2024 (FR_2024_c1), income reference year 2023",
+        );
+        expect(row.ariaLabel).toContain(INPUT_BASIS);
+        expect(row.ariaLabel).toContain(jrc.presentation?.credit ?? "missing credit");
+        expect(row.inputCarried).toBe(carried);
+        expect(row.statusLabel === INPUT_CARRIED_LABEL).toBe(carried);
+        expect(row.externalFlags.length > 0).toBe(surveyBased);
+        const detail = buildFactDetailView(generated, [jrc]);
+        const cell = detail.sourceCells.euromod_fr2026_jrc_silc;
+        const strings = [
+          row.statusLabel,
+          row.estimateLabel,
+          row.ariaLabel,
+          row.benchmarkLine ?? "",
+          row.gapLabel ?? "",
+          ...row.externalFlags,
+          detail.benchmarkNotePrefix,
+          detail.uncertaintyNote,
+          cell.gapTileTitle,
+          cell.estimateBasisLabel,
+          ...cell.gapTags.flatMap((tag) => [tag.label, tag.description ?? ""]),
+          ...cell.tagEvidence.map((field) => field.label),
+          ...cell.externalFlagFields.map((field) => field.label),
+        ];
+        for (const text of strings) expect(text).not.toMatch(BANNED_WORDING);
+      },
+    ),
+    { numRuns: 300 },
+  );
 });

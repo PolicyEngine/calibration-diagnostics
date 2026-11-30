@@ -9,6 +9,7 @@ import {
   CrossDatasetFactDetailView,
   CrossDatasetFactsView,
 } from "@/components/microcosm/cross-dataset-facts-view";
+import { SourceAcknowledgements } from "@/components/microcosm/source-acknowledgements";
 import {
   useCountry,
   type Country,
@@ -31,14 +32,20 @@ import {
   crossDatasetUiState,
   geographyFilterOptions,
   orderSourceSummaries,
+  overviewCopy,
+  performanceBarLabel,
   sampleFilterOptions,
+  showsSummaryMeasure,
+  sourceAcknowledgements,
   sourceCompactLabel,
   sourceDisplayLabel,
+  sourceFactsHref,
   type GroupDimension,
   type GroupSourceView,
   type LabeledCount,
   type OverviewGeographyFilter,
   type OverviewSampleFilter,
+  type PerformanceSegmentLabels,
   type SourceOverviewFilter,
   type TargetPerformanceBuckets,
 } from "@/lib/cross-dataset/presentation";
@@ -72,33 +79,32 @@ function useCrossDatasetOverview(country: Country) {
   });
 }
 
+// Segment colours; the labels come from the page's copy (overviewCopy).
 const PERFORMANCE_SEGMENTS = [
-  { key: "withinBounds", label: "Within 10%", className: "bg-emerald-500" },
-  { key: "outsideBounds", label: "10–25% error", className: "bg-amber-400" },
-  { key: "farOutsideBounds", label: "Over 25% error", className: "bg-red-500" },
-  {
-    key: "unavailable",
-    label: "No mapping / no comparable error",
-    className: "bg-zinc-700",
-  },
+  { key: "withinBounds", className: "bg-emerald-500" },
+  { key: "outsideBounds", className: "bg-amber-400" },
+  { key: "farOutsideBounds", className: "bg-red-500" },
+  { key: "unavailable", className: "bg-zinc-700" },
 ] as const;
 
 function TargetPerformanceBar({
   buckets,
   label,
+  segmentLabels,
   coverageLabel,
   unsupportedReasons = [],
   tooltipAlign = "center",
 }: {
   buckets: TargetPerformanceBuckets;
   label: string;
+  segmentLabels: PerformanceSegmentLabels;
   coverageLabel?: string;
   unsupportedReasons?: LabeledCount[];
   tooltipAlign?: "center" | "right";
 }) {
   const bucketAriaText = PERFORMANCE_SEGMENTS.map(
     (segment) =>
-      `${segment.label}: ${buckets[segment.key].toLocaleString("en-US")}`,
+      `${segmentLabels[segment.key]}: ${buckets[segment.key].toLocaleString("en-US")}`,
   ).join("; ");
   const reasonAriaText = unsupportedReasons
     .map((reason) => `${reason.label}: ${reason.count.toLocaleString("en-US")}`)
@@ -146,7 +152,7 @@ function TargetPerformanceBar({
           <div key={segment.key} className="flex items-center justify-between gap-6">
             <span className="inline-flex items-center gap-1.5">
               <span className={`h-2 w-2 rounded-sm ${segment.className}`} aria-hidden="true" />
-              {segment.label}
+              {segmentLabels[segment.key]}
             </span>
             <span className="font-mono tabular-nums">
               {buckets[segment.key].toLocaleString("en-US")}
@@ -175,12 +181,16 @@ function GroupMetricCell({
   source,
   groupLabel,
   cell,
+  neutral,
+  segmentLabels,
   showSourceLabel = false,
   tooltipAlign = "center",
 }: {
   source: SourceSummary;
   groupLabel: string;
   cell: GroupSourceView;
+  neutral: boolean;
+  segmentLabels: PerformanceSegmentLabels;
   showSourceLabel?: boolean;
   tooltipAlign?: "center" | "right";
 }) {
@@ -199,32 +209,37 @@ function GroupMetricCell({
           {sourceCompactLabel(source)}
         </span>
       )}
-      <span className="block font-semibold tabular-nums group-hover:text-primary">
-        {cell.scoreLabel}
-      </span>
+      {cell.scoreLabel != null && (
+        <span className="block font-semibold tabular-nums group-hover:text-primary">
+          {cell.scoreLabel}
+        </span>
+      )}
       <span className="mt-0.5 block text-xs tabular-nums text-foreground/70">
         {cell.coverageRateLabel}
       </span>
-      <div className="mt-2">
-        <TargetPerformanceBar
-          buckets={cell.performanceBuckets}
-          coverageLabel={cell.coverageLabel}
-          unsupportedReasons={cell.topUnsupportedReasons}
-          tooltipAlign={tooltipAlign}
-          label={`${fullSourceLabel} target performance distribution for ${groupLabel}`}
-        />
-      </div>
+      {cell.scoreLabel != null && (
+        <div className="mt-2">
+          <TargetPerformanceBar
+            buckets={cell.performanceBuckets}
+            segmentLabels={segmentLabels}
+            coverageLabel={cell.coverageLabel}
+            unsupportedReasons={cell.topUnsupportedReasons}
+            tooltipAlign={tooltipAlign}
+            label={performanceBarLabel(fullSourceLabel, neutral, groupLabel)}
+          />
+        </div>
+      )}
     </Link>
   );
 }
 
-function PerformanceLegend() {
+function PerformanceLegend({ segmentLabels }: { segmentLabels: PerformanceSegmentLabels }) {
   return (
     <div className="mt-3 flex flex-wrap gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
       {PERFORMANCE_SEGMENTS.map((segment) => (
         <span key={segment.key} className="inline-flex items-center gap-1.5">
           <span className={`h-2.5 w-2.5 rounded-sm ${segment.className}`} aria-hidden="true" />
-          {segment.label}
+          {segmentLabels[segment.key]}
         </span>
       ))}
     </div>
@@ -246,6 +261,11 @@ function CrossDatasetOverviewView({ country }: { country: Country }) {
   const orderedSources = useMemo(
     () => (query.data ? orderSourceSummaries(query.data.summary.sources) : []),
     [query.data],
+  );
+  // Only sources with a summary measure get a group-matrix column.
+  const matrixSources = useMemo(
+    () => orderedSources.filter(showsSummaryMeasure),
+    [orderedSources],
   );
   const groupDimensions = useMemo(
     () =>
@@ -346,27 +366,24 @@ function CrossDatasetOverviewView({ country }: { country: Country }) {
   // Only a bundle with a Microcosm source carries calibration-sample groups;
   // without one, the Microcosm-only copy and the Sample control do not apply.
   const hasMicrocosmSample = sampleOptions.length > 0;
+  const copy = overviewCopy(orderedSources, jurisdictionLabel);
+  const acknowledgements = sourceAcknowledgements(orderedSources);
+  // Numbers would read as a ranking; a page with a withheld source lists its
+  // sources without them.
+  const SourceList = copy.numberedSources ? "ol" : "ul";
 
   return (
     <div className="flex flex-col gap-5">
       <PageHeader
         eyebrow={hasMicrocosmSample ? "Microcosm · cross-dataset" : "Cross-dataset"}
         title={CROSS_DATASET_PAGE_TITLE}
-        description={
-          <>
-            Every model or standalone dataset is classified against the complete Chronicle fact
-            catalog published for {jurisdictionLabel}. Error measures closeness only among
-            comparable facts executed by the current adapter, using the same fact-level
-            100%-capped approach as the calibration fit view.
-          </>
-        }
+        description={copy.description}
       />
 
       <div className="rounded-lg border border-[color-mix(in_srgb,var(--info)_35%,var(--border))] bg-[color-mix(in_srgb,var(--info)_6%,var(--card))] px-4 py-3 text-sm">
         <p className="font-medium text-foreground">How to read the comparison</p>
         <p className="mt-1 text-muted-foreground">
-          The reported value is the fact-level mean absolute relative error, with each fact’s
-          error capped at 100% before averaging. Lower is better.{" "}
+          {copy.explainerLead}{" "}
           {hasMicrocosmSample && (
             <>
               Microcosm results marked <strong>direct calibration target</strong> are in-sample
@@ -377,11 +394,11 @@ function CrossDatasetOverviewView({ country }: { country: Country }) {
           Source names, geography levels, and period treatments are read from this bundle; fact
           details show any transformation used to create a comparable benchmark.
         </p>
-        <PerformanceLegend />
+        {copy.showLegend && <PerformanceLegend segmentLabels={copy.segmentLabels} />}
       </div>
 
       <SectionCard
-        title="Model and dataset performance"
+        title={copy.sourcesTitle}
         headerAlign="center"
         actions={
           <div className="flex flex-wrap items-end justify-end gap-3">
@@ -433,15 +450,17 @@ function CrossDatasetOverviewView({ country }: { country: Country }) {
         }
         padded={false}
       >
-        <ol className="divide-y divide-border">
+        <SourceList className="divide-y divide-border">
           {sourceOverviews.map((source, index) => (
             <li key={source.sourceId} className="px-5 py-5">
               <div className="grid gap-5 lg:grid-cols-[minmax(250px,1.45fr)_minmax(240px,1fr)]">
                 <div>
                   <div className="flex items-start gap-3">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted font-mono text-[11px] text-muted-foreground">
-                      {index + 1}
-                    </span>
+                    {copy.numberedSources && (
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-muted font-mono text-[11px] text-muted-foreground">
+                        {index + 1}
+                      </span>
+                    )}
                     <div className="min-w-0">
                       <h2 className="text-base font-semibold">{source.label}</h2>
                       {source.inputBasis && (
@@ -449,6 +468,9 @@ function CrossDatasetOverviewView({ country }: { country: Country }) {
                       )}
                       {source.periodsLabel && (
                         <p className="mt-1 text-xs text-muted-foreground">{source.periodsLabel}</p>
+                      )}
+                      {source.credit && (
+                        <p className="mt-1 text-xs text-muted-foreground">{source.credit}</p>
                       )}
                       {source.versionsLabel && (
                         <p className="mt-1 break-words font-mono text-[11px] text-muted-foreground">
@@ -461,153 +483,174 @@ function CrossDatasetOverviewView({ country }: { country: Country }) {
                 <div>
                   <div className="flex items-baseline justify-end">
                     <span className="flex items-baseline gap-2 text-base font-medium tabular-nums text-foreground/80">
-                      <span>{source.scoreLabel}</span>
+                      <span>{source.scoreLabel ?? source.comparedLabel}</span>
                       <span aria-hidden="true">·</span>
                       <span>{source.coverageRateLabel}</span>
                     </span>
                   </div>
-                  <div className="mt-2">
-                    <TargetPerformanceBar
-                      buckets={source.performanceBuckets}
-                      label={source.label + " target performance distribution"}
-                    />
-                  </div>
+                  {source.scoreLabel != null ? (
+                    <div className="mt-2">
+                      <TargetPerformanceBar
+                        buckets={source.performanceBuckets}
+                        segmentLabels={copy.segmentLabels}
+                        label={performanceBarLabel(source.label, copy.neutralWording)}
+                      />
+                    </div>
+                  ) : (
+                    <div className="mt-2 text-right text-xs text-muted-foreground">
+                      {source.summaryNote && <p>{source.summaryNote}</p>}
+                      <Link
+                        href={sourceFactsHref(source.sourceId, country)}
+                        className="mt-1 inline-block font-medium text-primary underline underline-offset-2"
+                      >
+                        View the compared facts →
+                      </Link>
+                    </div>
+                  )}
                 </div>
               </div>
             </li>
           ))}
-        </ol>
+        </SourceList>
       </SectionCard>
 
-      <SectionCard
-        title="Error by Chronicle group"
-        description="Each cell shows fact-level mean error after capping each comparable fact at 100%. Select a grouping to inspect the underlying facts and why others were not evaluated in this run."
-        actions={
-          <label className="flex items-center gap-2 text-xs text-muted-foreground">
-            Group by
-            <select
-              value={activeDimension}
-              onChange={(event) => setDimension(event.target.value as GroupDimension)}
-              className="rounded-md border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground"
-              aria-label="Group Cross-dataset results"
-            >
-              {groupDimensions.map((option) => (
-                <option key={option.key} value={option.key}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
-        }
-        padded={false}
-      >
-        {groupRows.length ? (
-          <div className="group-matrix-container">
-            <div className="group-matrix-wide overflow-visible">
-              <table className="w-full min-w-[960px] table-fixed text-sm">
-                <colgroup>
-                  <col className="w-[220px]" />
-                  {orderedSources.map((source) => (
-                    <col key={source.source_id} />
-                  ))}
-                </colgroup>
-                <thead>
-                  <tr className="border-b border-border bg-muted/10 text-left text-xs uppercase tracking-wide text-muted-foreground">
-                    <th className="px-4 py-2.5">Chronicle group</th>
-                    {orderedSources.map((source) => (
-                      <th key={source.source_id} className="px-4 py-2.5">
-                        <span title={sourceDisplayLabel(source)}>
-                          {sourceCompactLabel(source)}
-                        </span>
-                      </th>
+      {copy.showGroupMatrix && (
+        <SectionCard
+          title={copy.groupTitle}
+          description={copy.groupDescription}
+          actions={
+            <label className="flex items-center gap-2 text-xs text-muted-foreground">
+              Group by
+              <select
+                value={activeDimension}
+                onChange={(event) => setDimension(event.target.value as GroupDimension)}
+                className="rounded-md border border-border bg-card px-2.5 py-1.5 text-xs font-medium text-foreground"
+                aria-label="Group Cross-dataset results"
+              >
+                {groupDimensions.map((option) => (
+                  <option key={option.key} value={option.key}>
+                    {option.label}
+                  </option>
+                ))}
+              </select>
+            </label>
+          }
+          padded={false}
+        >
+          {groupRows.length ? (
+            <div className="group-matrix-container">
+              <div className="group-matrix-wide overflow-visible">
+                <table className="w-full min-w-[960px] table-fixed text-sm">
+                  <colgroup>
+                    <col className="w-[220px]" />
+                    {matrixSources.map((source) => (
+                      <col key={source.source_id} />
                     ))}
-                  </tr>
-                </thead>
-                <tbody>
-                  {groupRows.map((row) => (
-                    <tr
-                      key={row.key}
-                      className="border-b border-border last:border-0 hover:bg-muted/20"
-                    >
-                      <th className="px-4 py-3 text-left align-top" scope="row">
-                        <span className="block font-medium">{row.label}</span>
-                        <span className="mt-1 block font-mono text-[11px] font-normal tabular-nums text-muted-foreground">
-                          {row.factCount.toLocaleString("en-US")} facts
-                        </span>
-                      </th>
-                      {orderedSources.map((source, sourceIndex) => (
-                        <td key={source.source_id} className="px-4 py-3 align-top">
+                  </colgroup>
+                  <thead>
+                    <tr className="border-b border-border bg-muted/10 text-left text-xs uppercase tracking-wide text-muted-foreground">
+                      <th className="px-4 py-2.5">Chronicle group</th>
+                      {matrixSources.map((source) => (
+                        <th key={source.source_id} className="px-4 py-2.5">
+                          <span title={sourceDisplayLabel(source)}>
+                            {sourceCompactLabel(source)}
+                          </span>
+                        </th>
+                      ))}
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {groupRows.map((row) => (
+                      <tr
+                        key={row.key}
+                        className="border-b border-border last:border-0 hover:bg-muted/20"
+                      >
+                        <th className="px-4 py-3 text-left align-top" scope="row">
+                          <span className="block font-medium">{row.label}</span>
+                          <span className="mt-1 block font-mono text-[11px] font-normal tabular-nums text-muted-foreground">
+                            {row.factCount.toLocaleString("en-US")} facts
+                          </span>
+                        </th>
+                        {matrixSources.map((source, sourceIndex) => (
+                          <td key={source.source_id} className="px-4 py-3 align-top">
+                            <GroupMetricCell
+                              source={source}
+                              groupLabel={row.label}
+                              cell={row.sources[source.source_id]}
+                              neutral={copy.neutralWording}
+                              segmentLabels={copy.segmentLabels}
+                              tooltipAlign={
+                                sourceIndex === matrixSources.length - 1 ? "right" : "center"
+                              }
+                            />
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+
+              <div
+                className="group-matrix-compact text-sm"
+                role="table"
+                aria-label={copy.groupTitle}
+              >
+                <div
+                  className="grid grid-cols-[minmax(110px,30%)_minmax(0,1fr)] border-b border-border bg-muted/10 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground"
+                  role="row"
+                >
+                  <div className="px-3 py-2.5" role="columnheader">
+                    Chronicle group
+                  </div>
+                  <div className="px-3 py-2.5" role="columnheader">
+                    Sources
+                  </div>
+                </div>
+                {groupRows.map((row) => (
+                  <div
+                    key={row.key}
+                    className="grid grid-cols-[minmax(110px,30%)_minmax(0,1fr)] border-b border-border last:border-0"
+                    role="row"
+                  >
+                    <div className="px-3 py-3" role="rowheader">
+                      <span className="block break-words font-medium">{row.label}</span>
+                      <span className="mt-1 block font-mono text-[10px] tabular-nums text-muted-foreground">
+                        {row.factCount.toLocaleString("en-US")} facts
+                      </span>
+                    </div>
+                    <div className="group-matrix-source-grid grid gap-px bg-border">
+                      {matrixSources.map((source) => (
+                        <div key={source.source_id} className="bg-card p-3" role="cell">
                           <GroupMetricCell
                             source={source}
                             groupLabel={row.label}
                             cell={row.sources[source.source_id]}
-                            tooltipAlign={
-                              sourceIndex === orderedSources.length - 1 ? "right" : "center"
-                            }
+                            neutral={copy.neutralWording}
+                            segmentLabels={copy.segmentLabels}
+                            showSourceLabel
+                            tooltipAlign="right"
                           />
-                        </td>
+                        </div>
                       ))}
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-
-            <div
-              className="group-matrix-compact text-sm"
-              role="table"
-              aria-label="Error by Chronicle group"
-            >
-              <div
-                className="grid grid-cols-[minmax(110px,30%)_minmax(0,1fr)] border-b border-border bg-muted/10 text-[10px] font-semibold uppercase tracking-wide text-muted-foreground"
-                role="row"
-              >
-                <div className="px-3 py-2.5" role="columnheader">
-                  Chronicle group
-                </div>
-                <div className="px-3 py-2.5" role="columnheader">
-                  Sources
-                </div>
+                    </div>
+                  </div>
+                ))}
               </div>
-              {groupRows.map((row) => (
-                <div
-                  key={row.key}
-                  className="grid grid-cols-[minmax(110px,30%)_minmax(0,1fr)] border-b border-border last:border-0"
-                  role="row"
-                >
-                  <div className="px-3 py-3" role="rowheader">
-                    <span className="block break-words font-medium">{row.label}</span>
-                    <span className="mt-1 block font-mono text-[10px] tabular-nums text-muted-foreground">
-                      {row.factCount.toLocaleString("en-US")} facts
-                    </span>
-                  </div>
-                  <div className="group-matrix-source-grid grid gap-px bg-border">
-                    {orderedSources.map((source) => (
-                      <div key={source.source_id} className="bg-card p-3" role="cell">
-                        <GroupMetricCell
-                          source={source}
-                          groupLabel={row.label}
-                          cell={row.sources[source.source_id]}
-                          showSourceLabel
-                          tooltipAlign="right"
-                        />
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              ))}
             </div>
-          </div>
-        ) : (
-          <div className="p-5">
-            <EmptyState
-              variant="compact"
-              title="No groups"
-              description="This artifact does not contain groups for the selected dimension."
-            />
-          </div>
-        )}
-      </SectionCard>
+          ) : (
+            <div className="p-5">
+              <EmptyState
+                variant="compact"
+                title="No groups"
+                description="This artifact does not contain groups for the selected dimension."
+              />
+            </div>
+          )}
+        </SectionCard>
+      )}
+
+      <SourceAcknowledgements texts={acknowledgements} />
     </div>
   );
 }

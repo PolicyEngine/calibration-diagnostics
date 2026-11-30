@@ -6,25 +6,16 @@ import { usePathname } from "next/navigation";
 
 import { useCountry } from "@/components/layout/country-context";
 import {
-  countrySelectorGroups,
+  countrySelectorOptions,
   isActive,
   navGroupsForCountry,
   navItemHref,
   navLinkAttributes,
-  type CountryOption,
 } from "@/components/layout/nav-items";
 import {
   countryRegistration,
   isSelectableCountry,
 } from "@policyengine/calibration-tree/countries";
-
-function CountryOptions({ options }: { options: CountryOption[] }) {
-  return options.map((option) => (
-    <option key={option.value} value={option.value}>
-      {option.label}
-    </option>
-  ));
-}
 
 export function NavSidebar({ onNavigate }: { onNavigate?: () => void } = {}) {
   const pathname = usePathname();
@@ -59,15 +50,11 @@ export function NavSidebar({ onNavigate }: { onNavigate?: () => void } = {}) {
               Choose a country
             </option>
           ) : null}
-          {countrySelectorGroups().map((group) =>
-            group.label ? (
-              <optgroup key={group.label} label={group.label}>
-                <CountryOptions options={group.options} />
-              </optgroup>
-            ) : (
-              <CountryOptions key="all" options={group.options} />
-            ),
-          )}
+          {countrySelectorOptions().map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
         </select>
         <div className="mt-1.5 text-sm font-semibold text-foreground">
           {unconfiguredCountry != null ? "No dataset selected" : dataset.dataset_label}

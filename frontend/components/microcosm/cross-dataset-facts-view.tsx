@@ -20,15 +20,22 @@ import type {
   CrossDatasetSummary,
   FactsPage,
 } from "@/lib/cross-dataset/artifact";
+import { SourceAcknowledgements } from "@/components/microcosm/source-acknowledgements";
 import {
   buildFactDetailView,
   buildFactRowView,
   factCatalogHref,
+  factSortOptions,
   parseFactCatalogParams,
   type DisplayField,
   type FactCatalogParams,
 } from "@/lib/cross-dataset/fact-presentation";
-import { sourceDisplayLabel } from "@/lib/cross-dataset/presentation";
+import {
+  sourceAcknowledgements,
+  sourceDisplayLabel,
+  sourcePresentationLines,
+  usesNeutralWording,
+} from "@/lib/cross-dataset/presentation";
 
 interface CatalogResponse {
   summary: CrossDatasetSummary;
@@ -51,12 +58,6 @@ const STATUS_OPTIONS = [
   ["unsupported_geography", "Unsupported · geography"],
   ["unsupported_period", "Unsupported · period"],
   ["not_applicable", "Not applicable"],
-] as const;
-
-const SORT_OPTIONS = [
-  ["fact_key", "Fact ID"],
-  ["label", "Fact label"],
-  ["error_desc", "Largest error"],
 ] as const;
 
 function apiFactParams(params: FactCatalogParams): Record<string, string | number | undefined> {
@@ -158,8 +159,8 @@ function ActiveFilter({
   );
 }
 
-// An input-carried estimate is still scored, but the source did not simulate
-// it, so its pill reads differently from a simulated one.
+// An input-carried estimate is still compared, but the source did not
+// simulate it, so its pill reads differently from a simulated one.
 function sourceTone(cell: {
   supported: boolean;
   inputCarried: boolean;
@@ -191,7 +192,9 @@ export function CrossDatasetFactsView({ search }: { search: string }) {
     return (
       <EmptyState
         title="Chronicle fact catalog unavailable"
-        description={query.error instanceof Error ? query.error.message : "Unknown error."}
+        description={
+          query.error instanceof Error ? query.error.message : "The data could not be loaded."
+        }
         actions={
           <button
             type="button"
@@ -210,7 +213,12 @@ export function CrossDatasetFactsView({ search }: { search: string }) {
     ? summary.sources.filter((source) => source.source_id === params.source)
     : summary.sources;
   const activeSource = summary.sources.find((source) => source.source_id === params.source);
-  const rows = page.rows.map((fact) => buildFactRowView(fact, selectedSources, params));
+  // The wording follows every source on the page, whichever the filter shows.
+  const neutralWording = usesNeutralWording(summary.sources);
+  const rows = page.rows.map((fact) =>
+    buildFactRowView(fact, selectedSources, params, { neutralWording }),
+  );
+  const acknowledgements = sourceAcknowledgements(summary.sources);
   const sourceOptions: readonly (readonly [string, string])[] = [
     ["", "All sources"] as const,
     ...summary.sources.map((source) => [source.source_id, sourceDisplayLabel(source)] as const),
@@ -305,7 +313,7 @@ export function CrossDatasetFactsView({ search }: { search: string }) {
           <FilterSelect
             label="Sort"
             value={params.sort}
-            options={SORT_OPTIONS}
+            options={factSortOptions(neutralWording)}
             onChange={(sort) => navigate({ sort: sort as FactCatalogParams["sort"] })}
           />
         </div>
@@ -374,15 +382,31 @@ export function CrossDatasetFactsView({ search }: { search: string }) {
                   <th scope="col" className="min-w-[150px] px-4 py-2.5">
                     Observation
                   </th>
-                  {selectedSources.map((source) => (
-                    <th
-                      scope="col"
-                      key={source.source_id}
-                      className="min-w-[220px] px-4 py-2.5"
-                    >
-                      {sourceDisplayLabel(source)}
-                    </th>
-                  ))}
+                  {selectedSources.map((source) => {
+                    // A source's input basis, periods and credit label every
+                    // figure in its column, once per column.
+                    const lines = sourcePresentationLines(source);
+                    const notes = [lines.inputBasis, lines.periodsLabel, lines.credit].filter(
+                      (line): line is string => line != null,
+                    );
+                    return (
+                      <th
+                        scope="col"
+                        key={source.source_id}
+                        className="min-w-[220px] px-4 py-2.5 align-top"
+                      >
+                        {sourceDisplayLabel(source)}
+                        {notes.map((note) => (
+                          <span
+                            key={note}
+                            className="mt-1 block text-[11px] font-normal normal-case tracking-normal"
+                          >
+                            {note}
+                          </span>
+                        ))}
+                      </th>
+                    );
+                  })}
                 </tr>
               </thead>
               <tbody>
@@ -426,6 +450,19 @@ export function CrossDatasetFactsView({ search }: { search: string }) {
                               {cell.errorLabel}
                             </div>
                           )}
+                          {[
+                            cell.systemYearLabel,
+                            cell.inputPeriodLine,
+                            cell.benchmarkLine,
+                            cell.gapLabel,
+                            ...cell.externalFlags,
+                          ]
+                            .filter((line): line is string => line != null)
+                            .map((line) => (
+                              <div key={line} className="mt-0.5 text-xs text-muted-foreground">
+                                {line}
+                              </div>
+                            ))}
                           {!cell.supported && cell.reasonLabel && (
                             <div className="mt-1 text-xs text-muted-foreground">
                               {cell.reasonLabel}
@@ -478,6 +515,8 @@ export function CrossDatasetFactsView({ search }: { search: string }) {
           <span />
         )}
       </nav>
+
+      <SourceAcknowledgements texts={acknowledgements} />
     </div>
   );
 }
@@ -550,7 +589,9 @@ export function CrossDatasetFactDetailView({
     return (
       <EmptyState
         title="Chronicle fact unavailable"
-        description={query.error instanceof Error ? query.error.message : "Unknown error."}
+        description={
+          query.error instanceof Error ? query.error.message : "The data could not be loaded."
+        }
         actions={
           <Link className="text-xs text-primary underline" href={factCatalogHref(context)}>
             Back to fact catalog
@@ -562,6 +603,7 @@ export function CrossDatasetFactDetailView({
 
   const { summary, fact } = query.data;
   const detail = buildFactDetailView(fact, summary.sources);
+  const acknowledgements = detail.acknowledgements;
   const provenanceUrl = fact.provenance?.url;
 
   return (
@@ -622,6 +664,12 @@ export function CrossDatasetFactDetailView({
                     {cell.inputBasis && (
                       <p className="mt-1.5 text-xs text-muted-foreground">{cell.inputBasis}</p>
                     )}
+                    {cell.periodsLabel && (
+                      <p className="mt-1 text-xs text-muted-foreground">{cell.periodsLabel}</p>
+                    )}
+                    {cell.credit && (
+                      <p className="mt-1 text-xs text-muted-foreground">{cell.credit}</p>
+                    )}
                     {cell.sourceProvenance && (
                       <p className="mt-1 text-xs text-muted-foreground">{cell.sourceProvenance}</p>
                     )}
@@ -643,6 +691,11 @@ export function CrossDatasetFactDetailView({
                         <div className="mt-1 text-lg font-semibold tabular-nums">
                           {cell.estimateLabel}
                         </div>
+                        {cell.systemYearLabel && (
+                          <div className="mt-0.5 text-[11px] text-muted-foreground">
+                            {cell.systemYearLabel}
+                          </div>
+                        )}
                       </div>
                       <div className="rounded-md border border-border p-3">
                         <div className="font-mono text-[11px] text-muted-foreground">
@@ -655,20 +708,35 @@ export function CrossDatasetFactDetailView({
                           {cell.benchmarkPeriodLabel} · {cell.benchmarkBasisLabel}
                         </div>
                       </div>
-                      <div className="rounded-md border border-border p-3">
-                        <div className="font-mono text-[11px] text-muted-foreground">
-                          Absolute relative error
+                      {cell.figureByFigure ? (
+                        // A figure compared on its own shows its gap tags,
+                        // not a percentage.
+                        <div className="rounded-md border border-border p-3">
+                          <div className="font-mono text-[11px] text-muted-foreground">
+                            Gap tags
+                          </div>
+                          <div className="mt-1 text-sm font-semibold">
+                            {cell.gapTags.length
+                              ? cell.gapTags.map((tag) => tag.label).join(", ")
+                              : (cell.gapLabel ?? "None recorded")}
+                          </div>
                         </div>
-                        <div className="mt-1 text-lg font-semibold tabular-nums">
-                          {cell.errorLabel || "Not defined"}
+                      ) : (
+                        <div className="rounded-md border border-border p-3">
+                          <div className="font-mono text-[11px] text-muted-foreground">
+                            {cell.gapTileTitle}
+                          </div>
+                          <div className="mt-1 text-lg font-semibold tabular-nums">
+                            {cell.errorLabel || "Not defined"}
+                          </div>
                         </div>
-                      </div>
+                      )}
                     </div>
 
                     {(cell.benchmarkPeriodLabel !== detail.observation.periodLabel ||
                       cell.benchmarkLabel !== detail.observation.valueLabel) && (
                       <div className="rounded-md border border-[color-mix(in_srgb,var(--warn)_35%,var(--border))] bg-[color-mix(in_srgb,var(--warn)_5%,var(--card))] px-3 py-2 text-xs text-muted-foreground">
-                        The score uses <strong>{cell.benchmarkLabel}</strong> for{" "}
+                        {detail.benchmarkNotePrefix} <strong>{cell.benchmarkLabel}</strong> for{" "}
                         <strong>{cell.benchmarkPeriodLabel}</strong>, not the original{" "}
                         {detail.observation.valueLabel} observation for{" "}
                         {detail.observation.periodLabel}. The alignment record below explains the
@@ -701,12 +769,44 @@ export function CrossDatasetFactDetailView({
                       </div>
                     )}
 
-                    {cell.standardErrorLabel !== "Not available" && (
+                    {(cell.gapTags.length > 0 ||
+                      cell.externalFlags.length > 0 ||
+                      cell.tagEvidence.length > 0 ||
+                      cell.externalFlagFields.length > 0) && (
+                      <div className="rounded-md border border-border bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
+                        <div className="font-mono text-[11px]">Gap tags</div>
+                        {cell.gapTags.length === 0 && (
+                          <p className="mt-1 text-foreground">{cell.gapLabel ?? "None recorded"}</p>
+                        )}
+                        <ul className="mt-1 space-y-0.5 text-foreground">
+                          {cell.gapTags.map((tag) => (
+                            <li key={tag.key}>
+                              <strong>{tag.label}</strong>
+                              {tag.description ? ": " + tag.description : ""}
+                            </li>
+                          ))}
+                        </ul>
+                        {cell.externalFlags.map((flag) => (
+                          <p key={flag} className="mt-1 text-foreground">
+                            {flag}
+                          </p>
+                        ))}
+                        {[...cell.tagEvidence, ...cell.externalFlagFields].length > 0 && (
+                          <div className="mt-2">
+                            <FieldList
+                              empty="No report text recorded"
+                              fields={[...cell.tagEvidence, ...cell.externalFlagFields]}
+                            />
+                          </div>
+                        )}
+                      </div>
+                    )}
+
+                    {cell.showsUncertainty && cell.standardErrorLabel !== "Not available" && (
                       <div className="rounded-md border border-border bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
                         Sampling uncertainty: standard error{" "}
                         <strong>{cell.standardErrorLabel}</strong> · 90% margin of error ±
-                        <strong>{cell.marginOfError90Label}</strong>. The score still uses the
-                        point estimate above.
+                        <strong>{cell.marginOfError90Label}</strong>. {detail.uncertaintyNote}
                       </div>
                     )}
 
@@ -732,8 +832,17 @@ export function CrossDatasetFactDetailView({
                             { label: "Calibration exposure", value: cell.calibrationExposureLabel },
                             { label: "Dataset version", value: cell.datasetVersion },
                             { label: "Model version", value: cell.modelVersion },
-                            { label: "Standard error", value: cell.standardErrorLabel },
-                            { label: "90% margin of error", value: cell.marginOfError90Label },
+                            // Reproduced report totals publish no sampling
+                            // uncertainty, so their detail lists none.
+                            ...(cell.showsUncertainty
+                              ? [
+                                  { label: "Standard error", value: cell.standardErrorLabel },
+                                  {
+                                    label: "90% margin of error",
+                                    value: cell.marginOfError90Label,
+                                  },
+                                ]
+                              : []),
                             {
                               label: "Required variables",
                               value: cell.requiredVariables.length
@@ -751,8 +860,22 @@ export function CrossDatasetFactDetailView({
                           empty="No period metadata"
                           fields={[
                             { label: "Fact period", value: detail.observation.periodLabel },
+                            // This figure's tax-benefit system year, and the
+                            // source's system years and input (survey wave and
+                            // income year), when the bundle states them.
+                            ...(cell.systemYearLabel
+                              ? [{ label: "System year", value: cell.systemYearLabel }]
+                              : []),
+                            ...(cell.systemYearsLabel
+                              ? [{ label: "Source system years", value: cell.systemYearsLabel }]
+                              : []),
+                            ...(cell.inputPeriodLabel
+                              ? [{ label: "Input period", value: cell.inputPeriodLabel }]
+                              : []),
                             { label: "Population period", value: cell.populationPeriodLabel },
-                            { label: "Policy period", value: cell.policyPeriodLabel },
+                            ...(cell.systemYearLabel && cell.policyPeriodLabel === "Not available"
+                              ? []
+                              : [{ label: "Policy period", value: cell.policyPeriodLabel }]),
                             { label: "Period treatment", value: cell.periodTreatmentLabel },
                             { label: "Benchmark period", value: cell.benchmarkPeriodLabel },
                           ]}
@@ -818,6 +941,8 @@ export function CrossDatasetFactDetailView({
           <FieldList fields={detail.provenance} empty="No provenance metadata" />
         </SectionCard>
       </div>
+
+      <SourceAcknowledgements texts={acknowledgements} />
     </div>
   );
 }
