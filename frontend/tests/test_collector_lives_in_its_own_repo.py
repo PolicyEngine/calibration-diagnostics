@@ -19,21 +19,28 @@ ROOT = Path(__file__).resolve().parents[2]
 REMOVED_DIRECTORY = "telemetry" + "-service"
 REMOVED_WORKFLOW = f".github/workflows/{REMOVED_DIRECTORY}.yml"
 REMOVED_PATH_REFERENCES = (f"{REMOVED_DIRECTORY}/", f"{REMOVED_DIRECTORY}.yml")
+# Separates `gcloud`'s words in a shell command, a continued command or an
+# argument list: whitespace, line breaks, quotes, commas and backslashes.
+GCLOUD_WORD_SEPARATOR = rb"[\s\"',\\]+"
 # Matched in any case, in every tracked file except Markdown documents and test
-# modules (whose patterns and fixtures name these settings): the common ways a
-# workflow, or a script one runs, deploys to Cloud Run (`gcloud … run deploy`,
-# `run jobs` or `run services update|update-traffic|replace`, with global flags
-# before `run` or as an argument list, and the Cloud Run deploy action) or reads
-# the collector's deployment settings (as `vars.NAME`, `vars['NAME']` or
-# `env.NAME`).
+# modules (whose patterns and fixtures name these settings): a Cloud Run command
+# that changes a service or job (`run deploy`, `run services update`,
+# `update-traffic` or `replace`, `run jobs deploy`, `create`, `update`,
+# `replace` or `execute`) within 200 characters after `gcloud`, so across global
+# flags, a folded YAML block, a continued command or an argument list; the Cloud
+# Run deploy action; or the collector's deployment settings (as `vars.NAME`,
+# `vars['NAME']` or `env.NAME`).
 COLLECTOR_DEPLOYMENT_PATTERNS = tuple(
     re.compile(pattern, re.IGNORECASE)
     for pattern in (
-        (
-            rb"\bgcloud\b[^\n]*?\brun[\s\"',]+"
-            rb"(?:deploy|jobs|services[\s\"',]+(?:update|replace))\b"
-        ),
-        rb"google-github-actions/deploy-cloudrun",
+        rb"\bgcloud\b[\s\S]{0,200}?\brun"
+        + GCLOUD_WORD_SEPARATOR
+        + rb"(?:deploy|services"
+        + GCLOUD_WORD_SEPARATOR
+        + rb"(?:update-traffic|update|replace)|jobs"
+        + GCLOUD_WORD_SEPARATOR
+        + rb"(?:deploy|create|update|replace|execute))(?=[\s\"',\\]|$)",
+        rb"google-github-actions/deploy-cloudrun\b",
         rb"\bTELEMETRY_(?:PRODUCTION_SERVICE|SERVICE|MIGRATION_JOB|IMAGE_NAME)\b",
     )
 )
