@@ -1337,6 +1337,31 @@ def test_be_bundle_bytes_match_a_publisher_that_reads_no_checkpoint_summary(
         assert "estimate_source" not in text
 
 
+def test_be_fixture_run_and_bundle_bytes_match_main(tmp_path: Path) -> None:
+    # Absolute pins for the published Belgium run's shape. Computed with
+    # main's harness at 1e5e147 (evaluation_harness from git archive): it
+    # builds this fixture's run with the same run ID and estimate bytes, and
+    # publishes the same three partitions. A change here changes the bytes
+    # of a Belgium bundle on Hugging Face.
+    snapshot, run = be_main_shaped_inputs(tmp_path)
+    run_manifest = json.loads((run / "run_manifest.json").read_text())
+    assert run_manifest["run_id"] == "evaluation-94988ea962e8ad0ed05877e4"
+    assert run_manifest["estimates_sha256"] == (
+        "7839bd7a4d318d94a79ebda059d6d792069d476f2e7364c58919afa353ec9baa"
+    )
+    manifest = publish_frontend_bundle(snapshot, run, tmp_path / "frontend")
+    partitions = manifest["partitions"]
+    assert partitions["summary"]["sha256"] == (
+        "ddc3960b8c9774d9ae71d2f407821f5151cd6ac4009cf04066a58c5c10419fcc"
+    )
+    assert partitions["groups"]["sha256"] == (
+        "e89afffb0ad69313718833b0370e05c56b0946d3a7603259149aefaf6070cf9c"
+    )
+    assert [partition["sha256"] for partition in partitions["facts"]] == [
+        "b59e8d264b590557291d9dfc58927105c52de7cb827aa4d388a247c75cfd2b44"
+    ]
+
+
 def test_checkpoint_summary_adds_keys_only_for_fields_a_checkpoint_has(
     tmp_path: Path,
 ) -> None:
