@@ -155,8 +155,9 @@ integrations mark every mapping exact (Microcosm 129, Tax-Calculator 79, Yale
 each applies its rule was not audited, but the
 labels differ from this source's on some of the same measures: Raw ACS marks
 survey wages exact against BEA's regional wages, the wage line this source maps,
-which include pay in kind (the other sources compare that line after a residence
-adjustment and scaling to the NIPA total). Tax-Calculator, which carries a
+which include pay in kind (Raw ACS, Tax-Calculator and Microcosm use BEA's NIPA
+total as that line's national benchmark, and residence-adjust the state rows and
+scale them to that total). Tax-Calculator, which carries a
 2014-base CPS file forward, marks that line and BEA's NIPA Social Security,
 unemployment insurance and veterans' benefits lines exact (its veterans' amount
 is imputed). Microcosm marks exact those four BEA lines, SNAP benefits and
