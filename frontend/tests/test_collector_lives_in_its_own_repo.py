@@ -18,21 +18,26 @@ ROOT = Path(__file__).resolve().parents[2]
 REMOVED_DIRECTORY = "telemetry" + "-service"
 REMOVED_WORKFLOW = f".github/workflows/{REMOVED_DIRECTORY}.yml"
 REMOVED_PATH_REFERENCES = (f"{REMOVED_DIRECTORY}/", f"{REMOVED_DIRECTORY}.yml")
-# Matched in any case, in every tracked file outside Markdown documents and test
-# directories (whose fixtures name these settings), so that a workflow, or a
-# script one runs, cannot deploy the collector in another spelling:
-# `gcloud alpha|beta run …`, the Cloud Run deploy action, or the collector's
-# deployment settings read as `vars.NAME`, `vars['NAME']` or `env.NAME`.
+# Matched in any case, in every tracked file except Markdown documents and test
+# modules (whose patterns and fixtures name these settings): the common ways a
+# workflow, or a script one runs, deploys to Cloud Run (`gcloud … run deploy`,
+# `run jobs` or `run services update|update-traffic|replace`, with global flags
+# before `run` or as an argument list, and the Cloud Run deploy action) or reads
+# the collector's deployment settings (as `vars.NAME`, `vars['NAME']` or
+# `env.NAME`).
 COLLECTOR_DEPLOYMENT_PATTERNS = tuple(
     re.compile(pattern, re.IGNORECASE)
     for pattern in (
         (
-            rb"gcloud\s+(?:(?:alpha|beta)\s+)?run\s+"
-            rb"(?:deploy|jobs|services\s+update-traffic)\b"
+            rb"\bgcloud\b[^\n]*?\brun[\s\"',]+"
+            rb"(?:deploy|jobs|services[\s\"',]+(?:update|replace))\b"
         ),
         rb"google-github-actions/deploy-cloudrun",
         rb"\bTELEMETRY_(?:PRODUCTION_SERVICE|SERVICE|MIGRATION_JOB|IMAGE_NAME)\b",
     )
+)
+TEST_MODULE_NAME = re.compile(
+    r"^test_.*\.py$|_test\.py$|\.(?:test|spec)\.[cm]?[jt]sx?$"
 )
 
 
@@ -79,7 +84,7 @@ def test_no_tracked_file_deploys_the_collector() -> None:
         str(tracked_path.relative_to(ROOT))
         for tracked_path in tracked_files()
         if tracked_path.suffix != ".md"
-        and "tests" not in tracked_path.relative_to(ROOT).parts
+        and not TEST_MODULE_NAME.search(tracked_path.name)
         and any(
             pattern.search(tracked_path.read_bytes())
             for pattern in COLLECTOR_DEPLOYMENT_PATTERNS
