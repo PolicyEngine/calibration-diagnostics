@@ -133,8 +133,11 @@ performs these steps in order:
    the job before anything is deployed.
 2. Authenticate to Google Cloud through GitHub OIDC and Workload Identity Federation,
    then confirm that the collector's read secret exists with a metadata-only
-   `gcloud secrets describe` call. The step never reads the secret's value, and it does
-   not show that the dashboard's Vercel identity can read the secret.
+   `gcloud secrets describe` call
+   (`.github/scripts/deploy-dashboard.sh check-read-secret-exists`). A missing secret,
+   or an unset or empty `TELEMETRY_GCP_PROJECT_ID` or `TELEMETRY_READ_SECRET_NAME`,
+   stops the job before anything is deployed. The step never reads the secret's value,
+   and it does not show that the dashboard's Vercel identity can read the secret.
 3. Install Modal 1.5.5 into `.deploy-venv` and Vercel CLI 58.8.0.
 4. Deploy the Modal application `calibration-diagnostics-<first 12 characters of the
    commit>` in the `main` Modal environment.
