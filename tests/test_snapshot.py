@@ -4,12 +4,21 @@ from copy import deepcopy
 from pathlib import Path
 
 import pytest
+import yaml
 
 from evaluation_harness.snapshot import (
+    EUROSTAT_JURISDICTIONS,
     SnapshotDiff,
     compile_snapshot,
     diff_snapshots,
     load_consumer_rows,
+)
+
+REPORTS_PATH = (
+    Path(__file__).resolve().parents[1]
+    / "integrations"
+    / "euromod_jrc_2026"
+    / "reports.yaml"
 )
 
 
@@ -206,15 +215,22 @@ def eurostat_row(fact_key: str, geo: str, *, geography_id: str | None = None) ->
     return row
 
 
-def test_load_consumer_rows_maps_eurostat_member_states_to_their_codes(
+def test_eurostat_jurisdictions_are_the_euromod_report_countries() -> None:
+    # Only the six countries with JRC EUROMOD checkpoints name a jurisdiction.
+    reports = yaml.safe_load(REPORTS_PATH.read_text())
+    assert EUROSTAT_JURISDICTIONS == set(reports["countries"])
+    assert EUROSTAT_JURISDICTIONS == {"BE", "ES", "FR", "IE", "LT", "NL"}
+
+
+def test_load_consumer_rows_maps_only_the_six_eurostat_geos_to_their_codes(
     tmp_path: Path,
 ) -> None:
     rows = [
         eurostat_row("ledger.aggregate_fact.v2:aaaaaaaaaaaaaaaaaaaaaaaa", "FR"),
+        # Member states outside the six stay unknown, Greece (EL) included.
         eurostat_row("ledger.aggregate_fact.v2:bbbbbbbbbbbbbbbbbbbbbbbb", "EL"),
         eurostat_row("ledger.aggregate_fact.v2:cccccccccccccccccccccccc", "EU27_2020"),
         eurostat_row("ledger.aggregate_fact.v2:dddddddddddddddddddddddd", "EA20"),
-        # Eurostat writes Greece as EL; GR is not a Eurostat member-state code.
         eurostat_row("ledger.aggregate_fact.v2:eeeeeeeeeeeeeeeeeeeeeeee", "GR"),
         # The geo dimension decides, even when the geography id is opaque.
         eurostat_row(
@@ -222,16 +238,20 @@ def test_load_consumer_rows_maps_eurostat_member_states_to_their_codes(
             "IE",
             geography_id="opaque-country-code",
         ),
+        eurostat_row("ledger.aggregate_fact.v2:111111111111111111111111", "DE"),
+        eurostat_row("ledger.aggregate_fact.v2:222222222222222222222222", "LT"),
     ]
     bundle = write_bundle(tmp_path / "bundle", rows, with_manifest=False)
     facts, _ = load_consumer_rows(bundle)
     assert {fact.fact_key[-1]: fact.jurisdiction for fact in facts} == {
         "a": "FR",
-        "b": "EL",
+        "b": "unknown",
         "c": "unknown",
         "d": "unknown",
         "e": "unknown",
         "f": "IE",
+        "1": "unknown",
+        "2": "LT",
     }
 
 

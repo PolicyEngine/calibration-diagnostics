@@ -3,15 +3,16 @@
   "source_id": "euromod_be2026_jrc_silc",
   "label": "EUROMOD J2.0+ on EU-SILC (JRC country report 2026)",
   "engine": "EUROMOD J2.0+, tax-benefit systems 2022–2025",
-  "dataset": "EU-SILC 2024 (BE_2024_c1), uprated (JRC input, not held)",
+  "dataset": "EU-SILC 2024 (BE_2024_c1) for the 2023–2025 systems and an input the report does not state for the 2022 system, uprated (JRC input, not held)",
   "jurisdiction": "BE",
   "population_year": 2024,
-  "provenance": "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics. Published in the JRC EUROMOD Country Report – Belgium 2022–2025 (2026), Annex 3, tables A3.4 and A3.6; input EU-SILC 2024 (BE_2024_c1). Rows the report flags Simulated = N are carried from that uprated input, not simulated. Each total is compared with the Eurostat administrative total for the same concept and year.",
+  "provenance": "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics. Published in the JRC EUROMOD Country Report – Belgium 2022–2025 (2026), Annex 3, tables A3.4 and A3.6; input EU-SILC 2024 (BE_2024_c1) for the 2023–2025 systems and an input the report does not state for the 2022 system. Rows the report flags Simulated = N are carried from that uprated input, not simulated. Each total is compared with the Eurostat administrative total for the same concept and year.",
   "presentation": {
     "kind": "published_totals",
     "input_basis": "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics.",
     "system_year": "2022–2025 (one row per tax-benefit system year)",
-    "input_period": "EU-SILC 2024 (BE_2024_c1), income reference year 2023",
+    "input_period": "EU-SILC 2024 (BE_2024_c1), income reference year 2023, for the 2023–2025 systems; the report also describes EU-SILC 2023 (BE_2023_c1), in its Annex 4, and does not state which EU-SILC input the Annex 3 figures of its 2022 system rest on; the population year shown is the 2024 input's",
+    "silc_income_year": "not stated in the report (2022 system); 2023 (2023–2025 systems)",
     "credit": "EUROMOD J2.0+ figures published by the JRC and the Belgian EUROMOD national team in EUROMOD Country Report – Belgium 2022–2025, Annex 3 (Publications Office of the European Union, 2026). © European Union, 2026, CC BY 4.0. Reproduced from the report; we did not run EUROMOD. Changes: rows selected, printed millions of euro restated in euro, and each total compared with a Eurostat administrative total.",
     "acknowledgement": "The EUROMOD-on-EU-SILC figures here are reproduced from the published EUROMOD Country Reports (EUROMOD J2.0+, tax-benefit systems 2022–2025); we did not run EUROMOD to produce them. The Joint Research Centre (JRC) of the European Commission maintains, develops and manages EUROMOD with Eurostat and national teams in each EU country, and the model owes much to the Institute for Social and Economic Research (ISER) and to everyone who has contributed to it. The reproduced figures are the JRC's and the national teams'; we are responsible for selecting, restating and interpreting them here."
   },
@@ -21,7 +22,7 @@
   "inputs": {
     "cells_csv_sha256": "c7f8199a4654d17a0eb491543d48abc27a14b09ba042cd9db9fb698e6cc76699",
     "mappings_sha256": "b56a1baff51025b7526ab3c75bc8d4f4bbab5b38e7e7bfc45628e2b823c8f41d",
-    "tags_sha256": "4b12e8927e7ab58d3ff0195cab727d6b8dc16624c4386958c21e64fcd3a06d5a",
+    "tags_sha256": "a98e1347d6cf8232999d4df374ddb2779aa2cddfdba32acbebe7d78cb92d0a84",
     "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf",
     "report_sha256": "f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45",
     "chronicle_snapshot_id": "chronicle-5def8696d8a618d35db26bcb"
@@ -542,12 +543,18 @@
         "printed_unit": "million national currency per year"
       },
       "comparison": {
-        "gap_tags": [],
+        "gap_tags": [
+          "definitional"
+        ],
         "tag_evidence": {
           "pdf_page": 149,
           "source": "NBB (amounts)/POD MI (recipients)",
           "comments": "<2018 = 2018; >2022 = 2022",
-          "note": "The comment is a rule for carrying values across years, not a scope."
+          "note": "The comment is a rule for carrying values across years, not a scope.",
+          "prose": {
+            "pdf_page": 107,
+            "text": "Therefore, the validation is carried out using the amounts and beneficiaries of regular income support only."
+          }
         },
         "external_survey_based_stated": false,
         "external_scope_beyond_private_households_stated": false
@@ -578,12 +585,18 @@
         "printed_unit": "million national currency per year"
       },
       "comparison": {
-        "gap_tags": [],
+        "gap_tags": [
+          "definitional"
+        ],
         "tag_evidence": {
           "pdf_page": 149,
           "source": "NBB (amounts)/POD MI (recipients)",
           "comments": "<2018 = 2018; >2022 = 2022",
-          "note": "The comment is a rule for carrying values across years, not a scope."
+          "note": "The comment is a rule for carrying values across years, not a scope.",
+          "prose": {
+            "pdf_page": 107,
+            "text": "Therefore, the validation is carried out using the amounts and beneficiaries of regular income support only."
+          }
         },
         "external_survey_based_stated": false,
         "external_scope_beyond_private_households_stated": false

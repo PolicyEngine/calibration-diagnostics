@@ -48,9 +48,48 @@ acknowledgement: >-
   everyone who has contributed to it. The reproduced figures are the JRC's and
   the national teams'; we are responsible for selecting, restating and
   interpreting them here.
-# Per country, `silc_income_years` lists the EU-SILC income reference years
-# that `input_period` names (the builder checks each one appears there);
-# gate_report.csv prints them per row.
+# Per country, `silc_income_years_by_system_year` lists, for each tax-benefit
+# system year, the EU-SILC income reference year(s) the report plainly states
+# for the input that system runs on; an empty list means it does not. The
+# years come from the "Income reference period" row of each report's database
+# table: Table 3.1 (Lithuania: Table 3.2; Ireland: Table 24, "Previous calendar
+# year" for its 2024 collection). Spain's Table 3.1 gives 2022 for ES_2023_b1,
+# and its text gives 2023 for ES_2024_b1 ("ES-SILC 2024 (income reference
+# period 2023)"); it does not say which feeds which system. Every other
+# report's data section describes the EU-SILC 2024 input of its 2023–2025
+# systems.
+# Three reports say in plain words that their 2022 system runs on an earlier
+# input: France (section 4: "2023 dataset for the 2022 policy system"), Ireland
+# (Annex 4, "Dataset For 2022 Simulations": IE_2023_b1, "SILC 2023 – Income
+# year 2022") and Lithuania (section 4: "for the 2022 policy year, we use
+# EU-SILC 2022 data (2021 income year)"; Table 3.1).
+# - France: the report does not plainly state the 2023 dataset's income year.
+#   Section 3.5 lists twelve datasets, FR-EMSD2-2023 the last, "which contain
+#   2006, ... 2021, 2022 and 2023 incomes": thirteen years for twelve datasets
+#   it counts as eight, so no year can be read off for one of them.
+# - Ireland: Table 24 and Annex 4's Table A3.1 print "Previous calendar year",
+#   and Table 27 and Annex 4's Table A3.4 "Income year 2023" and "Income year
+#   2022", while section 3.1 and Annex 4 say "income information relates to
+#   the 12 months prior to the interview, unlike in other Member States where
+#   it tends to be the previous calendar year". The years are the tables';
+#   input_period states both.
+# - Belgium and the Netherlands do not say which input the Annex 3 figures of
+#   their 2022 system rest on. A sentence about the extended database for
+#   consumption taxes does not count as saying so: the Dutch Table 3.2 names
+#   one (SILC 2024) for "the policy systems of 2022-2025" while the recipient
+#   counts Table A3.1 carries from the input change between 2022 and 2023, and
+#   the Irish report prints that sentence for both of its inputs. Belgium's
+#   Annex 4, "EU-SILC 2023 data", describes BE_2023_c1 ("SILC 2023 - Income
+#   Year 2022") and ties it to 2022 only in that sentence (Table A4.2, "the
+#   most recent database used to be run with the policy system of 2022").
+# Where a system year's list is empty and the report names no input for it,
+# `input_dataset` says so and limits its dataset to the other system years.
+# `input_period` states every listed year as "income reference year 2023" or,
+# for Ireland, "income reference period the previous calendar year (2023)";
+# the builder requires the two to agree exactly, so the wave year never stands
+# in for the income year.
+# Each checkpoint's presentation.silc_income_year (one value per run of system
+# years), every figure's bundle cell and gate_report.csv carry them.
 countries:
   BE:
     name: Belgium
@@ -58,9 +97,16 @@ countries:
     report_url: https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf
     report_sha256: f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45
     population_year: 2024
-    input_dataset: EU-SILC 2024 (BE_2024_c1)
-    input_period: EU-SILC 2024 (BE_2024_c1), income reference year 2023
-    silc_income_years: [2023]
+    input_dataset: >-
+      EU-SILC 2024 (BE_2024_c1) for the 2023–2025 systems and an input the
+      report does not state for the 2022 system
+    input_period: >-
+      EU-SILC 2024 (BE_2024_c1), income reference year 2023, for the 2023–2025
+      systems; the report also describes EU-SILC 2023 (BE_2023_c1), in its
+      Annex 4, and does not state which EU-SILC input the Annex 3 figures of
+      its 2022 system rest on; the population year shown is the 2024 input's
+    silc_income_years_by_system_year:
+      {2022: [], 2023: [2023], 2024: [2023], 2025: [2023]}
   ES:
     name: Spain
     national_team: Spanish
@@ -73,42 +119,72 @@ countries:
       (ES_2024_b1, income reference year 2023); the report lists both and does
       not say which one feeds Annex 3, so the population year shown is the
       later one, 2024
-    silc_income_years: [2022, 2023]
+    silc_income_years_by_system_year:
+      {2022: [2022, 2023], 2023: [2022, 2023], 2024: [2022, 2023], 2025: [2022, 2023]}
   FR:
     name: France
     national_team: French
     report_url: https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_FR.pdf
     report_sha256: 2c417a32a8152625bd0160a28a396068c53c80eacc69cf3c6e65aefffac3f55e
     population_year: 2024
-    input_dataset: EU-SILC 2024 (FR_2024_c1)
-    input_period: EU-SILC 2024 (FR_2024_c1), income reference year 2023
-    silc_income_years: [2023]
+    input_dataset: >-
+      EU-SILC 2024 (FR_2024_c1) for the 2023–2025 systems and the report's 2023
+      dataset for the 2022 system
+    input_period: >-
+      EU-SILC 2024 (FR_2024_c1), income reference year 2023, for the 2023–2025
+      systems, and the report's 2023 dataset, whose income year the report does
+      not state plainly, for the 2022 system; the population year shown is the
+      2024 input's
+    silc_income_years_by_system_year:
+      {2022: [], 2023: [2023], 2024: [2023], 2025: [2023]}
   IE:
     name: Ireland
     national_team: Irish
     report_url: https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_IE.pdf
     report_sha256: 1062839d14a4da72d34828650e2a2b2c8ebd516d1999722aa8ced7212351c842
     population_year: 2024
-    input_dataset: EU-SILC 2024 (IE_2024_b1)
+    input_dataset: >-
+      EU-SILC 2023 (IE_2023_b1) for the 2022 system and EU-SILC 2024
+      (IE_2024_b1) for the 2023–2025 systems
     input_period: >-
-      EU-SILC 2024 (IE_2024_b1), income reference period the previous calendar
-      year (2023)
-    silc_income_years: [2023]
+      EU-SILC 2023 (IE_2023_b1), income reference period the previous calendar
+      year (2022), for the 2022 system, and EU-SILC 2024 (IE_2024_b1), income
+      reference period the previous calendar year (2023), for the 2023–2025
+      systems, as the report's Tables 24 and 27 and its Annex 4 print them;
+      its section 3.1 and Annex 4 also say that income information relates to
+      the 12 months prior to the interview; the population year shown is the
+      later input's, 2024
+    silc_income_years_by_system_year:
+      {2022: [2022], 2023: [2023], 2024: [2023], 2025: [2023]}
   LT:
     name: Lithuania
     national_team: Lithuanian
     report_url: https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_LT.pdf
     report_sha256: 7f0480dbdd22bb79cf36e0ba4686afb070b0b18452031be26d847d8595600e3c
     population_year: 2024
-    input_dataset: EU-SILC 2024 (LT_2024_c1)
-    input_period: EU-SILC 2024 (LT_2024_c1), income reference year 2023
-    silc_income_years: [2023]
+    input_dataset: >-
+      EU-SILC 2022 (LT-data 2022) for the 2022 system and EU-SILC 2024
+      (LT_2024_c1) for the 2023–2025 systems
+    input_period: >-
+      EU-SILC 2022 (LT-data 2022), income reference year 2021, for the 2022
+      system, and EU-SILC 2024 (LT_2024_c1), income reference year 2023, for
+      the 2023–2025 systems; the population year shown is the later input's,
+      2024
+    silc_income_years_by_system_year:
+      {2022: [2021], 2023: [2023], 2024: [2023], 2025: [2023]}
   NL:
     name: Netherlands
     national_team: Dutch
     report_url: https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_NL.pdf
     report_sha256: b83f548c2943be7a66644e5f0adbdad2905bfad16f7637c7ff30c2d6f1c54e43
     population_year: 2024
-    input_dataset: EU-SILC 2024 (UDB)
-    input_period: EU-SILC 2024 (UDB), income reference year 2023
-    silc_income_years: [2023]
+    input_dataset: >-
+      EU-SILC 2024 (UDB) for the 2023–2025 systems and an input the report does
+      not state for the 2022 system
+    input_period: >-
+      EU-SILC 2024 (UDB), income reference year 2023, for the 2023–2025
+      systems; the report does not state which EU-SILC input the Annex 3
+      figures of its 2022 system rest on; the population year shown is the 2024
+      input's
+    silc_income_years_by_system_year:
+      {2022: [], 2023: [2023], 2024: [2023], 2025: [2023]}

@@ -3,15 +3,16 @@
   "source_id": "euromod_lt2026_jrc_silc",
   "label": "EUROMOD J2.0+ on EU-SILC (JRC country report 2026)",
   "engine": "EUROMOD J2.0+, tax-benefit systems 2022–2025",
-  "dataset": "EU-SILC 2024 (LT_2024_c1), uprated (JRC input, not held)",
+  "dataset": "EU-SILC 2022 (LT-data 2022) for the 2022 system and EU-SILC 2024 (LT_2024_c1) for the 2023–2025 systems, uprated (JRC input, not held)",
   "jurisdiction": "LT",
   "population_year": 2024,
-  "provenance": "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics. Published in the JRC EUROMOD Country Report – Lithuania 2022–2025 (2026), Annex 3, tables A3.4 and A3.6; input EU-SILC 2024 (LT_2024_c1). Each total is compared with the Eurostat administrative total for the same concept and year.",
+  "provenance": "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics. Published in the JRC EUROMOD Country Report – Lithuania 2022–2025 (2026), Annex 3, tables A3.4 and A3.6; input EU-SILC 2022 (LT-data 2022) for the 2022 system and EU-SILC 2024 (LT_2024_c1) for the 2023–2025 systems. Each total is compared with the Eurostat administrative total for the same concept and year.",
   "presentation": {
     "kind": "published_totals",
     "input_basis": "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics.",
     "system_year": "2022–2025 (one row per tax-benefit system year)",
-    "input_period": "EU-SILC 2024 (LT_2024_c1), income reference year 2023",
+    "input_period": "EU-SILC 2022 (LT-data 2022), income reference year 2021, for the 2022 system, and EU-SILC 2024 (LT_2024_c1), income reference year 2023, for the 2023–2025 systems; the population year shown is the later input's, 2024",
+    "silc_income_year": "2021 (2022 system); 2023 (2023–2025 systems)",
     "credit": "EUROMOD J2.0+ figures published by the JRC and the Lithuanian EUROMOD national team in EUROMOD Country Report – Lithuania 2022–2025, Annex 3 (Publications Office of the European Union, 2026). © European Union, 2026, CC BY 4.0. Reproduced from the report; we did not run EUROMOD. Changes: rows selected, printed millions of euro restated in euro, and each total compared with a Eurostat administrative total.",
     "acknowledgement": "The EUROMOD-on-EU-SILC figures here are reproduced from the published EUROMOD Country Reports (EUROMOD J2.0+, tax-benefit systems 2022–2025); we did not run EUROMOD to produce them. The Joint Research Centre (JRC) of the European Commission maintains, develops and manages EUROMOD with Eurostat and national teams in each EU country, and the model owes much to the Institute for Social and Economic Research (ISER) and to everyone who has contributed to it. The reproduced figures are the JRC's and the national teams'; we are responsible for selecting, restating and interpreting them here."
   },
@@ -21,7 +22,7 @@
   "inputs": {
     "cells_csv_sha256": "ddf58dcf839aaf03a9e17cf9765a0c082378ab137733774b84adc266b5fb7a3d",
     "mappings_sha256": "b56a1baff51025b7526ab3c75bc8d4f4bbab5b38e7e7bfc45628e2b823c8f41d",
-    "tags_sha256": "4b12e8927e7ab58d3ff0195cab727d6b8dc16624c4386958c21e64fcd3a06d5a",
+    "tags_sha256": "a98e1347d6cf8232999d4df374ddb2779aa2cddfdba32acbebe7d78cb92d0a84",
     "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_LT.pdf",
     "report_sha256": "7f0480dbdd22bb79cf36e0ba4686afb070b0b18452031be26d847d8595600e3c",
     "chronicle_snapshot_id": "chronicle-5def8696d8a618d35db26bcb"

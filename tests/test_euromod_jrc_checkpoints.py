@@ -10,8 +10,12 @@ Invariants:
 - an estimate is the printed EUROMOD value times one million, a benchmark is
   the exact sum of its Chronicle facts, and Simulated N <=> input_carried;
 - every compared row carries its candidate's comparison object (gap tags from
-  definitional, coverage and unsourced_external only, possibly none), and every
-  checkpoint the exact input-basis label, its kind and the JRC credit;
+  definitional, coverage and unsourced_external only, possibly none, with the
+  report's prose sentence and PDF page when a tag rests on one), and every
+  checkpoint the exact input-basis label, its kind, the JRC credit and the
+  SILC income year(s) the report states, exactly;
+- every gate row names its estimate basis (engine_simulated or
+  input_carried);
 - committed checkpoints agree with the committed cells, mappings and tags.
 """
 
@@ -22,11 +26,13 @@ from collections import Counter
 from dataclasses import replace
 from decimal import Decimal
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 
 from evaluation_harness.adapters.precomputed_checkpoint import (
     load_precomputed_checkpoint,
+    silc_income_year_for_system_year,
 )
 from evaluation_harness.contracts import FactContract, TypedPeriod
 from scripts import build_euromod_jrc_checkpoints as builder
@@ -96,12 +102,55 @@ def test_committed_cells_match_reports_and_pinned_counts() -> None:
             assert cell.simulated in {"Y", "N", "not_printed"}
             assert (cell.simulated == "not_printed") == (cell.row_kind == "aggregate")
             assert cell.components_simulated in {"", "Y", "N"}
-            assert builder._PRINTED.match(cell.euromod_printed)
-            assert not cell.external_printed or builder._PRINTED.match(
+            assert builder._PRINTED.fullmatch(cell.euromod_printed)
+            assert not cell.external_printed or builder._PRINTED.fullmatch(
                 cell.external_printed
             )
             amount = cell.table in {"A3.2", "A3.4", "A3.6"}
             assert cell.unit == (MILLION_CURRENCY if amount else "thousand persons")
+
+
+@pytest.mark.parametrize(
+    "token",
+    ["77,531", "0", "-1.5", "1,234,567.89", "100000"],
+)
+def test_printed_token_is_a_plain_number(token: str) -> None:
+    assert builder._PRINTED.fullmatch(token)
+    # The whole token, in ASCII digits, and nothing around it.
+    for other in (token + "\n", "\n" + token, token + " ", token.replace("1", "１") + "２"):
+        assert not builder._PRINTED.fullmatch(other)
+
+
+@pytest.mark.parametrize(
+    ("printed", "refused"),
+    [("77,531", False), ("77,531\n", True), ("７７", True)],
+)
+def test_extract_refuses_a_token_that_is_not_a_plain_number(
+    monkeypatch: pytest.MonkeyPatch, printed: str, refused: bool
+) -> None:
+    # One parsed row per table: EUROMOD's four years, then the other blocks.
+    row = SimpleNamespace(
+        idx=0,
+        label="Income tax (tin_s)",
+        flag="Y",
+        kind="component",
+        group="",
+        raw=[printed] * 4 + ["74,000"] * 16,
+        page=10,
+    )
+    tables = {
+        number: {"years": SYSTEM_YEARS, "series": [], "rows": [row]}
+        for number in builder.TABLES
+    }
+    monkeypatch.setattr(
+        builder.annex, "parse_text", lambda text, wanted: (tables, [], [], [])
+    )
+    if refused:
+        with pytest.raises(ValueError, match="unexpected token"):
+            builder.extract_cells("FR", "", SYSTEM_YEARS)
+    else:
+        cells = builder.extract_cells("FR", "", SYSTEM_YEARS)
+        assert {cell.euromod_printed for cell in cells} == {printed}
 
 
 def test_every_mapping_candidate_names_an_extracted_amount_row() -> None:
@@ -148,13 +197,47 @@ def test_tags_list_exactly_the_mapping_candidates() -> None:
                 comparison["external_scope_beyond_private_households_stated"]
                 is False
             )
-    # 39 candidates' cells state no gap type: their list is empty.
+    # For 38 candidates the report's cells, and any prose sentence recorded
+    # for the row, state no gap type: their list is empty.
     assert counts == {
-        "<none stated>": 39,
+        "<none stated>": 38,
         "unsourced_external": 10,
-        "definitional": 6,
+        "definitional": 7,
         "coverage": 3,
     }
+
+
+# The Belgian report's own words on its income-support comparison (section
+# 4.1.2, footnote 35; printed page 105), checked with grep -F on the report
+# text with its lines joined.
+BE_INCOME_SUPPORT_PROSE = {
+    "pdf_page": 107,
+    "text": (
+        "Therefore, the validation is carried out using the amounts and "
+        "beneficiaries of regular income support only."
+    ),
+}
+
+
+def test_a_prose_tag_carries_the_reports_sentence_and_page() -> None:
+    mapping_payload = mappings()
+    tag_payload = tags()
+    prose = {}
+    for code, candidates in mapping_payload["countries"].items():
+        for key, comparison in builder.country_tags(
+            code, tag_payload, candidates
+        ).items():
+            if "prose" in comparison["tag_evidence"]:
+                prose[(code, *key)] = comparison
+    # Only Belgium's income support rests a tag on the report's prose.
+    (bsa,) = prose.values()
+    assert list(prose) == [("BE", "A3.6", 9, "bsa_s")]
+    assert bsa["gap_tags"] == ["definitional"]
+    assert bsa["tag_evidence"]["prose"] == BE_INCOME_SUPPORT_PROSE
+    # Its Source and Comments cells stay as the report prints them.
+    assert bsa["tag_evidence"]["pdf_page"] == 149
+    assert bsa["tag_evidence"]["source"] == "NBB (amounts)/POD MI (recipients)"
+    assert bsa["tag_evidence"]["comments"] == "<2018 = 2018; >2022 = 2022"
 
 
 def test_tag_notes_carry_the_taggers_reading_of_the_cells() -> None:
@@ -294,7 +377,12 @@ FIXTURE_REPORTS = {
             "population_year": 2024,
             "input_dataset": "EU-SILC 2024 (FR_2024_c1)",
             "input_period": "EU-SILC 2024 (FR_2024_c1), income reference year 2023",
-            "silc_income_years": [2023],
+            "silc_income_years_by_system_year": {
+                2022: [2023],
+                2023: [2023],
+                2024: [2023],
+                2025: [2023],
+            },
         }
     },
 }
@@ -456,20 +544,95 @@ def test_every_candidate_cell_carries_its_tags() -> None:
         assert row["input_basis"] == INPUT_BASIS
         assert row["system_year"] == row["year"]
         assert row["silc_income_year"] == "2023"
+        # No fixture tag rests on prose.
+        assert row["tag_prose_pdf_page"] == ""
+        assert row["tag_prose_text"] == ""
     tin = next(row for row in gate if row["variable"] == "tin_s")
     assert tin["gap_tags"] == ""
+    # The estimate basis marks carried rows (report flag N), and stays empty
+    # for a total whose components are not all flagged Y.
+    basis = {(row["variable"], row["year"]): row["estimate_basis"] for row in gate}
+    assert basis[("tin_s", 2023)] == "engine_simulated"
+    assert basis[("ils_sicee", 2023)] == "engine_simulated"
+    assert basis[("ils_sicer", 2023)] == ""
+    assert basis[("il_ext_poapsu", 2023)] == "input_carried"
+    assert basis[("il_ext_poapsu", 2024)] == "input_carried"
     for row in checkpoint["rows"]:
         source = row["estimate_source"]
         entry = entries[(source["table"], source["table_row"], source["variable"])]
         assert row["comparison"] == expected_comparison(entry)
 
 
+def test_a_prose_tag_reaches_the_gate_report_and_the_compared_rows() -> None:
+    cells, facts = fixture_inputs()
+    candidates = FIXTURE_MAPPINGS["countries"]["FR"][:1]
+    mapping = {**FIXTURE_MAPPINGS, "countries": {"FR": candidates}}
+    tag_payload = fixture_tags(candidates)
+    prose = {"pdf_page": 107, "text": "The validation counts regular payments only."}
+    tag_payload["countries"]["FR"] = [
+        {
+            **tag_payload["countries"]["FR"][0],
+            "gap_tags": ["definitional"],
+            "prose": prose,
+        }
+    ]
+    checkpoint, gate = build_country(
+        "FR",
+        FIXTURE_REPORTS,
+        mapping,
+        cells,
+        index_facts(facts),
+        snapshot_id="s",
+        inputs={},
+        tags=tag_payload,
+    )
+    assert {row["year"] for row in gate} == {2023, 2024, 2025}
+    for row in gate:
+        assert row["gap_tags"] == "definitional"
+        assert row["tag_prose_pdf_page"] == 107
+        assert row["tag_prose_text"] == prose["text"]
+    (row,) = checkpoint["rows"]
+    assert row["comparison"]["gap_tags"] == ["definitional"]
+    assert row["comparison"]["tag_evidence"]["prose"] == prose
+    # The Source and Comments cells stay beside it.
+    assert row["comparison"]["tag_evidence"]["source"] == "Tax authority"
+
+
+@pytest.mark.parametrize(
+    ("prose", "match"),
+    [
+        ({"pdf_page": 107}, "missing=\\['text'\\]"),
+        ({"pdf_page": "107", "text": "Only regular payments."}, "pdf_page"),
+        ({"pdf_page": 107, "text": "Only regular\npayments."}, "one line"),
+    ],
+)
+def test_a_prose_tag_needs_the_exact_sentence_and_its_pdf_page(
+    prose: dict, match: str
+) -> None:
+    candidates = FIXTURE_MAPPINGS["countries"]["FR"][:1]
+    tag_payload = fixture_tags(candidates)
+    tag_payload["countries"]["FR"] = [
+        {**tag_payload["countries"]["FR"][0], "prose": prose}
+    ]
+    with pytest.raises(ValueError, match=match):
+        builder.country_tags("FR", tag_payload, candidates)
+
+
 def test_checkpoint_labels_its_input_basis_and_credits_the_jrc() -> None:
     checkpoint, _gate, _facts = build_fixture()
     presentation = checkpoint["presentation"]
     assert presentation["kind"] == "published_totals"
-    assert list(presentation)[0] == "kind"
+    assert list(presentation) == [
+        "kind",
+        "input_basis",
+        "system_year",
+        "input_period",
+        "silc_income_year",
+        "credit",
+        "acknowledgement",
+    ]
     assert presentation["input_basis"] == INPUT_BASIS
+    assert presentation["silc_income_year"] == "2023"
     assert presentation["credit"] == (
         "EUROMOD J2.0+ figures published by the JRC and the French EUROMOD "
         "national team in EUROMOD Country Report – France 2022–2025. CC BY "
@@ -591,26 +754,308 @@ def test_external_source_repeats_must_name_an_extracted_row() -> None:
         )
 
 
+SYSTEM_YEARS = [2022, 2023, 2024, 2025]
+
+
+def by_system_year(*years: object) -> dict[int, object]:
+    return dict(zip(SYSTEM_YEARS, years))
+
+
 @pytest.mark.parametrize(
-    ("years", "match"),
+    ("by_year", "match"),
     [
-        (None, "sorted list of distinct years"),
-        ([], "sorted list of distinct years"),
-        ([2023, 2022], "sorted list of distinct years"),
-        (["2023"], "sorted list of distinct years"),
-        ([2021], "lists 2021, which its input_period does not name"),
+        (None, "must list exactly the system years"),
+        ([2023], "must list exactly the system years"),
+        ({2023: [2023], 2024: [2023], 2025: [2023]}, "must list exactly the system years"),
+        (
+            {2023: [2023], 2022: [2023], 2024: [2023], 2025: [2023]},
+            "must list exactly the system years",
+        ),
+        (
+            {2021: [2023], 2022: [2023], 2023: [2023], 2024: [2023], 2025: [2023]},
+            "must list exactly the system years",
+        ),
+        (by_system_year(2023, [2023], [2023], [2023]), "sorted list of distinct years"),
+        (by_system_year([2023, 2022], [2023], [2023], [2023]), "sorted list of distinct"),
+        (by_system_year([2023, 2023], [2023], [2023], [2023]), "sorted list of distinct"),
+        (by_system_year(["2023"], [2023], [2023], [2023]), "sorted list of distinct"),
+        (by_system_year([True], [2023], [2023], [2023]), "sorted list of distinct"),
+        (by_system_year([], [], [], []), "states no income year for any system year"),
+        (by_system_year([2021], [2021], [2021], [2021]), "not exactly the income reference"),
+        # The EU-SILC wave year named in the input period is not its income
+        # year, and part of a year matches nothing.
+        (by_system_year([2024], [2024], [2024], [2024]), "not exactly the income reference"),
+        (by_system_year([202], [2023], [2023], [2023]), "not exactly the income reference"),
+        (by_system_year([2022], [2023], [2023], [2023]), "not exactly the income reference"),
+        (
+            by_system_year([2023], [2023, 2024], [2023], [2023]),
+            "not exactly the income reference",
+        ),
     ],
 )
-def test_silc_income_years_must_come_from_the_input_period(
-    years: object, match: str
+def test_silc_income_years_must_be_exactly_the_stated_income_years(
+    by_year: object, match: str
 ) -> None:
+    # The input period reads "EU-SILC 2024 (FR_2024_c1), income reference
+    # year 2023".
     report = dict(FIXTURE_REPORTS["countries"]["FR"])
-    if years is None:
-        del report["silc_income_years"]
+    if by_year is None:
+        del report["silc_income_years_by_system_year"]
     else:
-        report["silc_income_years"] = years
+        report["silc_income_years_by_system_year"] = by_year
     with pytest.raises(ValueError, match=match):
-        builder.silc_income_years("FR", report)
+        builder.silc_income_years_by_system_year("FR", report, SYSTEM_YEARS)
+
+
+@pytest.mark.parametrize(
+    ("by_year", "label", "values"),
+    [
+        (
+            by_system_year([2023], [2023], [2023], [2023]),
+            "2023",
+            ["2023", "2023", "2023", "2023"],
+        ),
+        (
+            by_system_year([2022, 2023], [2022, 2023], [2022, 2023], [2022, 2023]),
+            "2022 or 2023",
+            ["2022 or 2023"] * 4,
+        ),
+        (
+            by_system_year([2021], [2023], [2023], [2023]),
+            "2021 (2022 system); 2023 (2023–2025 systems)",
+            ["2021", "2023", "2023", "2023"],
+        ),
+        (
+            by_system_year([], [2023], [2023], [2023]),
+            "not stated in the report (2022 system); 2023 (2023–2025 systems)",
+            ["not stated in the report", "2023", "2023", "2023"],
+        ),
+        (
+            by_system_year([2021], [2021], [2023], []),
+            "2021 (2022–2023 systems); 2023 (2024 system); not stated in the "
+            "report (2025 system)",
+            ["2021", "2021", "2023", "not stated in the report"],
+        ),
+    ],
+)
+def test_each_system_year_states_its_own_silc_income_year(
+    by_year: dict, label: str, values: list[str]
+) -> None:
+    # The source label names each run of system years; every figure (gate
+    # row and bundle cell) states its own system year's value.
+    assert builder.silc_income_year_label(by_year) == label
+    assert [builder.silc_income_year_value(years) for years in by_year.values()] == values
+    assert [
+        silc_income_year_for_system_year(label, year) for year in SYSTEM_YEARS
+    ] == values
+
+
+def test_a_report_that_runs_its_2022_system_on_an_earlier_wave_labels_each_row() -> None:
+    # The Lithuanian report runs its 2022 system on EU-SILC 2022 (income year
+    # 2021) and its later systems on EU-SILC 2024 (income year 2023).
+    reports_payload = json.loads(json.dumps(FIXTURE_REPORTS))
+    report = reports_payload["countries"]["FR"]
+    report["input_period"] = (
+        "EU-SILC 2022, income reference year 2021, for the 2022 system, and "
+        "EU-SILC 2024 (FR_2024_c1), income reference year 2023, for the "
+        "2023–2025 systems"
+    )
+    report["silc_income_years_by_system_year"] = {
+        2022: [2021],
+        2023: [2023],
+        2024: [2023],
+        2025: [2023],
+    }
+    cells, facts = fixture_inputs()
+    cells = [
+        *cells,
+        cell("A3.4", 1, "tin_s", 2022, "1,000", "1,000"),
+    ]
+    facts = [*facts, fact("gov_10a_taxag", "na_item", "D51A_C1", 2022, 1_010_000_000)]
+    checkpoint, gate = build_country(
+        "FR",
+        reports_payload,
+        FIXTURE_MAPPINGS,
+        cells,
+        index_facts(facts),
+        snapshot_id="chronicle-fixture",
+        inputs={"cells_csv_sha256": "b" * 64},
+        tags=fixture_tags(FIXTURE_MAPPINGS["countries"]["FR"]),
+    )
+    years = {(row["variable"], row["year"]): row["silc_income_year"] for row in gate}
+    assert years[("tin_s", 2022)] == "2021"
+    assert years[("tin_s", 2023)] == "2023"
+    assert years[("tin_s", 2025)] == "2023"
+    assert {
+        value for (variable, year), value in years.items() if year != 2022
+    } == {"2023"}
+    label = checkpoint["presentation"]["silc_income_year"]
+    assert label == "2021 (2022 system); 2023 (2023–2025 systems)"
+    rows = {row["row_key"]: row for row in checkpoint["rows"]}
+    assert "a3_4_r01_tin_s_2022" in rows
+    for row in checkpoint["rows"]:
+        assert silc_income_year_for_system_year(label, row["period"]) == (
+            "2021" if row["period"] == 2022 else "2023"
+        )
+
+
+@pytest.mark.parametrize(
+    ("input_period", "years"),
+    [
+        ("EU-SILC 2024 (BE_2024_c1), income reference year 2023", [2023]),
+        (
+            "EU-SILC 2024 (IE_2024_b1), income reference period the previous "
+            "calendar year (2023)",
+            [2023],
+        ),
+        (
+            "EU-SILC 2023 (ES_2023_b1, income reference year 2022) and EU-SILC "
+            "2024 (ES_2024_b1, income reference year 2023); the report lists "
+            "both, so the population year shown is the later one, 2024",
+            [2022, 2023],
+        ),
+    ],
+)
+def test_stated_income_reference_years_skip_wave_and_population_years(
+    input_period: str, years: list[int]
+) -> None:
+    assert builder.stated_income_reference_years(input_period) == years
+    report = {
+        "input_period": input_period,
+        "silc_income_years_by_system_year": by_system_year(years, years, years, years),
+    }
+    assert builder.silc_income_years_by_system_year(
+        "XX", report, SYSTEM_YEARS
+    ) == by_system_year(years, years, years, years)
+
+
+@pytest.mark.parametrize(
+    ("input_period", "years"),
+    [
+        # A wave year near the words is not the income year they state.
+        ("EU-SILC 2024 (X), income reference year not printed (EU-SILC 2024)", []),
+        ("EU-SILC 2024 (X), income reference year: EU-SILC 2024", []),
+        ("income reference period not printed (EU-SILC 2024)", []),
+        # Only the two wordings the reports' texts use, with the year directly
+        # after them, in four ASCII digits.
+        ("income reference period 2023", []),
+        ("income reference year (2023)", []),
+        ("income reference period the previous calendar year 2023", []),
+        ("income reference year 20231", []),
+        ("income reference year 202", []),
+        ("income reference year ２０２３", []),
+        ("no-income reference yearly 2023", []),
+        # Two years after the words are not read as the first of them.
+        ("income reference year 2022 or 2023", []),
+        ("income reference year 2022 and 2023", []),
+        ("income reference year 2022–2023", []),
+        ("income reference year 2022/23", []),
+        ("income reference year 2022, 2023", []),
+        # The words may wrap over a line; each statement counts on its own.
+        (
+            "EU-SILC 2022, income reference\n  year 2021, for the 2022 system, and "
+            "EU-SILC 2024, income reference year 2023, for the 2023–2025 systems",
+            [2021, 2023],
+        ),
+    ],
+)
+def test_only_a_year_directly_after_the_words_is_an_income_reference_year(
+    input_period: str, years: list[int]
+) -> None:
+    assert builder.stated_income_reference_years(input_period) == years
+    # The probe the pattern read as 2024: no wave year is accepted for it.
+    report = {
+        "input_period": input_period,
+        "silc_income_years_by_system_year": by_system_year([2024], [2024], [2024], [2024]),
+    }
+    with pytest.raises(ValueError, match="not exactly the income reference"):
+        builder.silc_income_years_by_system_year("XX", report, SYSTEM_YEARS)
+
+
+def test_reports_record_the_income_reference_years_each_report_states() -> None:
+    # Each report's database table, "Income reference period": Table 3.1
+    # (Lithuania: Table 3.2; Ireland: Table 24, "Previous calendar year" for
+    # its 2024 collection). Spain lists two inputs: Table 3.1 gives 2022 for
+    # ES_2023_b1 and its text 2023 for ES_2024_b1, and it does not say which
+    # feeds which system. Three reports say in plain words that the 2022
+    # system runs on an earlier input: France ("2023 dataset for the 2022
+    # policy system", whose income year it does not state plainly), Ireland
+    # (Annex 4, "Dataset For 2022 Simulations": IE_2023_b1, "SILC 2023 –
+    # Income year 2022") and Lithuania ("for the 2022 policy year, we use
+    # EU-SILC 2022 data (2021 income year)"). The Belgian and Dutch reports do
+    # not say what the Annex 3 figures of their 2022 system rest on: a
+    # sentence about the extended consumption-tax database does not count as
+    # saying so, for either (reports.yaml quotes both).
+    payload = reports()
+    assert payload["system_years"] == SYSTEM_YEARS
+    later = [[2023], [2023], [2023]]
+    assert {
+        code: builder.silc_income_years_by_system_year(code, report, SYSTEM_YEARS)
+        for code, report in payload["countries"].items()
+    } == {
+        "BE": by_system_year([], *later),
+        "ES": by_system_year(*[[2022, 2023]] * 4),
+        "FR": by_system_year([], *later),
+        "IE": by_system_year([2022], *later),
+        "LT": by_system_year([2021], *later),
+        "NL": by_system_year([], *later),
+    }
+
+
+def test_input_dataset_never_names_one_input_for_every_system_year() -> None:
+    # Where system years rest on different inputs, or the report states none
+    # for one of them, input_dataset (the checkpoint's dataset and provenance,
+    # shown on every figure) names each run of system years, so a figure's
+    # dataset never contradicts its SILC income year; and input_period says
+    # whose year the population year is.
+    payload = reports()
+    runs = {}
+    for code, report in payload["countries"].items():
+        by_year = builder.silc_income_years_by_system_year(code, report, SYSTEM_YEARS)
+        label = builder.silc_income_year_label(by_year)
+        dataset = " ".join(report["input_dataset"].split())
+        input_period = " ".join(report["input_period"].split())
+        runs[code] = re.findall(r"\((\d{4}(?:–\d{4})? systems?)\)", label)
+        for run in runs[code]:
+            assert f"for the {run}" in dataset, (code, run)
+            assert run in input_period, (code, run)
+        if len(runs[code]) > 1 or any(len(years) > 1 for years in by_year.values()):
+            assert "the population year shown is the" in input_period, code
+        # The report names no input for these systems, and the dataset says so.
+        assert (
+            "an input the report does not state for the 2022 system" in dataset
+        ) == (code in {"BE", "NL"})
+        assert (
+            "does not state which EU-SILC input the Annex 3 figures of its 2022 "
+            "system rest on" in input_period
+        ) == (code in {"BE", "NL"})
+    assert runs == {
+        "BE": ["2022 system", "2023–2025 systems"],
+        "ES": [],
+        "FR": ["2022 system", "2023–2025 systems"],
+        "IE": ["2022 system", "2023–2025 systems"],
+        "LT": ["2022 system", "2023–2025 systems"],
+        "NL": ["2022 system", "2023–2025 systems"],
+    }
+
+
+def test_the_input_period_states_what_the_reports_say_of_their_income_year() -> None:
+    # Ireland: its tables give the previous calendar year, its text the 12
+    # months before the interview. France: section 3.5 prints income years for
+    # a list of datasets, so the text says "state plainly", never "print".
+    texts = {
+        code: " ".join(report["input_period"].split())
+        for code, report in reports()["countries"].items()
+    }
+    assert (
+        "as the report's Tables 24 and 27 and its Annex 4 print them" in texts["IE"]
+    )
+    assert (
+        "income information relates to the 12 months prior to the interview"
+        in texts["IE"]
+    )
+    assert "whose income year the report does not state plainly" in texts["FR"]
+    assert not any("does not print" in text for text in texts.values())
 
 
 def test_acknowledgement_speaks_only_of_the_reproduced_figures() -> None:
@@ -723,6 +1168,24 @@ def test_a_benchmark_matching_two_facts_is_refused() -> None:
 # --- committed checkpoints ---------------------------------------------------
 
 
+# What each committed figure states as its SILC income year: (country,
+# 2022) for the 2022 system, (country, 2023) for the 2023-2025 systems.
+EXPECTED_SILC_INCOME_YEAR = {
+    ("BE", 2022): "not stated in the report",
+    ("BE", 2023): "2023",
+    ("ES", 2022): "2022 or 2023",
+    ("ES", 2023): "2022 or 2023",
+    ("FR", 2022): "not stated in the report",
+    ("FR", 2023): "2023",
+    ("IE", 2022): "2022",
+    ("IE", 2023): "2023",
+    ("LT", 2022): "2021",
+    ("LT", 2023): "2023",
+    ("NL", 2022): "not stated in the report",
+    ("NL", 2023): "2023",
+}
+
+
 def committed_checkpoints() -> list[Path]:
     return sorted(CHECKPOINTS.glob("euromod_*2026_jrc_silc.json"))
 
@@ -744,17 +1207,53 @@ def test_committed_checkpoints_agree_with_cells_mappings_tags_and_gate() -> None
         for row in gate
         if row["status"] == COMPARED
     }
+    cells_by_country = {
+        code: {
+            (cell.table, cell.table_row, cell.year): cell
+            for cell in read_cells(builder.CELLS_DIR / f"{code.lower()}.csv")
+        }
+        for code in CELL_COUNTS
+    }
+    comparisons_by_country = {
+        code: builder.country_tags(code, tag_payload, payload["countries"][code])
+        for code in CELL_COUNTS
+    }
     for row in gate:
         assert row["input_basis"] == INPUT_BASIS
         assert row["system_year"] == row["year"]
-        assert row["silc_income_year"] == (
-            "2022 or 2023" if row["country"] == "ES" else "2023"
+        # Each row states its own system year's SILC income year.
+        assert row["silc_income_year"] == builder.silc_income_year_value(
+            builder.silc_income_years_by_system_year(
+                row["country"],
+                report_payload["countries"][row["country"]],
+                report_payload["system_years"],
+            )[int(row["year"])]
         )
+        assert row["silc_income_year"] == EXPECTED_SILC_INCOME_YEAR[
+            (row["country"], 2022 if row["year"] == "2022" else 2023)
+        ]
         assert set(row["gap_tags"].split()) <= {
             "definitional",
             "coverage",
             "unsourced_external",
         }
+        # The estimate basis follows the report's Simulated flag.
+        source_cell = cells_by_country[row["country"]][
+            (row["table"], int(row["table_row"]), int(row["year"]))
+        ]
+        assert row["estimate_basis"] == (builder._basis(source_cell) or "")
+        assert (row["estimate_basis"] == "input_carried") == (
+            source_cell.simulated == "N"
+        )
+        # A prose tag's sentence and page come from tags.yaml.
+        comparison = comparisons_by_country[row["country"]][
+            (row["table"], int(row["table_row"]), row["variable"])
+        ]
+        prose = comparison["tag_evidence"].get("prose")
+        assert row["tag_prose_pdf_page"] == (
+            "" if prose is None else str(prose["pdf_page"])
+        )
+        assert row["tag_prose_text"] == ("" if prose is None else prose["text"])
     seen = set()
     for path in paths:
         checkpoint = json.loads(path.read_text())
@@ -785,8 +1284,18 @@ def test_committed_checkpoints_agree_with_cells_mappings_tags_and_gate() -> None
             presentation["acknowledgement"]
         )
         assert presentation["kind"] == "published_totals"
+        assert presentation["silc_income_year"] == builder.silc_income_year_label(
+            builder.silc_income_years_by_system_year(
+                code, report, report_payload["system_years"]
+            )
+        )
         assert checkpoint["provenance"].startswith(INPUT_BASIS + " ")
         assert "microcosm" not in checkpoint["provenance"].lower()
+        # The dataset and input period are the report entry's, word for word.
+        dataset = " ".join(report["input_dataset"].split())
+        assert checkpoint["dataset"] == f"{dataset}, uprated (JRC input, not held)"
+        assert f"; input {dataset}. " in checkpoint["provenance"]
+        assert presentation["input_period"] == " ".join(report["input_period"].split())
         cells = {
             (cell.table, cell.table_row, cell.year): cell
             for cell in read_cells(builder.CELLS_DIR / f"{code.lower()}.csv")
@@ -849,6 +1358,28 @@ def test_committed_gate_report_keeps_the_cross_country_decisions() -> None:
     # A compared row whose cells state no gap type has no tag at all.
     assert by_cell[("BE", "tin_s", 2022)]["status"] == COMPARED
     assert by_cell[("BE", "tin_s", 2022)]["gap_tags"] == ""
+    assert by_cell[("BE", "tin_s", 2022)]["tag_prose_text"] == ""
+    # Belgium's income support: a definitional tag the report states in its
+    # prose, with its sentence and PDF page.
+    for year in (2022, 2024):
+        row = by_cell[("BE", "bsa_s", year)]
+        assert row["status"] == COMPARED
+        assert row["gap_tags"] == "definitional"
+        assert row["tag_prose_pdf_page"] == "107"
+        assert row["tag_prose_text"] == BE_INCOME_SUPPORT_PROSE["text"]
+    # Carried rows (report flag N) say so; the input-basis column alone
+    # would read as simulated.
+    for code, variable in (("BE", "il_ext_poapsu"), ("FR", "poa00")):
+        for year in (2022, 2023, 2024):
+            row = by_cell[(code, variable, year)]
+            assert row["status"] == COMPARED
+            assert row["estimate_basis"] == "input_carried"
+    assert len(gate) == 221
+    assert sum(row["status"] == COMPARED for row in gate) == 56
+    assert {row["estimate_basis"] for row in gate if row["status"] == COMPARED} == {
+        "engine_simulated",
+        "input_carried",
+    }
 
 
 def test_committed_text_uses_neutral_wording() -> None:

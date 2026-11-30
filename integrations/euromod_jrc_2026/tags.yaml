@@ -1,6 +1,6 @@
 # Gap tags for every mapping candidate in mappings.yaml (the same table, row
 # and variable), read from the report's own Source and Comments cells for that
-# row.
+# row, or from a sentence the report states about the row in its prose.
 #
 # Tables A3.4 and A3.6 have no Source column. Their text sits in the
 # "... continued Table A3.3" and "... continued Table A3.5" blocks, which serve
@@ -14,17 +14,28 @@
 # Tags, applied to amounts only (a comment about payer or recipient numbers is
 # not applied):
 # - unsourced_external: the Source cell is "-" or empty;
-# - definitional: the cells name an inclusion, exclusion or restriction of the
-#   concept ("includes", "only", "not including", "X + Y");
-# - coverage: the cells name a population or territory limit ("Figures
-#   Metropole", "92% (domestic recipients)").
-# These three are the only tags. An entry whose cells state none of them has
-# `gap_tags: []`: the report states no gap type for that row. Accounting-basis
-# words alone ("net receipts", "cuota liquida") are not a tag.
+# - definitional: the cells, or a prose sentence (`prose` below), name an
+#   inclusion, exclusion or restriction of the concept ("includes", "only",
+#   "not including", "X + Y");
+# - coverage: the cells, or a prose sentence, name a population or territory
+#   limit ("Figures Metropole", "92% (domestic recipients)").
+# These three are the only tags. An entry whose cells, and any `prose`
+# sentence recorded for it, state none of them has `gap_tags: []`, which the
+# page shows as "The report states no gap type". That list rests on the cells
+# and the recorded prose only, not on a reading of the report's whole text.
+# Accounting-basis words alone ("net receipts", "cuota liquida") are not a tag.
 #
 # `note` (optional) is the tagger's one-line reading of the cells, for example
 # that a Comments cell is about payer numbers, not amounts. It reaches the
 # checkpoint as tag_evidence.note.
+#
+# `prose` (optional) records a statement in the report's prose, not its Source
+# or Comments cell, on which a tag rests: the report's own tag, in its words.
+# A prose tag needs both fields: `pdf_page`, the PDF page (counted from 1) the
+# sentence is on, and `text`, the exact sentence as printed, line breaks
+# joined with single spaces (check it with grep -F on the report text with its
+# lines joined). The entry's `source` and `comments` stay the cells as
+# printed. It reaches the checkpoint as tag_evidence.prose.
 #
 # The two flags record what the cells state. external_survey_based_stated is
 # true only when they name a survey for the amounts;
@@ -34,7 +45,8 @@
 # No candidate here meets either.
 #
 # The builder copies each entry into its compared rows as `comparison`, and its
-# tags into gate_report.csv for every candidate cell.
+# tags and any prose sentence (with its PDF page) into gate_report.csv for
+# every candidate cell.
 countries:
   BE:
     - table: A3.4
@@ -94,11 +106,15 @@ countries:
     - table: A3.6
       row: 9
       variable: bsa_s
-      gap_tags: []
+      gap_tags: [definitional]
       pdf_page: 149
       source: "NBB (amounts)/POD MI (recipients)"
       comments: "<2018 = 2018; >2022 = 2022"
       note: "The comment is a rule for carrying values across years, not a scope."
+      # Section 4.1.2, footnote 35 (printed page 105).
+      prose:
+        pdf_page: 107
+        text: "Therefore, the validation is carried out using the amounts and beneficiaries of regular income support only."
       external_survey_based_stated: false
       external_scope_beyond_private_households_stated: false
     - table: A3.6

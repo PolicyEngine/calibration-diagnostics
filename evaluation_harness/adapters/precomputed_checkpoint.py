@@ -11,18 +11,24 @@ the remaining constituent cells stay unmaterialized.
 Four optional fields let a checkpoint state where its numbers come from:
 
 * ``presentation`` (top level) carries fixed display text for the source:
-  ``input_basis``, ``system_year``, ``input_period``, ``credit`` and
-  ``acknowledgement``, and ``kind``, which declares what the source's
-  figures are (``published_totals``: totals reproduced from a published
-  report, not produced by our own run).
+  ``input_basis``, ``system_year``, ``input_period``, ``silc_income_year``,
+  ``credit`` and ``acknowledgement``, and ``kind``, which declares what the
+  source's figures are (``published_totals``: EUROMOD totals reproduced from
+  a published JRC country report, not produced by our own run).  A
+  ``published_totals`` presentation must state the exact input-basis
+  sentence, a credit naming the JRC and the national team under CC BY 4.0,
+  the system year and the SILC income year(s), one value per run of system
+  years when its report runs them on different EU-SILC inputs.
 * ``estimate_source`` (per row) names the published report cell behind the
   estimate.  The printed value times its printed unit must equal the
   estimate exactly, and the cell's ``simulated`` flag must agree with the
   row's estimate basis.
 * ``comparison`` (per row) tags the gap between the estimate and its
-  benchmark from the report's own Source and Comments cells for the row, and
-  records whether those cells state that the report's comparator is
-  survey-based or covers more than private households.
+  benchmark from the report's own Source and Comments cells for the row, or
+  from a sentence the report states about the row in its prose (with that
+  sentence and its PDF page), and records whether those cells state that the
+  report's comparator is survey-based or covers more than private
+  households.
 * ``benchmark_sources`` (top level) lists the Chronicle source roots the
   checkpoint may be compared with.  When present, every benchmark fact must
   come from one of them and be an administrative fact.
@@ -79,13 +85,52 @@ PRESENTATION_FIELDS = (
     "input_basis",
     "system_year",
     "input_period",
+    "silc_income_year",
     "credit",
     "acknowledgement",
 )
 # What a source's figures are, when its presentation declares it:
-# - published_totals: totals reproduced from a published report (for example
-#   a JRC EUROMOD country report's Annex 3), not produced by our own run.
-PRESENTATION_KINDS = ("published_totals",)
+# - published_totals: EUROMOD totals reproduced from a published JRC EUROMOD
+#   country report (its Annex 3), not produced by our own run.
+PUBLISHED_TOTALS_KIND = "published_totals"
+PRESENTATION_KINDS = (PUBLISHED_TOTALS_KIND,)
+# The exact sentence every published_totals figure carries as its input basis.
+PUBLISHED_TOTALS_INPUT_BASIS = (
+    "EUROMOD totals simulated on uprated EU-SILC survey input, not "
+    "administrative statistics."
+)
+# What a published_totals presentation must state besides its kind.
+PUBLISHED_TOTALS_REQUIRED_FIELDS = (
+    "input_basis",
+    "system_year",
+    "silc_income_year",
+    "credit",
+)
+# The credit names the JRC and the country's EUROMOD national team ("the JRC
+# and the Belgian EUROMOD national team") and the CC BY 4.0 licence.
+_PUBLISHED_TOTALS_CREDIT_TEAM = re.compile(
+    r"\bJRC and the \S+ EUROMOD national team\b"
+)
+PUBLISHED_TOTALS_CREDIT_LICENCE = "CC BY 4.0"
+# The SILC income year a figure rests on: one EU-SILC income reference year,
+# the years a report lists when it does not say which input wave feeds its
+# tables, in order ("2023", "2022 or 2023"), or SILC_INCOME_YEAR_NOT_STATED
+# when the report does not plainly state the income year of the input that
+# system year runs on (whether or not it names the input).  A year is four
+# ASCII digits, 1000 to 2999; the label reaches every figure unchanged.
+SILC_INCOME_YEAR_NOT_STATED = "not stated in the report"
+_YEAR = r"[12][0-9]{3}"
+_SILC_INCOME_YEARS = rf"{_YEAR}(?: or {_YEAR})*"
+_SILC_INCOME_YEAR_VALUE = re.compile(
+    rf"{_SILC_INCOME_YEARS}|{re.escape(SILC_INCOME_YEAR_NOT_STATED)}"
+)
+# A source whose report runs its system years on different EU-SILC inputs
+# states one value per run of system years, in order, joined by "; ":
+# "2021 (2022 system); 2023 (2023–2025 systems)".
+_SILC_INCOME_YEAR_GROUP = re.compile(
+    rf"(?P<value>{_SILC_INCOME_YEARS}|{re.escape(SILC_INCOME_YEAR_NOT_STATED)})"
+    rf" \((?P<first>{_YEAR})(?:–(?P<last>{_YEAR}))? (?P<noun>systems?)\)"
+)
 ESTIMATE_SOURCE_FIELDS = (
     "report_url",
     "report_sha256",
@@ -108,9 +153,10 @@ PRINTED_UNIT_SCALES = {
 # refused.
 BENCHMARK_PROVENANCE_CLASS = "administrative"
 # A number as a report prints it: optional minus, digits with optional
-# thousands commas, optional decimal part.
-_PRINTED_NUMBER = re.compile(r"^-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$")
-_SHA256_HEX = re.compile(r"^[a-f0-9]{64}$")
+# thousands commas, optional decimal part.  Both patterns are matched with
+# fullmatch ("$" would also match before a final newline).
+_PRINTED_NUMBER = re.compile(r"-?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?")
+_SHA256_HEX = re.compile(r"[a-f0-9]{64}")
 
 # The two ``*_stated`` flags record what the report's own Source and Comments
 # cells for the row state: true when they say so, false when they do not say
@@ -120,20 +166,27 @@ COMPARISON_FLAG_FIELDS = (
     "external_scope_beyond_private_households_stated",
 )
 COMPARISON_FIELDS = ("gap_tags", "tag_evidence", *COMPARISON_FLAG_FIELDS)
-# Why an estimate and its benchmark may differ, as the report's own Source and
-# Comments cells for the row state it.  These three are the only tags:
-# - definitional: the cells name an inclusion, exclusion or restriction of the
-#   concept (for example "incometax + dividend tax");
-# - coverage: the cells name a population or territory limit (for example
+# Why an estimate and its benchmark may differ, as the report states it: in
+# its own Source and Comments cells for the row, or in a sentence of its prose
+# about the row (tag_evidence.prose).  These three are the only tags:
+# - definitional: the report names an inclusion, exclusion or restriction of
+#   the concept (for example "incometax + dividend tax");
+# - coverage: the report names a population or territory limit (for example
 #   "Figures Metropole");
 # - unsourced_external: the report prints no source for its comparator.
-# A row whose cells state none of these has an empty gap_tags list: the report
-# states no gap type for it.
+# A row whose cells, and any prose sentence recorded for it, state none of
+# these has an empty gap_tags list: the report states no gap type for it in
+# what was read (never a claim about the report's whole text).
 GAP_TAGS = ("definitional", "coverage", "unsourced_external")
 TAG_EVIDENCE_FIELDS = ("pdf_page", "source", "comments")
-# The tagger's one-line reading of the cells (for example that a Comments
-# cell is about payer numbers, not amounts).  Optional.
-TAG_EVIDENCE_OPTIONAL_FIELDS = ("note",)
+# Optional:
+# - note: the tagger's one-line reading of the cells (for example that a
+#   Comments cell is about payer numbers, not amounts);
+# - prose: a statement in the report's prose, not its Source or Comments
+#   cell, on which a tag rests: the exact sentence as printed (line breaks
+#   joined) and the PDF page it is on, counted from 1.
+TAG_EVIDENCE_OPTIONAL_FIELDS = ("note", "prose")
+TAG_EVIDENCE_PROSE_FIELDS = ("pdf_page", "text")
 TAG_EVIDENCE_MAX_LENGTH = 600
 TAG_EVIDENCE_NOTE_MAX_LENGTH = 200
 # A report cell that names no source: blank (income-list totals print no
@@ -289,7 +342,147 @@ def validate_presentation(value: Any) -> dict[str, str]:
             f"precomputed checkpoint presentation kind {value['kind']!r} is "
             f"unknown; known kinds are {list(PRESENTATION_KINDS)}"
         )
+    if "silc_income_year" in value:
+        _check_silc_income_year(value["silc_income_year"])
+    if value.get("kind") == PUBLISHED_TOTALS_KIND:
+        _check_published_totals(value)
     return {field: value[field] for field in PRESENTATION_FIELDS if field in value}
+
+
+def _check_silc_income_year(text: str) -> None:
+    silc_income_years_by_system_year(text)
+
+
+def _silc_income_year_value(text: str) -> bool:
+    """Whether text is one SILC income year value for a figure."""
+
+    if not _SILC_INCOME_YEAR_VALUE.fullmatch(text):
+        return False
+    if text == SILC_INCOME_YEAR_NOT_STATED:
+        return True
+    years = text.split(" or ")
+    return years == sorted(set(years))
+
+
+def silc_income_years_by_system_year(text: str) -> dict[int, str] | None:
+    """Parse a presentation's silc_income_year.
+
+    Returns None for one value that holds for every system year ("2023",
+    "2022 or 2023", SILC_INCOME_YEAR_NOT_STATED), else the value of each
+    system year the label names: "2021 (2022 system); 2023 (2023–2025
+    systems)" gives {2022: "2021", 2023: "2023", 2024: "2023", 2025: "2023"}.
+    Anything else raises ValueError.  The match is exact: the parser refuses a
+    trailing space or newline, and any digit but the ASCII ones.
+    """
+
+    malformed = ValueError(
+        "precomputed checkpoint presentation silc_income_year must be one "
+        "four-digit year, distinct years in order joined by ' or ' (for "
+        f"example '2022 or 2023') or {SILC_INCOME_YEAR_NOT_STATED!r}, or one "
+        "such value per run of system years, in order (for example '2021 "
+        f"(2022 system); 2023 (2023–2025 systems)'), not {text!r}"
+    )
+    if not isinstance(text, str):
+        raise malformed
+    if _silc_income_year_value(text):
+        return None
+    groups = text.split("; ")
+    if len(groups) < 2:
+        raise malformed
+    by_year: dict[int, str] = {}
+    previous_value: str | None = None
+    for group in groups:
+        match = _SILC_INCOME_YEAR_GROUP.fullmatch(group)
+        if match is None or not _silc_income_year_value(match["value"]):
+            raise malformed
+        first = int(match["first"])
+        last = first if match["last"] is None else int(match["last"])
+        # "2022 system" names one year; "2023–2025 systems" a run of them.
+        if match["last"] is None:
+            if match["noun"] != "system":
+                raise malformed
+        elif match["noun"] != "systems" or last <= first:
+            raise malformed
+        # Runs follow one another without a gap, and each differs in value
+        # from the run before it (otherwise the two are one run).
+        if by_year and first != max(by_year) + 1:
+            raise malformed
+        if match["value"] == previous_value:
+            raise malformed
+        previous_value = match["value"]
+        for year in range(first, last + 1):
+            by_year[year] = match["value"]
+    return by_year
+
+
+def silc_income_year_for_system_year(text: str, system_year: int) -> str:
+    """The SILC income year that a figure of one system year rests on."""
+
+    by_year = silc_income_years_by_system_year(text)
+    if by_year is None:
+        return text
+    if system_year not in by_year:
+        raise ValueError(
+            f"precomputed checkpoint presentation silc_income_year {text!r} "
+            f"names no SILC income year for system year {system_year}"
+        )
+    return by_year[system_year]
+
+
+def _check_published_totals(value: Mapping[str, str]) -> None:
+    """Hold a reported-totals presentation to the labels its figures carry."""
+
+    context = (
+        f"precomputed checkpoint presentation of kind {PUBLISHED_TOTALS_KIND!r}"
+    )
+    missing = [
+        field for field in PUBLISHED_TOTALS_REQUIRED_FIELDS if field not in value
+    ]
+    if missing:
+        raise ValueError(f"{context} requires {missing}")
+    if value["input_basis"] != PUBLISHED_TOTALS_INPUT_BASIS:
+        raise ValueError(
+            f"{context} requires input_basis to be exactly "
+            f"{PUBLISHED_TOTALS_INPUT_BASIS!r}"
+        )
+    credit = value["credit"]
+    if (
+        not _PUBLISHED_TOTALS_CREDIT_TEAM.search(credit)
+        or PUBLISHED_TOTALS_CREDIT_LICENCE not in credit
+    ):
+        raise ValueError(
+            f"{context} requires a credit that names 'the JRC and the "
+            f"<country> EUROMOD national team' and "
+            f"{PUBLISHED_TOTALS_CREDIT_LICENCE}"
+        )
+
+
+def _check_row_system_year(
+    presentation: Mapping[str, str], period: TypedPeriod, *, row_key: str
+) -> None:
+    """Refuse a reported-totals row whose system year its labels do not cover.
+
+    Each row of a published_totals checkpoint describes one calendar system
+    year, its facts' period, and its figure states the SILC income year the
+    presentation gives for that year.  The bundle publisher refuses a figure
+    without one; a checkpoint is refused when it loads, before a run is made.
+    """
+
+    if presentation.get("kind") != PUBLISHED_TOTALS_KIND:
+        return
+    if period.kind != "calendar_year":
+        raise ValueError(
+            f"precomputed checkpoint row {row_key!r} has period "
+            f"{period.canonical}, not a calendar system year"
+        )
+    try:
+        silc_income_year_for_system_year(
+            presentation["silc_income_year"], int(period.value)
+        )
+    except ValueError as error:
+        raise ValueError(
+            f"precomputed checkpoint row {row_key!r}: {error}"
+        ) from error
 
 
 def _benchmark_sources(payload: Mapping[str, Any]) -> tuple[str, ...] | None:
@@ -342,7 +535,7 @@ def _estimate_source(
     report_url = value["report_url"]
     if not isinstance(report_url, str) or not report_url.startswith("https://"):
         raise ValueError(f"{context} report_url must be an https URL")
-    if not isinstance(value["report_sha256"], str) or not _SHA256_HEX.match(
+    if not isinstance(value["report_sha256"], str) or not _SHA256_HEX.fullmatch(
         value["report_sha256"]
     ):
         raise ValueError(
@@ -397,7 +590,7 @@ def _check_estimate_source(
     if estimate is None:
         return
     printed_value = estimate_source["printed_value"]
-    if not _PRINTED_NUMBER.match(printed_value):
+    if not _PRINTED_NUMBER.fullmatch(printed_value):
         raise ValueError(
             f"{context} printed_value {printed_value!r} is not a printed number"
         )
@@ -428,7 +621,8 @@ def validate_comparison(value: Any, *, context: str) -> dict[str, Any]:
             f"missing={missing}, unknown={unknown}"
         )
     tags = value["gap_tags"]
-    # An empty list is a finding: the report's cells state no gap type.
+    # An empty list is a finding: the report's cells, and any prose sentence
+    # recorded for the row, state no gap type.
     if not isinstance(tags, list) or any(not isinstance(tag, str) for tag in tags):
         raise ValueError(f"{context} gap_tags must be a list of tags")
     if len(tags) != len(set(tags)):
@@ -476,32 +670,88 @@ def validate_comparison(value: Any, *, context: str) -> dict[str, Any]:
                 f"{context} tag_evidence note is longer than "
                 f"{TAG_EVIDENCE_NOTE_MAX_LENGTH} characters"
             )
+    prose = _tag_evidence_prose(evidence, context=context)
     unsourced = evidence["source"].strip() in _UNSOURCED_REPORT_CELLS
     if unsourced != ("unsourced_external" in tags):
         raise ValueError(
             f"{context} gap_tags must include 'unsourced_external' exactly when "
             "the evidence source cell is blank or '-'"
         )
-    if {"definitional", "coverage"} & set(tags) and all(
-        evidence[field].strip() in _UNSOURCED_REPORT_CELLS
-        for field in ("source", "comments")
+    if (
+        {"definitional", "coverage"} & set(tags)
+        and prose is None
+        and all(
+            evidence[field].strip() in _UNSOURCED_REPORT_CELLS
+            for field in ("source", "comments")
+        )
     ):
         raise ValueError(
             f"{context} a definitional or coverage tag needs report text in "
             "tag_evidence"
         )
+    # A prose statement is the evidence for a tag, so it never stands beside
+    # an empty tag list ("the report states no gap type") or an
+    # unsourced_external tag alone, which rests on the Source cell.
+    if prose is not None and not {"definitional", "coverage"} & set(tags):
+        raise ValueError(
+            f"{context} tag_evidence prose needs a definitional or coverage "
+            "tag that rests on it"
+        )
     for field in COMPARISON_FLAG_FIELDS:
         if not isinstance(value[field], bool):
             raise ValueError(f"{context} {field} must be true or false")
+    copied = {
+        field: evidence[field]
+        for field in (*TAG_EVIDENCE_FIELDS, *TAG_EVIDENCE_OPTIONAL_FIELDS)
+        if field in evidence
+    }
+    if prose is not None:
+        copied["prose"] = prose
     return {
         "gap_tags": list(tags),
-        "tag_evidence": {
-            field: evidence[field]
-            for field in (*TAG_EVIDENCE_FIELDS, *TAG_EVIDENCE_OPTIONAL_FIELDS)
-            if field in evidence
-        },
+        "tag_evidence": copied,
         **{field: value[field] for field in COMPARISON_FLAG_FIELDS},
     }
+
+
+def _tag_evidence_prose(
+    evidence: Mapping[str, Any], *, context: str
+) -> dict[str, Any] | None:
+    """Validate a tag's prose evidence: the report's sentence and its page."""
+
+    if "prose" not in evidence:
+        return None
+    prose = evidence["prose"]
+    if not isinstance(prose, dict):
+        raise ValueError(f"{context} tag_evidence prose must be an object")
+    missing = [field for field in TAG_EVIDENCE_PROSE_FIELDS if field not in prose]
+    unknown = sorted(set(prose) - set(TAG_EVIDENCE_PROSE_FIELDS))
+    if missing or unknown:
+        raise ValueError(
+            f"{context} tag_evidence prose fields do not match the contract; "
+            f"missing={missing}, unknown={unknown}"
+        )
+    if not _positive_int(prose["pdf_page"]):
+        raise ValueError(
+            f"{context} tag_evidence prose pdf_page must be an integer of at "
+            "least 1"
+        )
+    text = prose["text"]
+    # The sentence as the report prints it, its line breaks joined: one line,
+    # single spaces, nothing around it.
+    if not isinstance(text, str) or not text.strip() or text != " ".join(
+        text.split()
+    ):
+        raise ValueError(
+            f"{context} tag_evidence prose text must be the report's sentence "
+            "on one line, with single spaces"
+        )
+    if len(text) > TAG_EVIDENCE_MAX_LENGTH:
+        raise ValueError(
+            f"{context} tag_evidence prose text is longer than "
+            f"{TAG_EVIDENCE_MAX_LENGTH} characters"
+        )
+    return {field: prose[field] for field in TAG_EVIDENCE_PROSE_FIELDS}
 
 
 def _comparison(row: Mapping[str, Any], *, row_key: str) -> dict[str, Any] | None:
@@ -751,6 +1001,8 @@ def load_precomputed_checkpoint(
             raise ValueError(
                 f"precomputed checkpoint row {row_key!r} mixes period types"
             )
+        if presentation is not None:
+            _check_row_system_year(presentation, observed_period, row_key=row_key)
         normalized_unit = _normalized_unit(unit)
         if any(
             _normalized_unit(fact.unit) != normalized_unit

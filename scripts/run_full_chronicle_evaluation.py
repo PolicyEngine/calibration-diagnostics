@@ -123,11 +123,13 @@ SOURCE_PLAN_REGISTRY = {
     ),
     "BE": BE_SOURCE_IDS,
 }
-# The EU countries with EUROMOD checkpoints and no Microcosm build: the
-# countries integrations/euromod_jrc_2026/reports.yaml lists, other than
-# Belgium (tests/test_eu_standalone_run.py keeps the two lists equal).  Each
-# plan is exactly the standalone checkpoints given on the command line,
-# compared without a calibration sample.
+# The six countries with JRC EUROMOD checkpoints are BE, ES, FR, IE, LT and NL
+# (integrations/euromod_jrc_2026/reports.yaml).  Belgium runs with its
+# Microcosm pair (SOURCE_PLAN_REGISTRY above).  A country among the six with
+# no Microcosm build runs standalone: its plan is exactly the checkpoints given
+# on the command line, compared without a calibration sample.  This set holds
+# those countries; tests/test_eu_standalone_run.py keeps it equal to
+# reports.yaml's countries without BE.
 STANDALONE_JURISDICTIONS = frozenset({"ES", "FR", "IE", "LT", "NL"})
 EVALUATION_JURISDICTION_CHOICES = tuple(
     sorted(set(SOURCE_PLAN_REGISTRY) | STANDALONE_JURISDICTIONS)

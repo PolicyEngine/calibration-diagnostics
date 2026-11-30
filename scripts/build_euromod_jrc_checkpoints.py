@@ -30,7 +30,8 @@ themselves, so every checkpoint declares ``benchmark_sources: [eurostat]`` and
 the adapter refuses any non-administrative benchmark.
 
 Each compared row also carries ``comparison``: its gap tags and the report's
-Source and Comments cells behind them, from
+Source and Comments cells behind them, and, for a tag that rests on a
+sentence of the report's prose, that sentence and its PDF page, from
 ``integrations/euromod_jrc_2026/tags.yaml``, which must list exactly the
 mapping candidates.
 """
@@ -63,7 +64,11 @@ import jrc_euromod_annex as annex  # noqa: E402
 from evaluation_harness.adapters.precomputed_checkpoint import (  # noqa: E402
     CHECKPOINT_SCHEMA,
     COMPARISON_FLAG_FIELDS,
+    PUBLISHED_TOTALS_KIND,
+    SILC_INCOME_YEAR_NOT_STATED,
+    silc_income_year_for_system_year,
     validate_comparison,
+    validate_presentation,
 )
 from evaluation_harness.contracts import FactContract  # noqa: E402
 from evaluation_harness.full_run import load_snapshot_facts  # noqa: E402
@@ -83,10 +88,25 @@ BENCHMARK_SOURCE = "eurostat"
 BENCHMARK_UNIT = "eur"
 # Every checkpoint this script writes reproduces totals from a published
 # report; its presentation says so (the adapter's PRESENTATION_KINDS).
-PRESENTATION_KIND = "published_totals"
+PRESENTATION_KIND = PUBLISHED_TOTALS_KIND
 MILLION = Decimal(1_000_000)
-# The adapter accepts printed numbers in exactly this form.
-_PRINTED = re.compile(r"^-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$")
+# How an input_period states an EU-SILC income reference year: "income
+# reference year 2023", or "income reference period the previous calendar
+# year (2023)".  Only a year directly after exactly those words counts; the
+# wave year ("EU-SILC 2024") and the population year do not, however close
+# they stand.  Each statement gives one year: a year joined to a second one by
+# a comma, "or", "and", "to", a slash or a dash ("2022 or 2023", "2022–2023")
+# is not read at all.  Other joiners are not recognized, so give each year its
+# own statement.
+_INCOME_REFERENCE_YEAR = re.compile(
+    r"\bincome reference (?:"
+    r"year (?P<year>[0-9]{4})"
+    r"|period the previous calendar year \((?P<period_year>[0-9]{4})\)"
+    r")(?!(?:,? | or | and | to | ?[/–-] ?)?[0-9])"
+)
+# The adapter accepts printed numbers in exactly this form.  Match it with
+# fullmatch, which "$" does not stand for: it also matches before a newline.
+_PRINTED = re.compile(r"-?(?:[0-9]{1,3}(?:,[0-9]{3})+|[0-9]+)(?:\.[0-9]+)?")
 
 CELL_COLUMNS = (
     "table",
@@ -115,10 +135,21 @@ GATE_COLUMNS = (
     "benchmark_over_external",
     "chronicle_record_ids",
     "gap_tags",
+    # The report's prose statement a tag rests on (tag_evidence.prose); empty
+    # when the tags rest on the Source and Comments cells alone.
+    "tag_prose_pdf_page",
+    "tag_prose_text",
     "external_survey_based_stated",
     "external_scope_beyond_private_households_stated",
     "input_basis",
+    # engine_simulated or input_carried (report flag N: carried from the
+    # uprated input, not simulated); empty for an income-list total whose
+    # components are not all flagged Y.
+    "estimate_basis",
     "system_year",
+    # The SILC income year of the input this row's system year runs on, as
+    # the report states it ("2023", "2022 or 2023"), or "not stated in the
+    # report".
     "silc_income_year",
 )
 
@@ -134,7 +165,8 @@ CONCEPT_GAP = "excluded_concept_gap"
 UNVERIFIED_TOTAL = "excluded_total_flag_unverified"
 TAG_KEY_FIELDS = ("table", "row", "variable")
 # Each tags.yaml entry: its key, then the report's cells and the tagger's
-# reading of them.  ``note`` is optional.
+# reading of them.  ``note`` (the tagger's reading) and ``prose`` (a sentence
+# of the report's prose that a tag rests on, with its PDF page) are optional.
 TAG_ENTRY_FIELDS = (
     *TAG_KEY_FIELDS,
     "gap_tags",
@@ -143,7 +175,7 @@ TAG_ENTRY_FIELDS = (
     "comments",
     *COMPARISON_FLAG_FIELDS,
 )
-TAG_ENTRY_OPTIONAL_FIELDS = ("note",)
+TAG_ENTRY_OPTIONAL_FIELDS = ("note", "prose")
 
 
 @dataclass(frozen=True)
@@ -241,7 +273,7 @@ def extract_cells(code: str, text: str, system_years: Iterable[int]) -> list[Cel
                     continue
                 external = row.raw[external_offset + index]
                 for printed in (token, external):
-                    if printed != "NaN" and not _PRINTED.match(printed):
+                    if printed != "NaN" and not _PRINTED.fullmatch(printed):
                         raise ValueError(f"{code} A3.{number}: unexpected token {printed!r}")
                 cells.append(
                     Cell(
@@ -428,8 +460,9 @@ def country_tags(
             "source": entry["source"],
             "comments": entry["comments"],
         }
-        if "note" in entry:
-            evidence["note"] = entry["note"]
+        for field in TAG_ENTRY_OPTIONAL_FIELDS:
+            if field in entry:
+                evidence[field] = entry[field]
         comparison = {
             "gap_tags": entry["gap_tags"],
             "tag_evidence": evidence,
@@ -483,34 +516,104 @@ def _provenance(
     )
 
 
-def silc_income_years(code: str, report: dict[str, Any]) -> list[int]:
-    """Return the EU-SILC income reference years the report lists for its input.
+def stated_income_reference_years(input_period: str) -> list[int]:
+    """Return the income reference years an input_period states, in order."""
 
-    reports.yaml records them as ``silc_income_years``, read from the same
-    report text as ``input_period``; each must appear there.  Spain's report
-    lists two EU-SILC waves and does not say which feeds Annex 3, so it has
-    two.
+    text = " ".join(input_period.split())
+    return sorted(
+        {
+            int(match["year"] or match["period_year"])
+            for match in _INCOME_REFERENCE_YEAR.finditer(text)
+        }
+    )
+
+
+def _is_year(value: Any) -> bool:
+    return isinstance(value, int) and not isinstance(value, bool)
+
+
+def silc_income_years_by_system_year(
+    code: str, report: dict[str, Any], system_years: list[int]
+) -> dict[int, list[int]]:
+    """Return, per system year, the EU-SILC income years the report states.
+
+    reports.yaml records them as ``silc_income_years_by_system_year``: for
+    each of the reports' system years, the income reference year(s) of the
+    input that system runs on, from the report's database tables ("Income
+    reference period"); an empty list where the report does not plainly state
+    the income year of the input that system year runs on.  Spain's report
+    lists two EU-SILC waves and does not say which
+    feeds which system, so each of its system years has both.  Every listed
+    year together must be exactly the income reference years
+    ``input_period`` states in words: the wave year ("EU-SILC 2024") is not
+    an income year, and nothing short of a full year matches.
     """
 
-    years = report.get("silc_income_years")
-    if (
-        not isinstance(years, list)
-        or not years
-        or any(not isinstance(year, int) or isinstance(year, bool) for year in years)
-        or years != sorted(set(years))
-    ):
+    context = f"{code} reports.yaml silc_income_years_by_system_year"
+    by_year = report.get("silc_income_years_by_system_year")
+    if not isinstance(by_year, dict) or list(by_year) != list(system_years):
         raise ValueError(
-            f"{code} reports.yaml silc_income_years must be a sorted list of "
-            "distinct years"
+            f"{context} must list exactly the system years {system_years}, in order"
         )
-    input_period = " ".join(report["input_period"].split())
-    for year in years:
-        if str(year) not in input_period:
+    for system_year, years in by_year.items():
+        if (
+            not isinstance(years, list)
+            or any(not _is_year(year) for year in years)
+            or years != sorted(set(years))
+        ):
             raise ValueError(
-                f"{code} reports.yaml silc_income_years lists {year}, which its "
-                "input_period does not name"
+                f"{context} for {system_year} must be a sorted list of distinct "
+                "years, empty where the report does not plainly state the income "
+                "year of the input that system year runs on"
             )
-    return years
+    listed = sorted({year for years in by_year.values() for year in years})
+    if not listed:
+        raise ValueError(f"{context} states no income year for any system year")
+    stated = stated_income_reference_years(report["input_period"])
+    if listed != stated:
+        raise ValueError(
+            f"{context} lists {listed}, not exactly the income reference years "
+            f"its input_period states {stated}"
+        )
+    return {system_year: list(years) for system_year, years in by_year.items()}
+
+
+def silc_income_year_value(years: list[int]) -> str:
+    """One system year's SILC income year as a figure states it.
+
+    "2023", "2022 or 2023", or SILC_INCOME_YEAR_NOT_STATED when the report
+    does not plainly state the income year of the input that system year runs
+    on.
+    """
+
+    if not years:
+        return SILC_INCOME_YEAR_NOT_STATED
+    return " or ".join(str(year) for year in years)
+
+
+def silc_income_year_label(by_year: dict[int, list[int]]) -> str:
+    """The source's SILC income year(s), as its presentation states them.
+
+    One value when every system year has the same ("2023", "2022 or 2023");
+    otherwise one value per run of system years, in order: "2021 (2022
+    system); 2023 (2023–2025 systems)".
+    """
+
+    runs: list[tuple[str, list[int]]] = []
+    for system_year, years in by_year.items():
+        value = silc_income_year_value(years)
+        if runs and runs[-1][0] == value:
+            runs[-1][1].append(system_year)
+        else:
+            runs.append((value, [system_year]))
+    if len(runs) == 1:
+        return runs[0][0]
+    return "; ".join(
+        f"{value} ({years[0]} system)"
+        if len(years) == 1
+        else f"{value} ({years[0]}–{years[-1]} systems)"
+        for value, years in runs
+    )
 
 
 def _report_text(reports: dict[str, Any], report: dict[str, Any], field: str) -> str:
@@ -553,7 +656,10 @@ def build_country(
                 f"{repeats!r}, which no extracted {code} cell has"
             )
     input_basis = " ".join(reports["input_basis"].split())
-    income_years = " or ".join(str(year) for year in silc_income_years(code, report))
+    income_years_by_system_year = silc_income_years_by_system_year(
+        code, report, reports["system_years"]
+    )
+    income_year_label = silc_income_year_label(income_years_by_system_year)
 
     rows: list[dict[str, Any]] = []
     gate: list[dict[str, Any]] = []
@@ -568,6 +674,7 @@ def build_country(
             raise ValueError(f"{code} {candidate}: only amount tables can be mapped")
         specs = [benchmarks[name] for name in candidate["benchmarks"]]
         comparison = comparisons[_tag_key(candidate)]
+        prose = comparison["tag_evidence"].get("prose")
         for cell in sorted(row_cells, key=lambda item: item.year):
             estimate = _decimal(cell.euromod_printed) * MILLION
             facts = [_resolve(index, spec, code, cell.year) for spec in specs]
@@ -590,6 +697,23 @@ def build_country(
                 else None
             )
             basis = _basis(cell)
+            if cell.year not in income_years_by_system_year:
+                raise ValueError(
+                    f"{code} {candidate}: system year {cell.year} is not one of "
+                    f"the reports' system years {reports['system_years']}"
+                )
+            # This row's own SILC income year, which the presentation label
+            # (and so each bundle figure) must give for its system year.
+            income_year = silc_income_year_value(
+                income_years_by_system_year[cell.year]
+            )
+            if income_year != silc_income_year_for_system_year(
+                income_year_label, cell.year
+            ):
+                raise ValueError(
+                    f"{code}: presentation silc_income_year {income_year_label!r} "
+                    f"does not give {income_year!r} for system year {cell.year}"
+                )
             if external is None:
                 status = NO_EXTERNAL
             elif benchmark is None:
@@ -618,13 +742,16 @@ def build_country(
                     ),
                     "chronicle_record_ids": " ".join(record_ids),
                     "gap_tags": " ".join(comparison["gap_tags"]),
+                    "tag_prose_pdf_page": "" if prose is None else prose["pdf_page"],
+                    "tag_prose_text": "" if prose is None else prose["text"],
                     **{
                         field: _flag(comparison[field])
                         for field in COMPARISON_FLAG_FIELDS
                     },
                     "input_basis": input_basis,
+                    "estimate_basis": basis or "",
                     "system_year": cell.year,
-                    "silc_income_year": income_years,
+                    "silc_income_year": income_year,
                 }
             )
             if status != COMPARED:
@@ -669,14 +796,25 @@ def build_country(
         "jurisdiction": code,
         "population_year": report["population_year"],
         "provenance": _provenance(reports, report, rows),
-        "presentation": {
-            "kind": PRESENTATION_KIND,
-            "input_basis": input_basis,
-            "system_year": f"{system_years} (one row per tax-benefit system year)",
-            "input_period": " ".join(report["input_period"].split()),
-            "credit": _report_text(reports, report, "credit"),
-            "acknowledgement": _report_text(reports, report, "acknowledgement"),
-        },
+        # validate_presentation holds a published_totals presentation to the
+        # exact input-basis sentence, the JRC credit, the system year and the
+        # SILC income year(s), so a checkpoint the adapter would refuse is
+        # never written.
+        "presentation": validate_presentation(
+            {
+                "kind": PRESENTATION_KIND,
+                "input_basis": input_basis,
+                "system_year": (
+                    f"{system_years} (one row per tax-benefit system year)"
+                ),
+                "input_period": " ".join(report["input_period"].split()),
+                "silc_income_year": income_year_label,
+                "credit": _report_text(reports, report, "credit"),
+                "acknowledgement": _report_text(
+                    reports, report, "acknowledgement"
+                ),
+            }
+        ),
         "benchmark_sources": [BENCHMARK_SOURCE],
         "inputs": {
             **inputs,

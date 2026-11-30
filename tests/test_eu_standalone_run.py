@@ -1,8 +1,8 @@
 """End-to-end runs for EU member states with no Microcosm build.
 
 Each test compiles a Chronicle snapshot from current (v5) consumer rows, so
-the EU27 jurisdiction rule, the standalone runner, the checkpoint fields and
-the frontend bundle are exercised together.  The fixtures use only the six
+the Eurostat jurisdiction rule, the standalone runner, the checkpoint fields
+and the frontend bundle are exercised together.  The fixtures use only the six
 countries this integration carries (BE, ES, FR, IE, LT and NL).
 """
 
@@ -29,6 +29,11 @@ REPORT_SHA256 = "d" * 64
 INPUT_BASIS = (
     "EUROMOD totals simulated on uprated EU-SILC survey input, not "
     "administrative statistics."
+)
+CREDIT = (
+    "EUROMOD J2.0+ figures published by the JRC and the French EUROMOD "
+    "national team. CC BY 4.0. Reproduced from the report; we did not run "
+    "EUROMOD."
 )
 
 
@@ -140,6 +145,8 @@ def fr_checkpoint() -> dict:
             "input_basis": INPUT_BASIS,
             "system_year": "2026",
             "input_period": "EU-SILC 2023, income reference year 2022",
+            "silc_income_year": "2022",
+            "credit": CREDIT,
         },
         "benchmark_sources": ["eurostat"],
         "inputs": {"report_sha256": REPORT_SHA256},
@@ -296,15 +303,20 @@ def test_fr_standalone_run_publishes_a_verified_bundle(tmp_path: Path) -> None:
     assert tax["estimate_basis"] == "engine_simulated"
     assert tax["calibration_exposure"] == "out_of_sample"
     assert tax["benchmark_value"] == "74963000000"
-    # Each figure states its input basis and the row's system year.
+    # Each figure states its input basis, credit, SILC income year and the
+    # row's system year.
     assert tax["input_basis"] == INPUT_BASIS
+    assert tax["credit"] == CREDIT
+    assert tax["silc_income_year"] == "2022"
     assert tax["policy_period"] == "calendar_year:2023"
-    # Two compared facts: no display score or mean gap in the data.
+    # Two compared facts: no display score, mean gap or performance buckets
+    # in the data.
     assert source["score"]["display_score"] is None
     assert source["score"]["loss"] is None
+    assert "performance_buckets" not in source
     for group in groups:
-        assert "display_score" not in group["sources"]["euromod_fr2026_jrc_silc"]
-        assert "loss" not in group["sources"]["euromod_fr2026_jrc_silc"]
+        cell = group["sources"]["euromod_fr2026_jrc_silc"]
+        assert not {"display_score", "loss", "performance_buckets"} & set(cell)
     benefit = rows["eurostat.fr.d62"]["sources"]["euromod_fr2026_jrc_silc"]
     assert benefit["estimate_basis"] == "input_carried"
     assert benefit["estimate_source"]["simulated"] == "N"
@@ -348,6 +360,7 @@ def test_lt_standalone_run_through_the_command_line(
     assert "presentation" not in source
     assert "provenance" not in source
     assert source["score"]["display_score"] is not None
+    assert "performance_buckets" in source
     rows = fact_rows(bundle)
     assert set(rows) == {"eurostat.lt.d51"}
     cell = rows["eurostat.lt.d51"]["sources"]["euromod_lt2025_jrc_silc"]

@@ -672,20 +672,23 @@ def standalone_inputs(
     tmp_path: Path,
     *,
     checkpoint_summary: dict[str, Any] | None = None,
+    periods: tuple[str, str, str] = ("calendar_year:2023",) * 3,
 ) -> tuple[Path, Path]:
     facts = tuple(
         fact(
             key,
             source="eurostat",
             measure="eurostat.gov_10a_taxag.revenue",
-            period="calendar_year:2023",
+            period=period,
             geography_id="FR",
             entity="government",
             unit="eur",
             value=value,
             jurisdiction="FR",
         )
-        for key, value in (("fact-a", "100"), ("fact-b", "200"), ("fact-c", "300"))
+        for (key, value), period in zip(
+            (("fact-a", "100"), ("fact-b", "200"), ("fact-c", "300")), periods
+        )
     )
     snapshot = tmp_path / "snapshot"
     snapshot.mkdir(parents=True)
@@ -901,10 +904,12 @@ COMPARISON_FIELDS = {
     "external_survey_based_stated",
     "external_scope_beyond_private_households_stated",
 }
-FIGURE_LABEL_FIELDS = {"input_basis", "credit", "policy_period"}
+FIGURE_LABEL_FIELDS = {"input_basis", "credit", "silc_income_year", "policy_period"}
 # The labels only a reproduced-totals figure carries. Every cell whose
 # capability states a policy period carries it, on main as here.
-REPRODUCED_FIGURE_LABEL_FIELDS = {"input_basis", "credit"}
+REPRODUCED_FIGURE_LABEL_FIELDS = {"input_basis", "credit", "silc_income_year"}
+# The summary measures a reported-totals source never publishes.
+SUMMARY_MEASURE_FIELDS = {"display_score", "loss", "performance_buckets"}
 
 
 def standalone_summary(**extra: Any) -> dict[str, Any]:
@@ -916,6 +921,7 @@ def standalone_summary(**extra: Any) -> dict[str, Any]:
             "input_basis": INPUT_BASIS,
             "system_year": "2026",
             "input_period": "EU-SILC 2023, income reference year 2022",
+            "silc_income_year": "2022",
             "credit": (
                 "EUROMOD J2.0+ figures published by the JRC and the French "
                 "EUROMOD national team. CC BY 4.0. Reproduced from the report; "
@@ -1020,7 +1026,8 @@ def group_cells(output: Path, source_id: str) -> list[dict[str, Any]]:
 
 def test_presentation_source_publishes_no_summary_measure(tmp_path: Path) -> None:
     # Two compared facts, far fewer than 30: the data itself, not just the
-    # page, carries no display score or mean gap for the source.
+    # page, carries no display score, mean gap or gap-band summary for a
+    # reported-totals source.
     snapshot, run = standalone_inputs(
         tmp_path, checkpoint_summary=standalone_summary()
     )
@@ -1041,30 +1048,57 @@ def test_presentation_source_publishes_no_summary_measure(tmp_path: Path) -> Non
         "loss": None,
     }
     assert source_summary["score"]["scored"] == 2
+    assert "performance_buckets" not in source_summary
     cells = group_cells(output, STANDALONE_SOURCE)
     assert cells
     for cell in cells:
-        assert "display_score" not in cell
-        assert "loss" not in cell
-        assert {"scored", "relative_error_count", "performance_buckets"} <= set(cell)
+        assert not SUMMARY_MEASURE_FIELDS & set(cell)
+        assert {"evaluable", "scored", "relative_error_count", "reason_codes"} <= set(
+            cell
+        )
 
 
-def test_source_without_presentation_keeps_its_summary_measure(
-    tmp_path: Path,
+@pytest.mark.parametrize(
+    "checkpoint_summary",
+    [
+        # No presentation: runs whose checkpoints predate it keep their bytes.
+        {},
+        # A presentation that declares no kind is not reported totals, even
+        # with the input-basis sentence: withholding keys on the kind.
+        {
+            "label": "EUROMOD FR_2026 on EU-SILC (JRC country report 2026)",
+            "provenance": STANDALONE_PROVENANCE,
+            "presentation": {
+                "input_basis": INPUT_BASIS,
+                "system_year": "2026",
+                "input_period": "EU-SILC 2023, income reference year 2022",
+            },
+        },
+    ],
+)
+def test_source_without_published_totals_kind_keeps_its_summary_measure(
+    tmp_path: Path, checkpoint_summary: dict[str, Any]
 ) -> None:
-    # Keyed on presentation: runs whose checkpoints predate it keep their bytes.
-    snapshot, run = standalone_inputs(tmp_path, checkpoint_summary={})
+    snapshot, run = standalone_inputs(tmp_path, checkpoint_summary=checkpoint_summary)
     output = tmp_path / "frontend"
     publish_frontend_bundle(snapshot, run, output)
     (source_summary,) = json.loads((output / "summary.json").read_text())["sources"]
     assert source_summary["score"]["display_score"] is not None
     assert source_summary["score"]["loss"] is not None
+    assert source_summary["performance_buckets"]["total"] == 3
     assert all(
-        {"display_score", "loss"} <= set(cell)
+        SUMMARY_MEASURE_FIELDS <= set(cell)
         for cell in group_cells(output, STANDALONE_SOURCE)
     )
+    # Only a reported-totals figure carries the figure labels. This source's
+    # capabilities state no policy period (as the runner builds a checkpoint
+    # source), so a policy_period here could only come from the presentation:
+    # a presentation without kind adds none, and its bundle keeps its bytes.
     assert not any(
         FIGURE_LABEL_FIELDS & set(cell) for cell in fact_cells(output).values()
+    )
+    assert all(
+        "policy_period" not in cell for cell in fact_cells(output).values()
     )
 
 
@@ -1093,11 +1127,15 @@ def test_presentation_source_figures_state_input_basis_credit_and_year(
     credit = standalone_summary()["presentation"]["credit"]
     cells = fact_cells(output)
     # Each figure, read on its own (one fact from the API), says what it is,
-    # whose it is and which system year it describes.
+    # whose it is, which SILC income year it rests on and which system year
+    # it describes.
     for fact_key in ("fact-a", "fact-b"):
         assert cells[fact_key]["input_basis"] == INPUT_BASIS
         assert cells[fact_key]["credit"] == credit
+        assert cells[fact_key]["silc_income_year"] == "2022"
         assert cells[fact_key]["policy_period"] == "calendar_year:2023"
+        # The row's estimate basis stays on the cell.
+        assert "estimate_basis" in cells[fact_key]
     # A cell with no figure gains nothing.
     assert "estimate" not in cells["fact-c"]
     assert not FIGURE_LABEL_FIELDS & set(cells["fact-c"])
@@ -1113,11 +1151,104 @@ def test_presentation_source_figures_state_input_basis_credit_and_year(
     assert source_summary["presentation"]["kind"] == "published_totals"
 
 
+def test_each_figure_states_the_silc_income_year_of_its_own_system_year(
+    tmp_path: Path,
+) -> None:
+    # The Lithuanian report runs its 2022 system on EU-SILC 2022 (income year
+    # 2021) and its 2023-2025 systems on EU-SILC 2024 (income year 2023).
+    summary = standalone_summary()
+    summary["presentation"]["silc_income_year"] = (
+        "2021 (2022 system); 2023 (2023–2025 systems)"
+    )
+    snapshot, run = standalone_inputs(
+        tmp_path,
+        checkpoint_summary=summary,
+        periods=("calendar_year:2022", "calendar_year:2023", "calendar_year:2022"),
+    )
+    output = tmp_path / "frontend"
+    manifest = publish_frontend_bundle(snapshot, run, output)
+    assert verify_frontend_bundle(output) == manifest
+    cells = fact_cells(output)
+    assert cells["fact-a"]["policy_period"] == "calendar_year:2022"
+    assert cells["fact-a"]["silc_income_year"] == "2021"
+    assert cells["fact-b"]["policy_period"] == "calendar_year:2023"
+    assert cells["fact-b"]["silc_income_year"] == "2023"
+    # A cell with no figure gains nothing.
+    assert not FIGURE_LABEL_FIELDS & set(cells["fact-c"])
+    # The source keeps the whole label.
+    (source_summary,) = json.loads((output / "summary.json").read_text())["sources"]
+    assert source_summary["presentation"]["silc_income_year"] == (
+        "2021 (2022 system); 2023 (2023–2025 systems)"
+    )
+
+
+def test_a_report_that_does_not_state_a_system_years_input_says_so_on_its_figures(
+    tmp_path: Path,
+) -> None:
+    summary = standalone_summary()
+    summary["presentation"]["silc_income_year"] = (
+        "not stated in the report (2022 system); 2023 (2023–2025 systems)"
+    )
+    snapshot, run = standalone_inputs(
+        tmp_path,
+        checkpoint_summary=summary,
+        periods=("calendar_year:2022", "calendar_year:2023", "calendar_year:2023"),
+    )
+    output = tmp_path / "frontend"
+    publish_frontend_bundle(snapshot, run, output)
+    cells = fact_cells(output)
+    assert cells["fact-a"]["silc_income_year"] == "not stated in the report"
+    assert cells["fact-b"]["silc_income_year"] == "2023"
+
+
+def test_a_figure_outside_its_sources_stated_system_years_is_refused(
+    tmp_path: Path,
+) -> None:
+    # The fixture's figures describe 2023; the label states 2022 and 2024.
+    summary = standalone_summary()
+    summary["presentation"]["silc_income_year"] = (
+        "2021 (2021–2022 systems); 2023 (2024–2025 systems)"
+    )
+    with pytest.raises(ValueError, match="malformed checkpoint presentation"):
+        publish_frontend_bundle(
+            *standalone_inputs(tmp_path, checkpoint_summary=summary),
+            tmp_path / "frontend",
+        )
+    summary["presentation"]["silc_income_year"] = (
+        "2021 (2021 system); 2023 (2022 system)"
+    )
+    with pytest.raises(
+        ValueError,
+        match="figure 'fact-a'.*names no SILC income year for system year 2023",
+    ):
+        publish_frontend_bundle(
+            *standalone_inputs(tmp_path / "second", checkpoint_summary=summary),
+            tmp_path / "second" / "frontend",
+        )
+
+
 @pytest.mark.parametrize(
     ("presentation", "match"),
     [
         ({"kind": "run_output", "input_basis": INPUT_BASIS}, "kind 'run_output'"),
         ({"kind": "", "input_basis": INPUT_BASIS}, "non-empty string"),
+        # A reported-totals presentation without a label its figures carry.
+        (
+            {
+                key: value
+                for key, value in standalone_summary()["presentation"].items()
+                if key != "silc_income_year"
+            },
+            "malformed checkpoint presentation.*silc_income_year",
+        ),
+        (
+            {
+                key: value
+                for key, value in standalone_summary()["presentation"].items()
+                if key != "credit"
+            },
+            "malformed checkpoint presentation.*credit",
+        ),
     ],
 )
 def test_frontend_bundle_refuses_an_unknown_presentation_kind(
@@ -1430,6 +1561,16 @@ def be2026_checkpoint_entry() -> dict[str, Any]:
             "input_basis": INPUT_BASIS,
             "system_year": "2022–2025 (one row per tax-benefit system year)",
             "input_period": " ".join(report["input_period"].split()),
+            # The main-shaped Belgium fixture dates its facts 2026, outside
+            # the report's 2022-2025 systems, so the entry states the SILC
+            # income year Belgium's report gives for its 2023-2025 systems
+            # for every figure; test_euromod_jrc_checkpoints pins the
+            # per-system-year label the builder writes.
+            "silc_income_year": builder.silc_income_year_value(
+                builder.silc_income_years_by_system_year(
+                    "BE", report, reports["system_years"]
+                )[2025]
+            ),
             "credit": builder._report_text(reports, report, "credit"),
             "acknowledgement": builder._report_text(
                 reports, report, "acknowledgement"
@@ -1483,6 +1624,15 @@ def test_belgium_page_acknowledges_only_the_reproduced_figures(
     assert reproduced["presentation"]["kind"] == "published_totals"
     assert reproduced["score"]["display_score"] is None
     assert reproduced["score"]["loss"] is None
+    assert "performance_buckets" not in reproduced
+    for group in json.loads((output / "groups.json").read_text())["groups"]:
+        assert not SUMMARY_MEASURE_FIELDS & set(
+            group["sources"]["euromod_be2026_jrc_silc"]
+        )
+        # Our own runs keep every measure.
+        assert SUMMARY_MEASURE_FIELDS <= set(
+            group["sources"]["microcosm_be_v04_euromod"]
+        )
 
     rows = json.loads((output / "facts" / "00001.json").read_text())["rows"]
     for row in rows:
@@ -1502,6 +1652,8 @@ def test_belgium_page_acknowledges_only_the_reproduced_figures(
             "EUROMOD J2.0+ figures published by the JRC and the Belgian EUROMOD "
             "national team"
         )
+        # The Belgian report's EU-SILC 2024 input: income year 2023.
+        assert cell["silc_income_year"] == "2023"
         # This fixture's capabilities state a policy period, which the cell
         # keeps; a checkpoint source's has none, and its cells take the row's
         # period (test_presentation_source_figures_state_input_basis_credit_and_year).
@@ -1562,7 +1714,21 @@ def test_microcosm_source_keeps_its_own_provenance_with_presentation(
         row["source_id"]: row
         for row in json.loads((output / "summary.json").read_text())["sources"]
     }
-    assert by_source["microcosm_be_v04_axiom"]["provenance"] == (
-        MICROCOSM_BE_PROVENANCE
-    )
+    microcosm = by_source["microcosm_be_v04_axiom"]
+    assert microcosm["provenance"] == MICROCOSM_BE_PROVENANCE
+    assert microcosm["presentation"] == {"system_year": "2026"}
     assert "provenance" not in by_source["euromod_be2025_jrc_silc"]
+    # A presentation without the published_totals kind withholds nothing: the
+    # Microcosm source keeps its score, mean gap and buckets, in the summary
+    # and in every group, and its figures gain no reproduced-figure label.
+    assert microcosm["score"]["display_score"] is not None
+    assert microcosm["score"]["loss"] is not None
+    assert "performance_buckets" in microcosm
+    assert all(
+        SUMMARY_MEASURE_FIELDS <= set(cell)
+        for cell in group_cells(output, "microcosm_be_v04_axiom")
+    )
+    for row in json.loads((output / "facts" / "00001.json").read_text())["rows"]:
+        assert not REPRODUCED_FIGURE_LABEL_FIELDS & set(
+            row["sources"]["microcosm_be_v04_axiom"]
+        )

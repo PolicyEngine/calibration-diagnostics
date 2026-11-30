@@ -65,40 +65,12 @@ UK_SOURCES = {
     "ons",
 }
 
-# Eurostat's geo codes for the 27 EU member states.  Eurostat writes Greece as
-# EL, and the jurisdiction keeps that code.  Aggregates such as EU27_2020 or
-# EA20 are not member states and stay ``unknown``.
-EU27_JURISDICTIONS = frozenset(
-    {
-        "AT",
-        "BE",
-        "BG",
-        "CY",
-        "CZ",
-        "DE",
-        "DK",
-        "EE",
-        "EL",
-        "ES",
-        "FI",
-        "FR",
-        "HR",
-        "HU",
-        "IE",
-        "IT",
-        "LT",
-        "LU",
-        "LV",
-        "MT",
-        "NL",
-        "PL",
-        "PT",
-        "RO",
-        "SE",
-        "SI",
-        "SK",
-    }
-)
+# The Eurostat geo codes that name a jurisdiction: exactly the six countries
+# with JRC EUROMOD checkpoints, the countries
+# integrations/euromod_jrc_2026/reports.yaml lists (tests/test_snapshot.py
+# keeps the two equal).  Every other geo code, another member state or an
+# aggregate such as EU27_2020 or EA20, stays ``unknown``.
+EUROSTAT_JURISDICTIONS = frozenset({"BE", "ES", "FR", "IE", "LT", "NL"})
 
 # Chronicle source ids (the ``raw/{source_id}/...`` namespace) whose facts all
 # belong to one jurisdiction, whatever their geography fields say.
@@ -178,7 +150,8 @@ def _jurisdiction(
         return "UK"
     # EU jurisdictions are inferred only from evidence carried by Chronicle's
     # producer contracts: an explicit package source id, a Belgian NIS
-    # geography vintage, or Eurostat's geo dimension naming a member state.
+    # geography vintage, or Eurostat's geo dimension naming one of the
+    # EUROSTAT_JURISDICTIONS.
     # In particular, neither a source-name guess nor a bare geography-id
     # prefix is sufficient.
     package_jurisdiction = SOURCE_PACKAGE_JURISDICTIONS.get(
@@ -193,7 +166,7 @@ def _jurisdiction(
     if (
         source_root == "eurostat"
         and isinstance(eurostat_geo, str)
-        and eurostat_geo in EU27_JURISDICTIONS
+        and eurostat_geo in EUROSTAT_JURISDICTIONS
     ):
         return eurostat_geo
     if "US" in geography_id:
