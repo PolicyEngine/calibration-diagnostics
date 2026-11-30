@@ -33,6 +33,7 @@ from evaluation_harness.contracts import FactContract, TypedPeriod
 from evaluation_harness.cps_asec_alignments import FNS_BENEFITS_MEASURE
 from evaluation_harness.integration import _load_facts, load_integration_overview
 from evaluation_harness.mappings import MappingRegistry
+from scripts import verify_cps_asec_adapter
 from scripts.run_full_chronicle_evaluation import EVALUATION_EXCLUDED_GEOGRAPHY_IDS
 from scripts.verify_cps_asec_adapter import (
     COVERAGE_SCHEMA,
@@ -72,6 +73,7 @@ SSI_UNDER_18 = "ledger.aggregate_fact.v2:71d904cf7405557c6af27ee7"
 CHECKS_2026 = {
     "fixture_facts_executable",
     "fixture_facts_are_january_anchors",
+    "january_facts_are_declared_anchors",
     "anchors_cover_nation_and_51_states",
     "anchors_executable",
     "anchors_scored_only_where_the_mapping_is_exact",
@@ -397,9 +399,10 @@ def test_default_mode_passes_on_the_synthetic_release(
     assert block["alignment_diagnostics"]["score_eligible_alignments"] == 52
     assert len(rows) == 52
     assert sum(row["in_verification_fixture"] for row in rows.values()) == 10
-    # After the round-2 definitional audit the SNAP benefits mapping is
-    # approximate (interview state vs issuing state; territory issuance), so
-    # every anchor is executed and none is scored.
+    # After the 2026-11-30 definitional audit the SNAP benefits mapping is
+    # approximate (interview state vs issuing state; Guam or USVI SNAP of people
+    # in a state by the interview, inferred), so every anchor is executed and
+    # none is scored.
     assert not any(row["score_eligible"] for row in rows.values())
     for index, geography in enumerate(STATE_GEOIDS):
         assert rows[geography]["estimate"] == Decimal(100_000 * (index + 1))
@@ -570,6 +573,44 @@ def test_a_verification_fact_must_be_its_groups_january_anchor(
 
     with pytest.raises(VerificationFailure, match="fixture_facts_are_january_anchors"):
         _verify(synthetic, integration_dir=integration)
+
+
+@pytest.mark.parametrize("january", [False, True], ids=["february_instead", "both"])
+def test_january_alone_must_be_the_declared_anchor(
+    synthetic: Synthetic, monkeypatch: pytest.MonkeyPatch, january: bool
+) -> None:
+    # Declare the national February fact an anchor, in January's place or beside
+    # it. Every estimate, benchmark and period is unchanged and nothing is
+    # scored, so only the declaration check refuses the plan.
+    real = verify_cps_asec_adapter.cps_asec_source_plan
+    moved: list[str] = []
+
+    def february_anchor(*args, **kwargs):
+        plan, aligned = real(*args, **kwargs)
+        national = {
+            row.source_fact_key
+            for row in aligned
+            if row.metadata.get("geography_id") == US_GEOID
+            and row.metadata.get("measure") == FNS_BENEFITS_MEASURE
+        }
+        period = {"month:2025-01": january, "month:2025-02": True}
+        declarations = []
+        for declaration in plan.alignments:
+            key = declaration.source_period.canonical
+            if declaration.fact_key in national and key in period:
+                declaration = replace(declaration, score_eligible=period[key])
+                moved.append(key)
+            declarations.append(declaration)
+        return replace(plan, alignments=tuple(declarations)), aligned
+
+    _verify(synthetic)
+    monkeypatch.setattr(verify_cps_asec_adapter, "cps_asec_source_plan", february_anchor)
+
+    with pytest.raises(VerificationFailure) as failure:
+        _verify(synthetic)
+    assert str(failure.value).count('"check": ') == 1
+    assert '"check": "january_facts_are_declared_anchors"' in str(failure.value)
+    assert sorted(set(moved)) == ["month:2025-01", "month:2025-02"]
 
 
 def _offsetting_july(monthly) -> list[FactContract]:
@@ -874,9 +915,10 @@ def test_all_facts_mode_classifies_executes_and_summarizes(
     assert summary["excluded_territory_fact_count"] == 24
     assert summary["classified_fact_count"] == 3 * 624 + 2
     assert summary["executable_cells"] == summary["executed_results"] == 2 * 624
-    # 52 January anchors are declared for each FNS measure. After the round-2
+    # 52 January anchors are declared for each FNS measure. After the 2026-11-30
     # definitional audit no mapping is exact: benefits (interview state vs
-    # issuing state; territory issuance) and persons (full-month coverage) are
+    # issuing state; Guam or USVI SNAP of people in a state by the interview,
+    # inferred) and persons (full-month coverage) are
     # approximate, executed and never scored, and no mapping covers
     # households. So no cell is score-eligible; the 52 benefit anchors still
     # execute.
@@ -1324,7 +1366,7 @@ def test_committed_2026_results_are_consistent() -> None:
             assert Decimal(row["benchmark_value"]) == sum(months, Decimal(0))
         assert row["observed_period"] == "month:2025-01"
         assert row["benchmark_period"] == "calendar_year:2025"
-        # SNAP benefits are approximate after the round-2 audit: none is scored.
+        # SNAP benefits are approximate after the 2026-11-30 audit: none is scored.
         assert row["score_eligible"] is False
         assert Decimal(row["standard_error"]) > 0
         assert Decimal(row["margin_of_error_90"]) == Decimal(row["standard_error"]) * MOE90_Z

@@ -446,8 +446,9 @@ def verification_gate(
     failures: list[dict[str, str | None]] = []
     testable = 0
     matched = 0
-    # Only the Raw CPS ASEC source verifies against approximately mapped facts
-    # (its SNAP anchors after the 2026-11-30 definitional audit). Every other
+    # Only an integration whose overview declares the CPS ASEC alignment compiler
+    # (today only Raw CPS ASEC, for its SNAP anchors after the 2026-11-30
+    # definitional audit) may verify against approximately mapped facts. Every other
     # integration's verification facts must still be score-eligible, so one
     # whose mapping drifts to approximate still blocks its review.
     approximate_testable = (

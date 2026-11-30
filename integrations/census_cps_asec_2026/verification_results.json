@@ -425,6 +425,13 @@
         "passed": true
       },
       {
+        "check": "january_facts_are_declared_anchors",
+        "count": 52,
+        "not_declared": [],
+        "other_months_declared": [],
+        "passed": true
+      },
+      {
         "check": "anchors_cover_nation_and_51_states",
         "count": 52,
         "passed": true
@@ -528,7 +535,7 @@
     "facts_origin": {
       "in_pinned_snapshot": false,
       "manifest": "integrations/census_cps_asec_2026/chronicle_snapshot_fixture/snapshot_manifest.json",
-      "manifest_sha256": "f5a832aca1fea5d8b02919dabe30dc5e106cfe0fbc08e8b38c5934f78fadd275"
+      "manifest_sha256": "41f7b213c7bad772ec0c0466106805d1a7ebaf813a0975e32463f6b63edb0d98"
     },
     "inputs": {
       "aggregate_file": "cps_asec_2026.parquet",
@@ -537,7 +544,7 @@
       "fns_monthly_fact_count": 624,
       "fns_monthly_fixture": "integrations/census_cps_asec_2026/fns_monthly_fixture/facts.jsonl",
       "fns_monthly_fixture_sha256": "fbbff187776b5c9fb41c438fc7bfcdd349aa5a8b3e9c36d75128fe26f005b501",
-      "fns_monthly_manifest_sha256": "4dae175cd740be6dc0862af5c5c5a23af8dd1997384a686a73b0ad233147df2b",
+      "fns_monthly_manifest_sha256": "a379a157fec877c625d37f0346d94b26153e4c8926c53db290bf3469315b0ad3",
       "inputs": {
         "members": {
           "household": {

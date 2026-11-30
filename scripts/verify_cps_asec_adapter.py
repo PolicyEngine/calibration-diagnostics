@@ -8,7 +8,7 @@ Three modes (docs/integrations/census-cps-asec.md, "Verification"):
   its hash and fact count, as must that of any other ``--fns-facts`` file),
   classify the ten verification facts (all must be executable), execute the
   52 January benefit anchors (the nation and the 51 states and DC; each scored
-  only if its mapping is exact, which after the round-2 definitional audit
+  only if its mapping is exact, which after the 2026-11-30 definitional audit
   none is), and check the
   national estimate, benchmark, share, standard error, the dollars reported
   without allocation and their share, the territory difference, the nine
@@ -212,55 +212,106 @@ EXPECTED_2025 = SurveyExpectation(
 )
 
 # Why each mapping has its quality (docs/integrations/census-cps-asec.md).
-# After the definitional audit of round 2 no mapping is exact, so no cell is
+# After the 2026-11-30 definitional audit no mapping is exact, so no cell is
 # scored: every comparison is executed and shown with its error.
 MAPPING_NOTES: dict[str, str] = {
     "census-cps-asec-snap-benefits": (
         "Calendar-2025 benefits on both sides, but the survey credits a year's "
-        "SNAP to the state of residence at the March 2026 interview and FNS to "
-        "the state that issued it; the 51-state benchmark also leaves out Guam "
-        "and US Virgin Islands issuance that later state residents report"
+        "SNAP to the state of residence at the February-April 2026 interview, "
+        "while FNS counts it in the state that issued it (inferred); nationally, "
+        "SNAP that Guam or the US Virgin Islands issued to people living in a "
+        "state by the interview is on the survey side only (inferred from the "
+        "definitions; at most 0.22% of the benchmark)"
     ),
     "census-cps-asec-snap-persons": (
         "Average monthly participants in calendar 2025 on both sides; executed "
         "but never scored. The survey side is HFOODNO x HFOODMO / 12, which "
         "assumes each covered person was covered in every month the household "
-        "received SNAP"
+        "received SNAP; HFOODNO is top-coded at nine, and the attribution "
+        "difference noted for SNAP benefits applies here too"
     ),
     "census-cps-asec-bea-nipa-social-security": (
         "BEA includes survivor lump sums and 2025 Social Security Fairness Act "
-        "back pay; the survey builds the year's amount from regular payments"
+        "back pay; the survey asks about back pay only for SSDI, but a respondent "
+        "can give or correct a yearly total, so how much of that money it "
+        "includes is not known. Census's glossary lists railroad retirement "
+        "checks under Social Security, which BEA's line excludes"
     ),
     "census-cps-asec-bea-nipa-unemployment": (
         "The survey amount also includes employer supplemental and union strike "
-        "benefits; BEA counts government unemployment insurance only"
+        "benefits, in one combined amount; BEA counts government unemployment "
+        "insurance only"
     ),
     "census-cps-asec-bea-nipa-veterans": (
-        "BEA includes VA Community Care payments to providers, state and local "
-        "payments, life insurance claims and tuition and vehicle grants; the "
-        "survey counts cash received from the VA"
+        "BEA includes Veterans Choice and VA Community Care payments to "
+        "providers, state and local payments, life insurance claims, and tuition "
+        "and vehicle grants; the survey counts payments a person received from "
+        "the VA, education assistance included, so how much of the tuition "
+        "allowance it captures is not known"
     ),
     "census-cps-asec-bea-regional-wages-national": (
-        "BEA wages include pay in kind, severance, jury and reserve pay, counted "
-        "when earned; the survey counts cash wages received and puts severance, "
-        "jury and reserve pay in other income"
+        "BEA wages include pay in kind, count severance, jury and reserve pay "
+        "as wages, and add $172.6 billion (1.3%) estimated for wages and tips "
+        "left off employment tax returns; the survey counts money wages, and its "
+        "other-income question lists those three for cash income not already "
+        "covered, so that pay may be reported either way"
     ),
-    "census-cps-asec-bea-regional-wages-states": "BEA counts state of work; the survey reports state of residence",
-    "census-cps-asec-bea-nipa-interest": "NIPA includes imputed interest and nonprofit institutions",
-    "census-cps-asec-bea-nipa-dividends": "NIPA persons include nonprofit institutions",
-    "census-cps-asec-bea-nipa-nonfarm-proprietors": "NIPA applies inventory valuation and capital consumption adjustments",
-    "census-cps-asec-bea-nipa-farm-proprietors": "As for nonfarm proprietors",
-    "census-cps-asec-bea-regional-proprietors": "Adjusted BEA concept; state of work",
-    "census-cps-asec-pep-population": "Civilian noninstitutional at March 2026 vs resident at July 1, 2025",
-    "census-cps-asec-medicaid-total": "December 2025 enrollment vs coverage at the 2026 interview",
-    "census-cps-asec-medicaid-chip-total": "December 2025 enrollment vs coverage at the 2026 interview",
-    "census-cps-asec-chip-total": "December 2025 enrollment vs coverage at the 2026 interview",
+    "census-cps-asec-bea-regional-wages-states": (
+        "As for the national row, and BEA counts state of work while the survey "
+        "reports state of residence"
+    ),
+    "census-cps-asec-bea-nipa-interest": (
+        "NIPA includes imputed interest, some of it inside employee pension "
+        "plans, and nonprofit institutions; the survey amount combines interest "
+        "and dividends earned inside retirement accounts with other interest"
+    ),
+    "census-cps-asec-bea-nipa-dividends": (
+        "NIPA includes dividends passed through from pension plans, S-corporation "
+        "dividends and nonprofit institutions; the survey asks about stocks and "
+        "mutual funds"
+    ),
+    "census-cps-asec-bea-nipa-nonfarm-proprietors": (
+        "NIPA adjusts for inventory valuation, capital consumption and income not "
+        "reported on tax returns, the last of which is 33% of BEA's 2025 figure"
+    ),
+    "census-cps-asec-bea-nipa-farm-proprietors": (
+        "BEA builds the total largely from USDA net farm income less corporate "
+        "farms, and counts food consumed on the farm and inventory change; the "
+        "survey asks for net money income from farming. BEA's state accounts "
+        "give $88.9 billion"
+    ),
+    "census-cps-asec-bea-regional-proprietors": (
+        "Adjusted BEA concept; BEA treats the tax-filing address (nonfarm) and "
+        "the place of production (farm) as place of residence"
+    ),
+    "census-cps-asec-pep-population": "Mainly civilian noninstitutional at March 2026 vs resident at July 1, 2025",
+    "census-cps-asec-medicaid-total": (
+        "December 2025 enrollment with comprehensive benefits, Medicaid-expansion "
+        "CHIP excluded, vs the program a respondent names at the 2026 interview, "
+        "or one Census imputes or assigns"
+    ),
+    "census-cps-asec-medicaid-chip-total": (
+        "December 2025 enrollment with comprehensive benefits vs Medicaid, CHIP "
+        "or other means-tested coverage at the 2026 interview"
+    ),
+    "census-cps-asec-chip-total": (
+        "December 2025 enrollment, Medicaid-expansion CHIP included, vs the "
+        "program a respondent names at the 2026 interview, or one Census imputes "
+        "or assigns"
+    ),
     "census-cps-asec-aca-marketplace": "Average monthly effectuated enrollment vs coverage at any time in 2025",
-    "census-cps-asec-ssi-recipients": "December federal payment recipients vs SSI income at any time in 2025",
+    "census-cps-asec-ssi-recipients": (
+        "December federal payment recipients vs SSI income at any time in 2025; "
+        "the survey includes state supplements and records a child's SSI on the "
+        "parent or guardian, while SSA's counts leave out people with only a "
+        "federally administered state supplement and, for ages 18-64, recipients "
+        "under 18"
+    ),
     "census-cps-asec-tanf-families": (
         "Average monthly persons 15+ receiving any cash assistance among those "
         "who reported TANF (other programs' months count for mixed-program "
-        "recipients) vs ACF families; calendar vs fiscal 2025"
+        "recipients) vs ACF families; calendar vs fiscal 2025. The same estimate "
+        "is 1.200 of ACF's adult recipients, so neither ratio is a reporting rate"
     ),
 }
 
@@ -275,7 +326,7 @@ REASON_TEXT: dict[str, str] = {
     "weight_not_available": "No weight for the mapping's entity",
     "slice_semantics_not_supported": "Dimensions or constraints the aggregate cannot express",
     EXCLUDED_FACT_KEY: (
-        "Excluded by key in its mapping (outside the survey's universe); "
+        "Excluded by key in its mapping (not measurable as published); "
         "the planner reports mapping_not_found"
     ),
 }
@@ -540,8 +591,8 @@ def verify_release_2026(
         snapshot_id=overview.chronicle_snapshot_id,
     )
     # Executable, every one. Each is scored only if its mapping is exact
-    # (checked for all 52 anchors below); after the round-2 definitional audit
-    # the SNAP benefits mapping is approximate, so none is.
+    # (checked for all 52 anchors below); after the 2026-11-30 definitional
+    # audit the SNAP benefits mapping is approximate, so none is.
     fixture_cells = [planner.classify(fact, plan.source) for fact in overview.verification_facts]
     unavailable = [cell for cell in fixture_cells if cell.query is None]
     if unavailable:
@@ -576,12 +627,32 @@ def verify_release_2026(
     # Score eligibility used to force this: repeat months are never scored.
     # With no exact mapping it no longer does, so a verification fact swapped
     # for another month of its group would execute and pass every number
-    # check. Each must be its group's January benefit anchor.
+    # check. Each must be a January benefit row, and January alone must be each
+    # group's declared anchor: the compiler, not the period, decides which month
+    # is the anchor.
     checks.add(
         "fixture_facts_are_january_anchors",
         len(fixture_keys) == 10 and fixture_keys <= anchor_keys,
         count=len(fixture_keys & anchor_keys),
         not_anchors=sorted(fixture_keys - anchor_keys),
+    )
+    declared_anchor_ids = {
+        declaration.alignment_id
+        for declaration in plan.alignments
+        if declaration.score_eligible
+    }
+    undeclared = sorted(
+        cell.fact_key for cell in anchors if cell.alignment_id not in declared_anchor_ids
+    )
+    other_months = sorted(
+        cell.fact_key for cell in repeats if cell.alignment_id in declared_anchor_ids
+    )
+    checks.add(
+        "january_facts_are_declared_anchors",
+        not undeclared and not other_months,
+        count=len(anchors) - len(undeclared),
+        not_declared=undeclared,
+        other_months_declared=other_months,
     )
     checks.add(
         "anchors_cover_nation_and_51_states",

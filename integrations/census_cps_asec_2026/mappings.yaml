@@ -1,14 +1,19 @@
 # Raw CPS ASEC 2026 (income year 2025) mappings to Chronicle facts.
 #
-# Scoring rule: a mapping is `exact` (scored) when the Chronicle fact measures
-# the same quantity for the same period, and the only remaining difference is
+# This source's own scoring rule: a mapping is `exact` (scored) when the
+# Chronicle fact measures the same quantity for the same period, and the only
+# remaining difference is
 # the survey's universe (civilian noninstitutional household population at the
 # February-April 2026 interview; income items for people 15 and older; no
 # one in an institution or who died or left before the interview). That
-# difference is documented, not adjusted. A concept, construction or period
-# difference makes a mapping `approximate`: the cell is executed and shown with
-# its error, but it is not scored. A geographic attribution difference (which
+# difference is documented, not adjusted. A concept, construction, attribution
+# or period difference makes a mapping `approximate`: the cell is executed and
+# shown with its error, but it is not scored. A geographic attribution difference (which
 # state, or whether a territory, gets a dollar) is not a universe difference.
+# Main does not define the label `exact`. The Microcosm and Tax-Calculator gap
+# docs say when those sources score a fact; neither states this rule. The other
+# four US integrations mark every mapping exact, Raw ACS wages against BEA's NIPA
+# wages included.
 #
 # After the definitional audit of 2026-11-30 no mapping here is exact, so no
 # cell is scored. Every mapped cell is still executed and shown with its error,
@@ -27,13 +32,15 @@ mappings:
   #
   # SNAP benefits are approximate, nation and states. States: the survey
   # credits all of a household's 2025 SNAP to the state it lived in at the
-  # March 2026 interview (GESTFIPS), but FNS credits each month's benefits to
-  # the state agency that issued them, so a household that moved between states
-  # counts in different states. Nation: the benchmark is the 50 states and DC,
+  # February-April 2026 interview (GESTFIPS), but FNS counts each month's
+  # benefits in the state that issued them (inferred from its reporting rules),
+  # so a household that moved between states counts in different states. Nation: the benchmark is the 50 states and DC,
   # but the survey also counts SNAP that Guam or the US Virgin Islands issued
-  # in 2025 to people living in a state by March 2026 (at most $202.4 million,
-  # 0.22% of the benchmark). Against FNS's US Summary row (all 53 agencies) the
-  # national cell would be exact; that needs the national benchmark switched.
+  # in 2025 to people living in a state by the interview (inferred from the two
+  # definitions, no source states it; at most $202.4 million, 0.22% of the
+  # benchmark). Switching the benchmark to FNS's US Summary row (all 53
+  # agencies) would remove that difference. Whether the national cell would
+  # then be exact is not settled (docs/integrations/census-cps-asec.md).
   - mapping_id: census-cps-asec-snap-benefits
     chronicle_selector:
       sources: [usda_snap]
@@ -56,7 +63,9 @@ mappings:
   # assumes every covered person was covered in every month the household
   # received SNAP, so a member covered for fewer months is credited with all of
   # them. That is a construction difference within the survey universe, not a
-  # universe difference. The cells are executed, aligned to the calendar-2025
+  # universe difference. HFOODNO is also top-coded at nine or more, and the
+  # attribution difference noted for SNAP benefits applies here too.
+  # The cells are executed, aligned to the calendar-2025
   # average (twelve months required, January anchor) and shown, but not scored.
   - mapping_id: census-cps-asec-snap-persons
     chronicle_selector:
@@ -77,11 +86,13 @@ mappings:
 
   # BEA NIPA personal current transfer receipts, calendar 2025, national.
   #
-  # Social Security is approximate. Both sides are OASDI only, gross of
-  # Medicare premiums, for calendar 2025, but BEA's line includes lump sums:
-  # survivors' death payments and the 2025 Social Security Fairness Act
-  # retroactive payments. The ASEC builds the annual amount from regular
-  # payments and asks about back pay only for SSDI.
+  # Social Security is approximate, narrowly. BEA's line includes lump sums:
+  # survivors' lump sums and the 2025 Social Security Fairness Act retroactive
+  # payments. The ASEC asks about back pay only for SSDI, but a respondent can
+  # give a yearly total or correct the computed one, so some of that money may
+  # be in SS_VAL; how much is not known. BEA's line excludes railroad
+  # retirement; the ASEC questionnaire routes it elsewhere, but Census's
+  # glossary still lists railroad retirement checks under Social Security.
   - mapping_id: census-cps-asec-bea-nipa-social-security
     chronicle_selector:
       sources: [bea]
@@ -102,7 +113,8 @@ mappings:
 
   # Unemployment compensation is approximate: the survey's amount (UC_VAL)
   # also includes employer supplemental unemployment benefits and union strike
-  # pay; BEA counts government unemployment insurance only.
+  # pay, in one combined amount; BEA counts government unemployment insurance
+  # only.
   - mapping_id: census-cps-asec-bea-nipa-unemployment
     chronicle_selector:
       sources: [bea]
@@ -121,11 +133,14 @@ mappings:
     descriptive_constraint_variables: [bea_nipa.series_code]
     calibration_exposure: external_validation
 
-  # Veterans' benefits are approximate: BEA's line includes VA Community Care
-  # payments to private health providers (in kind, about 16% of the 2025
-  # total), state and local veterans' payments, life insurance death claims,
-  # and tuition and vehicle grants. VET_VAL is only cash a person received from
-  # the VA.
+  # Veterans' benefits are approximate: BEA's line includes "Other assistance
+  # to veterans" ($42.6 billion, 16% of the 2025 total), which covers Veterans
+  # Choice and VA Community Care payments to private health providers, and state
+  # and local payments; BEA's methods paper gives no separate Community Care
+  # amount. It also includes life insurance claims, and tuition and vehicle
+  # grants. VET_VAL is payments a person received from the VA, education
+  # assistance included, so how much of the tuition allowance it captures is
+  # not known.
   - mapping_id: census-cps-asec-bea-nipa-veterans
     chronicle_selector:
       sources: [bea]
@@ -144,10 +159,19 @@ mappings:
     descriptive_constraint_variables: [bea_nipa.series_code]
     calibration_exposure: external_validation
 
-  # BEA NIPA personal income components. NIPA persons include nonprofit
-  # institutions, interest includes imputed interest, and proprietors' income
-  # carries the inventory valuation and capital consumption adjustments, none
-  # of which a household reports: approximate.
+  # BEA NIPA personal income components, all approximate. NIPA persons include
+  # nonprofit institutions. Interest includes imputed interest ($1,118 billion
+  # of $2,384 billion in BEA's state accounts, some of it inside employee pension
+  # plans), while INT_VAL combines interest and dividends earned inside
+  # retirement accounts with other interest. Dividends include those
+  # passed through from pension plans and those from S corporations, while
+  # DIV_VAL asks about stocks and mutual funds. Nonfarm proprietors' income
+  # carries adjustments for inventory valuation, capital consumption and income
+  # not reported on tax returns (33% of BEA's 2025 figure). Farm proprietors'
+  # income is built largely from USDA net farm income, and counts food consumed
+  # on the farm and the change in farm inventories, which the survey's net money
+  # income generally leaves out. BEA's state accounts, estimated separately, give
+  # $88.9 billion for 2025 instead of the $72.8 billion compared here.
   - mapping_id: census-cps-asec-bea-nipa-interest
     chronicle_selector:
       sources: [bea]
@@ -222,9 +246,11 @@ mappings:
 
   # BEA regional wages and salaries (SAINC5N line 50), approximate at both
   # levels. BEA wages include pay in kind (employer meals, lodging and transit
-  # subsidies, military in-kind allowances), severance, and jury and reserve
-  # pay, and are counted when earned; the survey counts cash wages received and
-  # puts severance, jury and reserve pay in other income. The national row is a
+  # subsidies, military in-kind allowances), count severance, jury and reserve
+  # pay as wages, and add $172.6 billion (1.3%) that BEA estimates for wages and
+  # tips left off employment tax returns. The survey counts money wages, and its other-income
+  # question lists those three for cash income not already covered, so that pay
+  # may be reported either as earnings or as other income. The national row is a
   # place-of-work total too: it includes Canadian and Mexican border commuters
   # and the wages of people who later died or emigrated (universe differences).
   # State rows are also place of work while the survey reports state of
@@ -345,7 +371,9 @@ mappings:
     calibration_exposure: external_validation
 
   # BEA regional proprietors' income (SAINC5N line 70), national and states:
-  # self-employment plus farm earnings against BEA's adjusted concept.
+  # self-employment plus farm earnings against BEA's adjusted concept. BEA
+  # assigns nonfarm income by tax-filing address and farm income by place of
+  # production, and treats both as place of residence.
   - mapping_id: census-cps-asec-bea-regional-proprietors
     chronicle_selector:
       sources: [bea]
@@ -400,7 +428,10 @@ mappings:
     calibration_exposure: used_in_imputation_or_reweighting
 
   # CMS Medicaid and CHIP enrollment, December 2025 (state), compared without
-  # adjustment with coverage at the February-April 2026 interview. `periods`
+  # adjustment with coverage at the February-April 2026 interview. CMS counts
+  # only people with comprehensive benefits, and counts Medicaid-expansion CHIP
+  # as CHIP; the survey uses the program a respondent names, or one Census
+  # imputes or assigns, and NOW_MCAID_YES also counts other means-tested coverage. `periods`
   # restricts each CMS mapping to month:2025-12, the period the reviewed
   # unadjusted alignment covers: a CMS fact for any other period (calendar 2025
   # included, which would otherwise plan as native) matches no mapping and is
@@ -477,8 +508,13 @@ mappings:
 
   # SSA federal SSI recipients in December 2025 (national, by age) against
   # persons with SSI income at any time in 2025. The under-18 row and the
-  # all-ages row are excluded: the survey asks income questions of people 15
-  # and older only.
+  # all-ages row are excluded: the file records SSI received for a child on the
+  # parent or guardian, not on the child, and the income questions go to people
+  # 15 and older. A parent or guardian who received only a child's SSI therefore
+  # counts in the row for that adult's own age, while SSA's adult counts leave
+  # out recipients under 18. The survey's SSI also includes state supplements;
+  # SSA's counts leave out people who received only a federally administered
+  # state supplement.
   - mapping_id: census-cps-asec-ssi-recipients
     chronicle_selector:
       sources: [ssa]

@@ -168,7 +168,7 @@ def test_verification_fixture_matches_its_manifest(overview) -> None:
     assert origin["chronicle_pr"] == 452
     assert "chronicle_head" not in origin
     assert _is_commit(origin["chronicle_head_built"])
-    # Rebuilt byte-identical at the later PR head; the parent adds the final one.
+    # Rebuilt byte-identical at the later head recorded here.
     assert origin["facts_verified_identical_at"]
     assert all(_is_commit(head) for head in origin["facts_verified_identical_at"])
     assert "byte-identical" in origin["facts_verified_identical_evidence"]
@@ -219,8 +219,9 @@ def test_verification_facts_plan_as_unscored_calendar_year_anchors(
 
     # Each of the ten facts is its group's declared anchor and executes against
     # the calendar-2025 benchmark, but SNAP benefits are approximate after the
-    # 2026-11-30 audit (interview state vs issuing state; Guam and USVI
-    # issuance left out of the national benchmark), so none is scored.
+    # 2026-11-30 audit (interview state vs issuing state; nationally, Guam or
+    # USVI SNAP of people in a state by the interview, inferred), so none is
+    # scored.
     for fact in overview.verification_facts:
         cell = planner.classify(fact, source)
         assert cell.status is CapabilityStatus.PROJECTED

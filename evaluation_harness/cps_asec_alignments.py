@@ -1,7 +1,7 @@
 """Period alignments for the Raw CPS ASEC source.
 
 The CPS ASEC asks about income received in the calendar year before the
-March interview, so a release with income year 2025 is compared with
+February-April interview, so a release with income year 2025 is compared with
 benchmarks for calendar year 2025. Chronicle publishes the comparable
 administrative series at other periods:
 
@@ -660,8 +660,8 @@ def unadjusted_period_rules(income_year: int) -> tuple[UnadjustedPeriodRule, ...
     """The reviewed unadjusted comparisons for one ASEC income year.
 
     For income year 2025 (the 2026 ASEC, interviewed February-April 2026):
-    CMS December 2025 enrollment against current coverage at the March 2026
-    interview; SSA December 2025 SSI recipients against any SSI receipt in
+    CMS December 2025 enrollment against current coverage at that interview;
+    SSA December 2025 SSI recipients against any SSI receipt in
     2025; ACF FY2025 average monthly caseloads against calendar 2025.
     """
 

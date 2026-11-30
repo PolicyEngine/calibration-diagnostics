@@ -39,18 +39,19 @@ PREFIX = "census-cps-asec-"
 # 2026-11-30 definitional audit left no mapping exact.
 DESIGN = {
     # Approximate: the survey credits the interview state, FNS the issuing
-    # state; nationally the benchmark leaves out Guam and USVI issuance.
+    # state; nationally, SNAP that Guam or the USVI issued to people living in a
+    # state by the interview is on the survey side only (inferred).
     "snap-benefits": ("HFDVAL", "household", "approximate", "external_validation"),
     # Approximate: HFOODNO x HFOODMO assumes full-month coverage of every
     # covered person, a construction difference.
     "snap-persons": ("SNAP_PERSON_MONTHS", "household", "approximate", "external_validation"),
-    # Approximate: BEA includes lump sums (death payments, SSFA back pay).
+    # Approximate: BEA includes lump sums (survivors' lump sums, SSFA back pay).
     "bea-nipa-social-security": ("SS_VAL", "person", "approximate", "external_validation"),
     # Approximate: UC_VAL includes supplemental and union strike benefits.
     "bea-nipa-unemployment": ("UC_VAL", "person", "approximate", "external_validation"),
-    # Approximate: BEA includes in-kind VA Community Care and non-VA payments.
+    # Approximate: BEA includes VA Community Care payments and non-VA payments.
     "bea-nipa-veterans": ("VET_VAL", "person", "approximate", "external_validation"),
-    # Approximate: BEA wages include pay in kind and are counted when earned.
+    # Approximate: BEA wages include pay in kind.
     "bea-regional-wages-national": ("WSAL_VAL", "person", "approximate", "external_validation"),
     "bea-regional-wages-states": ("WSAL_VAL", "person", "approximate", "external_validation"),
     "bea-nipa-interest": ("INT_VAL", "person", "approximate", "external_validation"),
@@ -556,7 +557,7 @@ def test_plan_refuses_an_age_bound_that_splits_a_top_code(registry, bounds, code
         cps_asec_source_plan(overview, registry, (whole, split))
 
 
-def test_ssi_rows_outside_the_income_universe_are_refused(classified) -> None:
+def test_excluded_ssi_rows_are_refused(classified) -> None:
     for key in (SSI_UNDER_18, SSI_ALL_AGES):
         cell = classified["cells"][key]
         assert cell.query is None

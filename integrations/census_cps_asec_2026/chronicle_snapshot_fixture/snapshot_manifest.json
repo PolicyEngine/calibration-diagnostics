@@ -9,7 +9,7 @@
     "facts_verified_identical_at": [
       "fb1769f74d54497d582f6f4ae974bf5aefbf12fa"
     ],
-    "facts_verified_identical_evidence": "The bundles were built at Chronicle PR #452 head b1bc1f34. After the PR head moved to fb1769f7 (a fail-closed block guard in chronicle/sources/admin_packages.py and rewritten package notes), an independent rebuild of both single-package slim bundles at fb1769f7 produced consumer_facts.jsonl byte-identical to the saved builds: fiscal 2025 sha256 9b76d8bf79e91df5c4f855bbd52e7d53f15ab052ef231a00517e895dc26181f9, fiscal 2026 sha256 7a46cf932f2da7aa70909e62272474d03e6b178d98e3c293db76eab2036aeb01. The normalized facts are therefore unchanged.",
+    "facts_verified_identical_evidence": "The bundles were built at Chronicle PR #452 head b1bc1f34. After the PR head moved to fb1769f7 (a block guard in chronicle/sources/admin_packages.py and rewritten package notes), an independent rebuild of both single-package slim bundles at fb1769f7 produced consumer_facts.jsonl byte-identical to the saved builds: fiscal 2025 sha256 9b76d8bf79e91df5c4f855bbd52e7d53f15ab052ef231a00517e895dc26181f9, fiscal 2026 sha256 7a46cf932f2da7aa70909e62272474d03e6b178d98e3c293db76eab2036aeb01. The normalized facts are therefore unchanged.",
     "in_pinned_snapshot": false,
     "normalizer": {
       "description": "Scratch script outside this repository (normalize_v5.py) that applies evaluation_harness/snapshot.py::_normalize_row as of caldiag 5d8148b (blob addec1dd000fc30ec92b2357aca41034c2b3730e) to chronicle.consumer_fact.v5 rows with only the schema_version check removed; fact_key = aggregate_fact_key. Its self-check requires byte-identical output from the repo's own _normalize_row on every row.",
