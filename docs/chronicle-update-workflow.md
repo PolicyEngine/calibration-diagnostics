@@ -40,7 +40,8 @@ every month of 2025, for both SNAP benefits and persons, for the nation and
 each of the 51 states. The currently pinned snapshot is not held to that check.
 Building the plan, for both snapshots, also refuses any executable query whose
 age bound splits a top-coded `A_AGE` code (80-84 or 85+), as the full run
-does. A candidate the full run would refuse fails the review. The ten Raw CPS
+does. A candidate the full run would refuse for either reason fails the review.
+The ten Raw CPS
 ASEC facts are approximately mapped, so they must execute but are not scored
 (see [the integration overview](integrations/census-cps-asec.md#coverage)).
 

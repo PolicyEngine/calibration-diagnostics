@@ -3,8 +3,8 @@
 # This source's own scoring rule: a mapping is `exact` (scored) when the
 # Chronicle fact measures the same quantity for the same period, and the only
 # remaining difference is
-# the survey's universe (civilian noninstitutional household population at the
-# February-April 2026 interview; income items for people 15 and older; no
+# the survey's universe (noninstitutional household population, mainly civilian,
+# at the February-April 2026 interview; income items for people 15 and older; no
 # one in an institution or who died or left before the interview). That
 # difference is documented, not adjusted. A concept, construction, attribution
 # or period difference makes a mapping `approximate`: the cell is executed and
@@ -12,8 +12,8 @@
 # state, or whether a territory, gets a dollar) is not a universe difference.
 # Main does not define the label `exact`. The Microcosm and Tax-Calculator gap
 # docs say when those sources score a fact; neither states this rule. The other
-# four US integrations mark every mapping exact, Raw ACS wages against BEA's NIPA
-# wages included.
+# four US integrations mark every mapping exact, Raw ACS wages against BEA's
+# regional wages included.
 #
 # After the definitional audit of 2026-11-30 no mapping here is exact, so no
 # cell is scored. Every mapped cell is still executed and shown with its error,
@@ -170,8 +170,8 @@ mappings:
   # not reported on tax returns (33% of BEA's 2025 figure). Farm proprietors'
   # income is built largely from USDA net farm income, and counts food consumed
   # on the farm and the change in farm inventories, which the survey's net money
-  # income generally leaves out. BEA's state accounts, estimated separately, give
-  # $88.9 billion for 2025 instead of the $72.8 billion compared here.
+  # income generally leaves out. BEA's state accounts, which use more current
+  # source data for farm income, give $88.9 billion for 2025 instead of the $72.8 billion compared here.
   - mapping_id: census-cps-asec-bea-nipa-interest
     chronicle_selector:
       sources: [bea]
@@ -428,7 +428,8 @@ mappings:
     calibration_exposure: used_in_imputation_or_reweighting
 
   # CMS Medicaid and CHIP enrollment, December 2025 (state), compared without
-  # adjustment with coverage at the February-April 2026 interview. CMS counts
+  # adjustment with coverage at the February-April 2026 interview. Some states
+  # report anyone enrolled at any time in the month. CMS counts
   # only people with comprehensive benefits, and counts Medicaid-expansion CHIP
   # as CHIP; the survey uses the program a respondent names, or one Census
   # imputes or assigns, and NOW_MCAID_YES also counts other means-tested coverage. `periods`
@@ -508,9 +509,9 @@ mappings:
 
   # SSA federal SSI recipients in December 2025 (national, by age) against
   # persons with SSI income at any time in 2025. The under-18 row and the
-  # all-ages row are excluded: the file records SSI received for a child on the
-  # parent or guardian, not on the child, and the income questions go to people
-  # 15 and older. A parent or guardian who received only a child's SSI therefore
+  # all-ages row are excluded: the file can record SSI received for a child on
+  # the parent or guardian instead of the child, and the income questions go to
+  # people 15 and older. A parent or guardian recorded with only a child's SSI
   # counts in the row for that adult's own age, while SSA's adult counts leave
   # out recipients under 18. The survey's SSI also includes state supplements;
   # SSA's counts leave out people who received only a federally administered
@@ -536,11 +537,12 @@ mappings:
 
   # ACF average monthly TANF families, fiscal 2025 (national and state),
   # against average monthly persons aged 15 and older receiving any cash public
-  # assistance, among those who reported TANF in calendar 2025 (PAW_MON where
-  # PAW_TYP is 1 or 3, divided by 12). Approximate: persons, not families;
-  # fiscal 2025 against calendar 2025; and for someone who also got another cash
-  # program, months of only that program count as TANF months, because the
-  # survey records one month count for all cash assistance.
+  # assistance, among people whose edited survey records indicate TANF receipt
+  # in calendar 2025, including allocations (PAW_MON where PAW_TYP is 1 or 3,
+  # divided by 12). Approximate: persons, not families; fiscal 2025 against
+  # calendar 2025; and the months are cash-assistance months: for someone who
+  # also got another cash program, months of only that program count too,
+  # because the survey records one month count for all cash assistance.
   - mapping_id: census-cps-asec-tanf-families
     chronicle_selector:
       sources: [hhs_acf_tanf]

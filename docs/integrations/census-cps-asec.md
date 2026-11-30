@@ -57,14 +57,15 @@ statistics that some fact needs by age and `-1` for the all-ages rows that every
 statistic has. Each row holds:
 
 - `point`: the exact integer sum of value × full weight. The weights carry two
-  implied decimals, so dollars become cents; each statistic's
-  `point_denominator` (100, or 1,200 for month-weighted counts) turns it into an
-  exact decimal estimate.
+  implied decimals, so dollars become cents. The estimate is this total over the
+  statistic's `point_denominator` (100, or 1,200 for month-weighted counts). The
+  total is exact; a quotient by 1,200 that does not terminate is rounded to 28
+  digits.
 - `rep_0` … `rep_160`: the sums with each replicate weight (`rep_0` uses
   `pwwgt0`, the Census full-sample replicate).
 
 National rows equal the sum of the 51 state rows; the builder asserts integer
-equality for `point`. The manifest (`<parquet>.manifest.json`, schema
+equality for `point`. The manifest (`<parquet stem>.manifest.json`, schema
 `evaluation_harness.cps_asec_aggregate.v1`) records the inputs, universe,
 joins, statistic definitions, replicate method, row count, output hash and the
 invariant checks (`HSUP_WGT` equals the reference person's `MARSUPWT` on every
@@ -101,7 +102,7 @@ from `STATISTICS`, not from the manifest.
 | `SSI_RECIPIENTS` | person | `SSI_VAL > 0` | geography and age |
 | `NOW_CAID_YES`, `NOW_MCAID_YES`, `NOW_PCHIP_YES` | person | coverage at interview == 1 | geography |
 | `MRK_YES` | person | `MRK == 1` (marketplace coverage at any time in 2025) | geography |
-| `TANF_PERSON_MONTHS` | person | `PAW_MON` when `PAW_TYP` is 1 or 3 (÷ 12 = average monthly persons 15 and older receiving any cash public assistance, among those who reported TANF) | geography |
+| `TANF_PERSON_MONTHS` | person | `PAW_MON` when `PAW_TYP` is 1 or 3 (÷ 12 = average monthly persons 15 and older receiving any cash public assistance, among people whose edited survey records indicate TANF receipt, including allocations) | geography |
 
 Household statistics use `HSUP_WGT` for the point and the reference person's
 (`PERRP` 40 or 41) replicate weights for the replicates.
@@ -109,23 +110,30 @@ Household statistics use `HSUP_WGT` for the point and the reference person's
 `TANF_PERSON_MONTHS` is not a count of TANF months. `PAW_MON` counts the months
 of any public assistance (2026 ASEC public-use data dictionary,
 `asec2026_ddl_pub_full.pdf`, PDF p. 60), and `PAW_TYP` 3 means TANF and
-another program (same file, PDF p. 58). The file has no TANF-only month count, so for
-a code-3 person, months of only general assistance, refugee cash or another
-cash program count as well. The income questions cover persons 15 and older,
-not adults only. The statistic's serialized definition in `STATISTICS` still
-ends "average monthly adult TANF payees": `to_manifest()` writes that string
-into the aggregate sidecar and the runner checks the sidecar against it, so
-changing the string would make both built aggregates fail that check until
-they are rebuilt. The code comment above the statistic, `mappings.yaml` and
-this page give what it measures.
+another program (same file, PDF p. 58). The file has no TANF-only month count,
+so these are cash-assistance months: for a code-3 person, months of only general
+assistance, refugee cash or another cash program count as well. Nor is it
+limited to people who said they received
+TANF: it uses the edited `PAW_TYP` and `PAW_MON`, with Census's allocations. In
+the 2026 file 343 persons have `PAW_TYP` 1 or 3. Census allocated the type for
+73 of them (`I_PAWTYP` not 0), who are 22.9% of the estimate, and the months but
+not the type for 75 more (`I_PAWMO` not 0), who are 22.7%. The income questions
+cover
+persons 15 and older, not adults only. The statistic's serialized definition in
+`STATISTICS` still ends "average monthly adult TANF payees": `to_manifest()`
+writes that string into the aggregate sidecar and the runner checks the sidecar
+against it, so changing the string would make both built aggregates fail that
+check until they are rebuilt or their sidecars are edited. The code comment
+above the statistic,
+`mappings.yaml` and this page give what it measures.
 
 ## Coverage
 
 This source's own scoring rule: a mapping is **exact** and scored when the
 Chronicle fact measures the same quantity for the same period, and the only
 remaining difference is the
-survey universe: the civilian noninstitutional household population at the
-February-April 2026 interview, with income questions asked of people 15 and
+survey universe: the noninstitutional household population, mainly civilian, at
+the February-April 2026 interview, with income questions asked of people 15 and
 older. People in institutions, people who died or left before the interview,
 and that age cut are documented, not adjusted. A concept, construction,
 attribution or period difference makes a mapping **approximate**: the cell is
@@ -143,12 +151,19 @@ population, period and entity agreeing, and the
 when its concept, period, entity conversion and geography have a reviewed direct
 interpretation. Neither states this source's rule. The other four US
 integrations mark every mapping exact (Microcosm 129, Tax-Calculator 79, Yale
-10, Raw ACS 5). How strictly each applies its rule was not audited, but the
+10 in its mappings file and 382 in its checkpoint file, Raw ACS 5). How strictly
+each applies its rule was not audited, but the
 labels differ from this source's on some of the same measures: Raw ACS marks
-survey wages exact against BEA's NIPA wages, which include pay in kind, and
-Microcosm, whose estimates are modeled, marks TANF families, CMS Medicaid and
-CHIP enrollment and SSI recipients by age exact. Which labels this source should
-use is an open maintainer decision.
+survey wages exact against BEA's regional wages, the wage line this source maps,
+which include pay in kind (the other sources compare that line after a residence
+adjustment and scaling to the NIPA total). Tax-Calculator, which carries a
+2014-base CPS file forward, marks that line and BEA's NIPA Social Security,
+unemployment insurance and veterans' benefits lines exact (its veterans' amount
+is imputed). Microcosm marks exact those four BEA lines, SNAP benefits and
+average monthly persons against fiscal 2024, TANF families, CMS Medicaid and
+CHIP enrollment, and SSI recipients by age. These are examples, not a complete
+list. Which labels this source should use is an open maintainer
+decision.
 
 **No mapping is exact, so no cell is scored.** A definitional audit on
 2026-11-30 checked the five mappings then marked exact (SNAP benefits, Social
@@ -178,15 +193,15 @@ reason.
 | `census-cps-asec-bea-nipa-interest` | BEA NIPA personal interest income, 2025 | `INT_VAL` | Approximate | NIPA includes imputed interest ($1,118B of $2,384B in BEA's state accounts, some of it inside employee pension plans) and nonprofit institutions; `INT_VAL` combines interest and dividends earned inside retirement accounts with other interest. The ratio does not measure underreporting in either direction |
 | `census-cps-asec-bea-nipa-dividends` | BEA NIPA personal dividend income, 2025 | `DIV_VAL` | Approximate | NIPA includes dividends passed through from pension plans, dividends from S corporations, and nonprofit institutions; `DIV_VAL` asks about stocks and mutual funds, and dividends earned inside retirement accounts are in `INT_VAL` |
 | `census-cps-asec-bea-nipa-nonfarm-proprietors` | BEA NIPA nonfarm proprietors' income, 2025 | `SEMP_VAL` | Approximate | NIPA adjusts for inventory valuation, capital consumption and income not reported on tax returns; the last alone was 33% of BEA's 2025 figure. BEA's total also starts from all partnerships' net income on tax returns, including partnerships' net rental income |
-| `census-cps-asec-bea-nipa-farm-proprietors` | BEA NIPA farm proprietors' income, 2025 | `FRSE_VAL` | Approximate | BEA builds the total largely from USDA net farm income less corporate farms, and counts food consumed on the farm and inventory change; the survey asks for net money income from farming. BEA's state accounts, estimated separately, give $88.9B for 2025 |
+| `census-cps-asec-bea-nipa-farm-proprietors` | BEA NIPA farm proprietors' income, 2025 | `FRSE_VAL` | Approximate | BEA builds the total largely from USDA net farm income less corporate farms, and counts food consumed on the farm and inventory change; the survey asks for net money income from farming. BEA's state accounts, which use more current source data for farm income, give $88.9B for 2025 |
 | `census-cps-asec-bea-regional-proprietors` | BEA regional proprietors' income, 2025, nation and 51 states | `PROPRIETOR_VAL` | Approximate | Adjusted BEA concept; BEA assigns nonfarm income by tax-filing address and farm income by place of production, and treats both as place of residence |
 | `census-cps-asec-pep-population` | Census population estimates, calendar 2025, nation and states by age | `PERSONS` | Approximate | Mainly civilian noninstitutional at March 2026 vs resident population at July 1, 2025 |
 | `census-cps-asec-medicaid-total` | CMS total Medicaid enrollment, December 2025 only, states | `NOW_CAID_YES` | Approximate | CMS counts people with comprehensive benefits in December and excludes Medicaid-expansion CHIP from this count; the survey uses the program a respondent names at the 2026 interview, or one Census imputes or assigns; see [CMS enrollment: December 2025 only](#cms-enrollment-december-2025-only) |
 | `census-cps-asec-medicaid-chip-total` | CMS total Medicaid and CHIP enrollment, December 2025 only, states | `NOW_MCAID_YES` | Approximate | CMS counts people with comprehensive Medicaid or CHIP benefits in December; `NOW_MCAID` is Medicaid, CHIP or other means-tested coverage at the 2026 interview |
 | `census-cps-asec-chip-total` | CMS total CHIP enrollment, December 2025 only, states | `NOW_PCHIP_YES` | Approximate | CMS counts Medicaid-expansion CHIP as CHIP; the survey uses the program a respondent names, or one Census imputes or assigns |
 | `census-cps-asec-aca-marketplace` | CMS marketplace effectuated enrollment, 2025, states | `MRK_YES` | Approximate | Average monthly effectuated enrollment vs coverage at any time in 2025 |
-| `census-cps-asec-ssi-recipients` | SSA federal SSI recipients, December 2025, ages 18-64 and 65+ | `SSI_RECIPIENTS` | Approximate | December federal payment recipients vs anyone with SSI income in 2025, state supplements included; the survey records a child's SSI on the parent or guardian, in that adult's age group. SSA's counts leave out 127,467 people of all ages who received only a federally administered state supplement, and its 18-64 count excludes its 1.0 million recipients under 18. So 1.012 does not show complete reporting; how many of those adults and supplement-only recipients are in the survey's counts was not measured |
-| `census-cps-asec-tanf-families` | ACF average monthly TANF families, fiscal 2025, nation and states | `TANF_PERSON_MONTHS` | Approximate | ACF counts families; the survey side is average monthly persons 15 and older receiving any cash public assistance, among those who reported TANF, and for someone who also got another cash program it counts months of only that program; fiscal vs calendar 2025. The same estimate is 1.200 of ACF's adult recipients, so neither ratio is a reporting rate. The national benchmark is ACF's US total, 0.3% above the 51 states' sum, presumably because it includes territories (inferred) |
+| `census-cps-asec-ssi-recipients` | SSA federal SSI recipients, December 2025, ages 18-64 and 65+ | `SSI_RECIPIENTS` | Approximate | December federal payment recipients vs anyone with SSI income in 2025, state supplements included; the survey can record a child's SSI on the parent or guardian, in that adult's age group. SSA's counts leave out 127,467 people of all ages who received only a federally administered state supplement, and its 18-64 count excludes its 1.0 million recipients under 18. So 1.012 does not show complete reporting; how many of those adults and supplement-only recipients are in the survey's counts is not measured here |
+| `census-cps-asec-tanf-families` | ACF average monthly TANF families, fiscal 2025, nation and states | `TANF_PERSON_MONTHS` | Approximate | ACF counts families; the survey side is average monthly persons 15 and older receiving any cash public assistance, among people whose edited survey records indicate TANF receipt, including allocations, and for someone who also got another cash program it counts months of only that program; fiscal vs calendar 2025. The same estimate is 1.200 of ACF's adult recipients, so neither ratio is a reporting rate. The national benchmark is ACF's US total, 0.3% above the 51 states' sum because it includes Guam, Puerto Rico and the US Virgin Islands |
 
 ### SNAP benefits
 
@@ -215,9 +230,10 @@ difference. Whether the national cell would then be exact is not settled:
   companion FNS tables say their data "may include disaster assistance", while
   the workbooks used here are titled "P-EBT/Other Excluded" without defining
   "Other". The survey question does not exclude it.
-- The survey's annual amount comes from a monthly amount and a number of
-  months, a yearly amount, a range, or a total the respondent corrects, and a respondent
-  can say the SNAP was already included with the TANF payment (2026 ASEC
+- The questionnaire takes the annual amount as a monthly amount and a number of
+  months, a yearly amount, a range, or a total the respondent corrects (Census
+  allocates some amounts), and a respondent can say the SNAP was already
+  included with the TANF payment (2026 ASEC
   questionnaire, section 5.11, Q90p to Q904).
 
 The switch would also need the SNAP mapping split by geography, or its state
@@ -230,8 +246,8 @@ The survey records how many household members were covered by SNAP
 (`HFOODMO`). The aggregate takes `HFOODNO × HFOODMO / 12` as the household's
 average monthly participants. That assumes each covered person was covered in
 every month of receipt, so a member covered for fewer months than the
-household, for example after joining or leaving it during the year, is
-credited with all of them. Both sides measure average monthly participants for
+household, for example after joining it during the year, is credited with all
+of them. Both sides measure average monthly participants for
 calendar 2025, but this is a construction difference within the survey
 universe, not a universe difference, so the mapping is approximate. Two more
 differences apply: the interview-state and territory attribution difference
@@ -262,6 +278,12 @@ such as December 2024, is still `period_not_supported`, because the planner
 checks the period before the mapping. The facts in this run hold no
 calendar-2025 enrollment fact for these three measures, so the counts below do
 not change.
+
+The December figures are not all counts at one point in time. CMS's footnotes to
+its updated December 2025 rows say that the three mapped measures include anyone
+enrolled at any time in the month in Montana, Ohio and West Virginia, and
+retroactive enrollments in Hawaii and New Hampshire. They are compared as
+published.
 
 ### Executed and scored counts
 
@@ -342,10 +364,12 @@ rounded to 28 digits, and the rounded state quotients can miss the national
 quotient by one last digit when the totals agree.
 
 The SSI mapping excludes two facts by key: the under-18 row and the all-ages
-row, because the file records SSI received for a child on the parent or
-guardian, not on the child, and the income questions go to people 15 and older.
-Age
-bounds must not split a public-use top code (`A_AGE` 80 = ages 80-84,
+row, because the file can record SSI received for a child on the parent or
+guardian instead of the child, and the income questions go to people 15 and
+older. A minor's SSI can also be on the minor's own record: the 2026 file has 38
+persons aged 15 to 17 with SSI income, and for 22 of them the reason is coded
+disabled (`RESNSSI1` 1), not on behalf of a child (3 or 4). Age bounds must not
+split a public-use top code (`A_AGE` 80 = ages 80-84,
 85 = 85+). The executor takes a code whole or not at all: the bounds must be
 true for every age the code covers, and then the code is selected, or false
 for every one. For code 80 that means each age 80-84, and for code 85 every
@@ -394,10 +418,10 @@ Chronicle families the source does not cover, and why:
 | Census population estimates for 2024 (the Vintage 2024 national rows in this run) | Calendar 2024 |
 | ACS 2025 female population 15-44 by state | Sex dimension; the aggregate has no sex grain |
 | Census 2023-vintage population projections for 2025 | Not mapped; the 2025 population estimates cover the same population |
-| LIHEAP households | Not mapped (the file has `HENGAST` and `HENGVAL`); the facts in this run are also outside the income year |
+| LIHEAP households | Not mapped (the file has `HENGAST` and `HENGVAL`); the facts in this run are for fiscal 2023 to 2025 and none is aligned to the income year |
 | Census state tax collections, CBO projections, Federal Reserve household net worth | Not mapped |
-| Congressional districts, counties | The survey identifies states only |
-| Puerto Rico and other territories | Refused by the overview's explicit state IDs; the run also excludes Guam and the US Virgin Islands. The national TANF benchmark is ACF's US total, which presumably still includes territories (inferred) |
+| Congressional districts, counties | The aggregate and the mappings carry only the nation and the states. The file identifies no congressional district, and a county only for some households (`GTCO`) |
+| Puerto Rico and other territories | Refused by the overview's explicit state IDs; the run also excludes Guam and the US Virgin Islands. The national TANF benchmark is ACF's US total, which still includes Guam, Puerto Rico and the US Virgin Islands |
 
 The table names families. `coverage_report.json` counts every uncovered fact
 by source, status and reason (`uncovered_by_source_and_reason`) and by source,
@@ -445,7 +469,8 @@ nation, which needs its own twelve months and all 51 complete state groups.
 The verifier's `--all-facts` mode and `chronicle review`, for the candidate
 snapshot, apply the same check through the same function
 (`require_cps_asec_snap_anchors` in `evaluation_harness/cps_asec_alignments.py`),
-so a review fails on a candidate the run would refuse. The review does not
+so a review fails on a candidate whose anchors the run would refuse. The review
+does not
 apply it to the baseline snapshot, which may predate the monthly facts. The
 plan-time age check (see [Executed and scored counts](#executed-and-scored-counts))
 runs before this one, on both snapshots.
@@ -453,7 +478,8 @@ runs before this one, on both snapshots.
 ## Execution and uncertainty
 
 Every query is a weighted sum. The estimate is the sum of the matching rows'
-`point` divided by the statistic's denominator, exact to the cent. Point
+`point` divided by the statistic's denominator: exact for a denominator of 100,
+and rounded to 28 digits when a quotient by 1,200 does not terminate. Point
 estimates use `HSUP_WGT` for households and `MARSUPWT` for persons.
 
 The standard error uses the Census successive difference replicate method with
@@ -479,8 +505,9 @@ every replicate reproduces nearly the same count.
 
 ## Interpretation boundary
 
-The comparison measures how closely survey reports reproduce administrative
-and national-accounts totals. For SNAP it measures how much of the FNS benefit
+The comparison measures how closely the public-use file's estimates, Census's
+imputations included, reproduce administrative and national-accounts totals. For
+SNAP it measures how much of the FNS benefit
 total the survey captures; it does not test a model. Only the population estimates relate to
 the survey's own weighting (`used_in_imputation_or_reweighting`); every other
 mapping is `external_validation`.
@@ -519,6 +546,9 @@ verification facts, and the file must hold exactly the overview's verification
 facts. The manifest must also name the integration's pin as its `snapshot_id`
 and record `facts_origin.in_pinned_snapshot` as exactly `false`; a missing
 key, `null`, `0`, the string `"false"` or a missing `facts_origin` block fails.
+These pin and origin checks apply to the ten-fact manifest only. A manifest
+beside FNS monthly facts may carry the same fields, but the verifier does not
+read them.
 
 It then checks the FNS monthly facts against the `manifest.json` beside them,
 which must record their `normalized_facts_sha256` and `fact_count`. Every FNS
@@ -541,7 +571,7 @@ approximate), executes every anchor, and checks:
 | National SNAP estimate, calendar 2025 | $42,007,171,436.06 |
 | National FNS benchmark, 51 states, calendar 2025 | $93,520,727,617 |
 | Estimate as a share of the benchmark | 44.9% |
-| National standard error, to the dollar | $994,081,123.58 (MOE90 $1,635,263,448) |
+| National standard error, within $1 | $994,081,123.58 (MOE90, 1.645 × SE, is $1,635,263,448 and is not pinned) |
 | Survey SNAP dollars reported without allocation, to the cent | $30,112,042,983.44 |
 | The same dollars as a share of the FNS benchmark | 32.2% |
 | State estimates sum to the national estimate (integer cents) | Yes: 4,200,717,143,606 cents |
@@ -579,11 +609,13 @@ anchor declarations, whose alignments are score-eligible, not scored cells: a
 cell scores only if its mapping is exact as well, and every row has
 `score_eligible: false`. `--release 2025`
 checks the survey side of the 2025 aggregate only: $44,350,988,242.84
-nationally (SE $879,223,717.66, to the dollar), with the 51 states summing to
+nationally (SE $879,223,717.66, checked within $1), with the 51 states summing
+to
 it in integer cents. Against the FNS
 calendar-2024 total of $94,845,465,736, computed outside Chronicle and cited,
-that is 46.8%. `--all-facts <dir>` classifies every fact in a directory of
-normalized FactContract JSONL files, fails if the plan refuses an age bound
+that is 46.8%. `--all-facts <dir>` reads a directory of normalized FactContract
+JSONL files and classifies every US fact except Guam's and the US Virgin
+Islands', fails if the plan refuses an age bound
 (see [Executed and scored counts](#executed-and-scored-counts)), applies the
 SNAP anchor check above, checks the territory difference against the Guam and
 US Virgin Islands benefit facts, executes every executable cell, fails if any
@@ -597,8 +629,9 @@ report with `--all-facts`); `--results`, `--coverage-json` and `--coverage-md`
 write to a path you name. Rewrite all three committed files, with `--write` in
 both modes, in the same commit as any change to `mappings.yaml`, the period
 alignments, the adapter or the verifier. `tests/test_cps_asec_mappings.py` and
-`tests/test_cps_asec_verification.py` fail when the files' check names,
-hashes, mapping qualities, notes or pinned numbers disagree with the code; they
+`tests/test_cps_asec_verification.py` fail when the 2026 block's check names, or
+the files' hashes, mapping qualities, notes or pinned numbers, disagree with the
+code; they
 do not recompute estimates or compare the rest of `coverage_report.md` with its
 renderer. The Python suite runs only in the manual harness verification (see
 [the update workflow](../chronicle-update-workflow.md#4-manual-harness-verification)),

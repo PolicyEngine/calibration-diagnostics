@@ -33,7 +33,7 @@ snapshot) fails unless every January SNAP anchor is present.
 ``cps_asec_source_plan`` also refuses, when the plan is built, any executable
 query whose age constraints the executor's ``select_age_codes`` rejects (a
 bound that splits the 80-84 or 85+ top code), so ``chronicle review`` cannot
-approve a snapshot whose run would raise.
+approve a snapshot whose run would raise for that reason.
 """
 
 from __future__ import annotations
@@ -88,7 +88,7 @@ class _FnsMeasureRule:
     unit: str
 
 
-# Benefits are flows (sum the months); participants are stocks (average them).
+# Benefits are flows (sum the months); participants are monthly counts (average them).
 FNS_MONTHLY_MEASURES: dict[str, _FnsMeasureRule] = {
     FNS_BENEFITS_MEASURE: _FnsMeasureRule(aggregation="sum", unit="usd"),
     FNS_PERSONS_MEASURE: _FnsMeasureRule(aggregation="mean", unit="count"),
@@ -590,7 +590,7 @@ def compile_fns_monthly_calendar_year(
 
 
 # --------------------------------------------------------------------------
-# Point-in-time and fiscal-year facts compared without adjustment
+# December and fiscal-year facts compared without adjustment
 # --------------------------------------------------------------------------
 
 

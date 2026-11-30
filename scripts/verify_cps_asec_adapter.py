@@ -17,8 +17,9 @@ Three modes (docs/integrations/census-cps-asec.md, "Verification"):
 * ``--release 2025`` (``--aggregates <2025 parquet>``): the survey side only.
   Chronicle has no fiscal-2024 monthly SNAP facts, so the FNS calendar-2024
   total is cited, not recomputed. Its result is the ``release_2025`` block.
-* ``--all-facts <dir>``: classify every fact in a directory of normalized
-  FactContract JSONL files (the repository's fact format), require every
+* ``--all-facts <dir>``: classify every US fact, except Guam's and the US
+  Virgin Islands', in a directory of normalized FactContract JSONL files (the
+  repository's fact format), require every
   January SNAP benefit and persons anchor, execute every executable cell
   against the aggregate, fail if any cell raises, reconcile the US Summary
   against one Guam and one US Virgin Islands benefit fact for each month (in
@@ -302,14 +303,15 @@ MAPPING_NOTES: dict[str, str] = {
     "census-cps-asec-aca-marketplace": "Average monthly effectuated enrollment vs coverage at any time in 2025",
     "census-cps-asec-ssi-recipients": (
         "December federal payment recipients vs SSI income at any time in 2025; "
-        "the survey includes state supplements and records a child's SSI on the "
-        "parent or guardian, while SSA's counts leave out people with only a "
+        "the survey includes state supplements and can record a child's SSI on "
+        "the parent or guardian, while SSA's counts leave out people with only a "
         "federally administered state supplement and, for ages 18-64, recipients "
         "under 18"
     ),
     "census-cps-asec-tanf-families": (
-        "Average monthly persons 15+ receiving any cash assistance among those "
-        "who reported TANF (other programs' months count for mixed-program "
+        "Average monthly persons 15+ receiving any cash assistance among people "
+        "whose edited survey records indicate TANF receipt, including allocations "
+        "(cash-assistance months: other programs' months count for mixed-program "
         "recipients) vs ACF families; calendar vs fiscal 2025. The same estimate "
         "is 1.200 of ACF's adult recipients, so neither ratio is a reporting rate"
     ),
@@ -321,7 +323,7 @@ REASON_TEXT: dict[str, str] = {
     "mapping_not_found": "No reviewed mapping for this measure",
     "period_not_supported": "Not calendar 2025, and no alignment to it",
     "entity_not_supported": "Entity outside the survey's person and household records, with no mapping",
-    "geography_not_supported": "Geography level the survey does not identify (districts, counties)",
+    "geography_not_supported": "Geography level this source does not carry (districts, counties)",
     "geography_vintage_not_supported": "Geography ID outside the 50 states and DC",
     "weight_not_available": "No weight for the mapping's entity",
     "slice_semantics_not_supported": "Dimensions or constraints the aggregate cannot express",

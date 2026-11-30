@@ -400,12 +400,15 @@ STATISTICS: tuple[StatisticSpec, ...] = (
         "MRK == 1 (any Marketplace coverage at any time in the income year)",
     ),
     # What this measures: average monthly persons aged 15+ receiving any cash
-    # public assistance, among those who reported TANF in the income year.
+    # public assistance, among people whose edited survey records indicate
+    # TANF receipt in the income year, including allocations (I_PAWTYP and
+    # I_PAWMO are not filtered).
     # PAW_MON counts months of any public assistance (2026 ASEC public-use data
     # dictionary, asec2026_ddl_pub_full.pdf, PDF p. 60) and PAW_TYP 3 means
     # TANF/AFDC and another program (same file, PDF p. 58); the
-    # file has no TANF-only month count, so for code 3 the months of only
-    # general assistance, refugee cash or other programs count as well.  The
+    # file has no TANF-only month count, so these are cash-assistance months:
+    # for code 3 the months of only general assistance, refugee cash or other
+    # programs count as well.  The
     # PAW universe is persons 15+ (not adults), and the ACF benchmark counts
     # families in a fiscal year.  The "adult TANF payees" wording in the
     # definition below is therefore not what it measures, but to_manifest()

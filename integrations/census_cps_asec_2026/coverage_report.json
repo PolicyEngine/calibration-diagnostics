@@ -12344,7 +12344,7 @@
    "mapping_id": "census-cps-asec-ssi-recipients",
    "mapping_quality": "approximate",
    "matched_cells": 2,
-   "note": "December federal payment recipients vs SSI income at any time in 2025; the survey includes state supplements and records a child's SSI on the parent or guardian, while SSA's counts leave out people with only a federally administered state supplement and, for ages 18-64, recipients under 18",
+   "note": "December federal payment recipients vs SSI income at any time in 2025; the survey includes state supplements and can record a child's SSI on the parent or guardian, while SSA's counts leave out people with only a federally administered state supplement and, for ages 18-64, recipients under 18",
    "periods": {
     "month:2025-12": 2
    },
@@ -12387,7 +12387,7 @@
    "mapping_id": "census-cps-asec-tanf-families",
    "mapping_quality": "approximate",
    "matched_cells": 52,
-   "note": "Average monthly persons 15+ receiving any cash assistance among those who reported TANF (other programs' months count for mixed-program recipients) vs ACF families; calendar vs fiscal 2025. The same estimate is 1.200 of ACF's adult recipients, so neither ratio is a reporting rate",
+   "note": "Average monthly persons 15+ receiving any cash assistance among people whose edited survey records indicate TANF receipt, including allocations (cash-assistance months: other programs' months count for mixed-program recipients) vs ACF families; calendar vs fiscal 2025. The same estimate is 1.200 of ACF's adult recipients, so neither ratio is a reporting rate",
    "periods": {
     "fiscal_year:2025": 52
    },
@@ -14033,7 +14033,7 @@
   },
   {
    "facts": 1311,
-   "meaning": "Geography level the survey does not identify (districts, counties)",
+   "meaning": "Geography level this source does not carry (districts, counties)",
    "reason": "geography_not_supported",
    "source": "census_acs",
    "status": "unsupported_geography"
