@@ -3,28 +3,36 @@
 This repo only uses the deployed collector: the dashboard server reads from it,
 and the production dashboard deploy checks that its read secret exists. The
 directory the collector was developed in is removed, nothing here refers to it,
-and no workflow here deploys the collector's Cloud Run service or migration job.
+and no workflow or script here deploys the collector's Cloud Run service or
+migration job.
 """
 
 from __future__ import annotations
 
+import re
 import subprocess
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-GITHUB_DIRECTORY = ROOT / ".github"
 # Built from parts, so that this file does not match its own search.
 REMOVED_DIRECTORY = "telemetry" + "-service"
 REMOVED_WORKFLOW = f".github/workflows/{REMOVED_DIRECTORY}.yml"
 REMOVED_PATH_REFERENCES = (f"{REMOVED_DIRECTORY}/", f"{REMOVED_DIRECTORY}.yml")
-COLLECTOR_DEPLOYMENT_MARKERS = (
-    "vars.TELEMETRY_SERVICE",
-    "vars.TELEMETRY_PRODUCTION_SERVICE",
-    "vars.TELEMETRY_MIGRATION_JOB",
-    "vars.TELEMETRY_IMAGE_NAME",
-    "gcloud run deploy",
-    "gcloud run jobs",
-    "gcloud run services update-traffic",
+# Matched in any case, in every tracked file outside Markdown documents and test
+# directories (whose fixtures name these settings), so that a workflow, or a
+# script one runs, cannot deploy the collector in another spelling:
+# `gcloud alpha|beta run …`, the Cloud Run deploy action, or the collector's
+# deployment settings read as `vars.NAME`, `vars['NAME']` or `env.NAME`.
+COLLECTOR_DEPLOYMENT_PATTERNS = tuple(
+    re.compile(pattern, re.IGNORECASE)
+    for pattern in (
+        (
+            rb"gcloud\s+(?:(?:alpha|beta)\s+)?run\s+"
+            rb"(?:deploy|jobs|services\s+update-traffic)\b"
+        ),
+        rb"google-github-actions/deploy-cloudrun",
+        rb"\bTELEMETRY_(?:PRODUCTION_SERVICE|SERVICE|MIGRATION_JOB|IMAGE_NAME)\b",
+    )
 )
 
 
@@ -66,14 +74,15 @@ def test_no_tracked_file_refers_to_the_removed_collector_directory() -> None:
     assert referring_files == []
 
 
-def test_no_workflow_or_workflow_script_deploys_the_collector() -> None:
+def test_no_tracked_file_deploys_the_collector() -> None:
     deploying_files = [
-        str(github_path.relative_to(ROOT))
-        for github_path in sorted(GITHUB_DIRECTORY.rglob("*"))
-        if github_path.is_file()
+        str(tracked_path.relative_to(ROOT))
+        for tracked_path in tracked_files()
+        if tracked_path.suffix != ".md"
+        and "tests" not in tracked_path.relative_to(ROOT).parts
         and any(
-            marker in github_path.read_text(encoding="utf-8")
-            for marker in COLLECTOR_DEPLOYMENT_MARKERS
+            pattern.search(tracked_path.read_bytes())
+            for pattern in COLLECTOR_DEPLOYMENT_PATTERNS
         )
     ]
 
