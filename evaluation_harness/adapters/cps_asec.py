@@ -399,6 +399,18 @@ STATISTICS: tuple[StatisticSpec, ...] = (
         "MRK",
         "MRK == 1 (any Marketplace coverage at any time in the income year)",
     ),
+    # What this measures: average monthly persons aged 15+ receiving any cash
+    # public assistance, among those who reported TANF in the income year.
+    # PAW_MON counts months of any public assistance (2026 ASEC public-use data
+    # dictionary, asec2026_ddl_pub_full.pdf, PDF p. 60) and PAW_TYP 3 means
+    # TANF/AFDC and another program (same file, PDF p. 58); the
+    # file has no TANF-only month count, so for code 3 the months of only
+    # general assistance, refugee cash or other programs count as well.  The
+    # PAW universe is persons 15+ (not adults), and the ACF benchmark counts
+    # families in a fiscal year.  The "adult TANF payees" wording in the
+    # definition below is therefore not what it measures, but to_manifest()
+    # serializes that string and the runner checks the built sidecars against
+    # it, so it stays; mappings.yaml and the docs carry the corrected label.
     StatisticSpec(
         name="TANF_PERSON_MONTHS",
         entity="person",
@@ -416,6 +428,28 @@ STATISTICS: tuple[StatisticSpec, ...] = (
     ),
 )
 STATISTICS_BY_NAME = {spec.name: spec for spec in STATISTICS}
+
+
+def aggregate_grid() -> tuple[tuple[str, str, str, int], ...]:
+    """Every (entity, statistic, geography, age) row the builder writes, in order.
+
+    Derived from STATISTICS, GEOGRAPHIES and AGE_CODES alone, so the runner can
+    check an aggregate's completeness without trusting its sidecar: each
+    statistic has one all-ages row per geography, and each age-grain statistic
+    also has one row per geography and A_AGE code (see _statistic_rows).
+    """
+
+    keys: list[tuple[str, str, str, int]] = []
+    for spec in STATISTICS:
+        keys.extend((spec.entity, spec.name, geoid, ALL_AGES) for geoid in GEOGRAPHIES)
+        if spec.age_grain:
+            keys.extend(
+                (spec.entity, spec.name, geoid, code)
+                for geoid in GEOGRAPHIES
+                for code in AGE_CODES
+            )
+    return tuple(keys)
+
 
 HOUSEHOLD_COLUMNS = (
     "H_SEQ",
@@ -1354,8 +1388,38 @@ class CPSASECRunner:
             )
         if manifest.get("output_sha256") != _sha256(self.aggregate_path):
             raise ValueError("CPS ASEC aggregate hash does not match its manifest")
-        if pq.ParquetFile(self.aggregate_path).metadata.num_rows != manifest.get("row_count"):
+        parquet = pq.ParquetFile(self.aggregate_path)
+        row_count = parquet.metadata.num_rows
+        if row_count != manifest.get("row_count"):
             raise ValueError("CPS ASEC aggregate row count does not match its manifest")
+        # Matching the sidecar only shows the table is the one the sidecar
+        # describes.  The builder always writes the fixed aggregate_grid(), so
+        # check the table against the adapter's own definitions as well: a
+        # dropped, repeated or substituted row fails here, before a query
+        # reaches it.
+        grid = aggregate_grid()
+        if row_count != len(grid):
+            raise ValueError(
+                f"CPS ASEC aggregate has {row_count} rows; the adapter's statistic "
+                f"grid has {len(grid)}"
+            )
+        missing_columns = sorted(set(KEY_COLUMNS) - set(parquet.schema_arrow.names))
+        if missing_columns:
+            raise ValueError(
+                "CPS ASEC aggregate is missing columns: " + ", ".join(missing_columns)
+            )
+        keys = parquet.read(columns=list(KEY_COLUMNS))
+        found = set(zip(*(keys[name].to_pylist() for name in KEY_COLUMNS), strict=True))
+        expected = set(grid)
+        # With row_count == len(grid), equal key sets also rule out repeated rows.
+        if found != expected:
+            missing = sorted(expected - found, key=repr)
+            unexpected = sorted(found - expected, key=repr)
+            raise ValueError(
+                "CPS ASEC aggregate rows do not match the adapter's statistic grid: "
+                f"{len(missing)} missing {missing[:3]}, "
+                f"{len(unexpected)} unexpected {unexpected[:3]}"
+            )
         return manifest
 
     @property

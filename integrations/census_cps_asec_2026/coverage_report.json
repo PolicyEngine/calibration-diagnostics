@@ -5,7 +5,7 @@
   "fns_group_statuses": {
    "aligned": 156
   },
-  "score_eligible_cell_count": 56,
+  "score_eligible_cell_count": 0,
   "snap_anchor_count": 52,
   "territory_difference": {
    "guam_and_virgin_islands_monthly_benefits": "202402626",
@@ -1168,8 +1168,8 @@
     "calendar_year:2025",
     "0100000US",
     null,
-    "evaluable_direct",
-    true,
+    "approximate_mapping",
+    false,
     "1333946814360.1",
     "1569966000000",
     "calendar_year:2025",
@@ -1177,7 +1177,7 @@
     "0.849666",
     "8581337056.27",
     "14116299457.56",
-    "scored: exact mapping, native period",
+    "unscored: approximate mapping",
     []
    ],
    [
@@ -1188,8 +1188,8 @@
     "calendar_year:2025",
     "0100000US",
     null,
-    "evaluable_direct",
-    true,
+    "approximate_mapping",
+    false,
     "23552640518.92",
     "36862000000",
     "calendar_year:2025",
@@ -1197,7 +1197,7 @@
     "0.638941",
     "1107060808.10",
     "1821115029.33",
-    "scored: exact mapping, native period",
+    "unscored: approximate mapping",
     []
    ],
    [
@@ -1208,8 +1208,8 @@
     "calendar_year:2025",
     "0100000US",
     null,
-    "evaluable_direct",
-    true,
+    "approximate_mapping",
+    false,
     "149008458549.99",
     "260504000000",
     "calendar_year:2025",
@@ -1217,7 +1217,7 @@
     "0.572001",
     "4105586276.12",
     "6753689424.22",
-    "scored: exact mapping, native period",
+    "unscored: approximate mapping",
     []
    ],
    [
@@ -2268,8 +2268,8 @@
     "calendar_year:2025",
     "0100000US",
     null,
-    "evaluable_direct",
-    true,
+    "approximate_mapping",
+    false,
     "12613881805292.33",
     "12969586000000",
     "calendar_year:2025",
@@ -2277,7 +2277,7 @@
     "0.972574",
     "96500587423.77",
     "158743466312.10",
-    "scored: exact mapping, native period",
+    "unscored: approximate mapping",
     []
    ],
    [
@@ -6749,7 +6749,7 @@
     "0100000US",
     null,
     "evaluable_projected",
-    true,
+    false,
     "42007171436.06",
     "93520727617",
     "calendar_year:2025",
@@ -6757,7 +6757,7 @@
     "0.449175",
     "994081123.58",
     "1635263448.28",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:6a41235e2905499f9fc4c516",
      "ledger.aggregate_fact.v2:6a6d2eca534fe739f61b17ae",
@@ -6781,7 +6781,7 @@
     "0400000US01",
     null,
     "evaluable_projected",
-    true,
+    false,
     "779886798.55",
     "1700803510",
     "calendar_year:2025",
@@ -6789,7 +6789,7 @@
     "0.458540",
     "128752518.21",
     "211797892.46",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:1c26b7d84041e181807bacce",
      "ledger.aggregate_fact.v2:23a1dd0fb3f69fa691a3ddbe",
@@ -6813,7 +6813,7 @@
     "0400000US02",
     null,
     "evaluable_projected",
-    true,
+    false,
     "100380174.5",
     "256412820",
     "calendar_year:2025",
@@ -6821,7 +6821,7 @@
     "0.391479",
     "50837897.31",
     "83628341.08",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:26a13587e863816c9882f018",
      "ledger.aggregate_fact.v2:27b536a81a80a41b4ec83a76",
@@ -6845,7 +6845,7 @@
     "0400000US04",
     null,
     "evaluable_projected",
-    true,
+    false,
     "827980195.12",
     "1830095543",
     "calendar_year:2025",
@@ -6853,7 +6853,7 @@
     "0.452425",
     "143436786.45",
     "235953513.70",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:1b651877131bd228c88bcdb4",
      "ledger.aggregate_fact.v2:21ef14b121ddf35750a2b183",
@@ -6877,7 +6877,7 @@
     "0400000US05",
     null,
     "evaluable_projected",
-    true,
+    false,
     "259928976.43",
     "504076526",
     "calendar_year:2025",
@@ -6885,7 +6885,7 @@
     "0.515654",
     "46629955.95",
     "76706277.53",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:0689f9328baa2eec38560b3b",
      "ledger.aggregate_fact.v2:1f5e133d637f46215a7d5fed",
@@ -6909,7 +6909,7 @@
     "0400000US06",
     null,
     "evaluable_projected",
-    true,
+    false,
     "4143500957.59",
     "12482294943",
     "calendar_year:2025",
@@ -6917,7 +6917,7 @@
     "0.331950",
     "265631816.04",
     "436964337.38",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:0390bf8333fccb42e203f424",
      "ledger.aggregate_fact.v2:1fc510a6a47faf6c4480374e",
@@ -6941,7 +6941,7 @@
     "0400000US08",
     null,
     "evaluable_projected",
-    true,
+    false,
     "722490634.56",
     "1429844607",
     "calendar_year:2025",
@@ -6949,7 +6949,7 @@
     "0.505293",
     "151553240.81",
     "249305081.13",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:07cfd1a4bf7c94effe9c3e20",
      "ledger.aggregate_fact.v2:247fdd553f6a08affca287aa",
@@ -6973,7 +6973,7 @@
     "0400000US09",
     null,
     "evaluable_projected",
-    true,
+    false,
     "544705147.5",
     "831043208",
     "calendar_year:2025",
@@ -6981,7 +6981,7 @@
     "0.655447",
     "104278664.20",
     "171538402.61",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:07227fb2323777e07c0177b2",
      "ledger.aggregate_fact.v2:1562bb1c599c170f142d219a",
@@ -7005,7 +7005,7 @@
     "0400000US10",
     null,
     "evaluable_projected",
-    true,
+    false,
     "130198465.38",
     "257014857",
     "calendar_year:2025",
@@ -7013,7 +7013,7 @@
     "0.506580",
     "39785207.62",
     "65446666.53",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:23e891e1458d12ab5092ff09",
      "ledger.aggregate_fact.v2:2f5b89e271b0d8a75f8ef1bd",
@@ -7037,7 +7037,7 @@
     "0400000US11",
     null,
     "evaluable_projected",
-    true,
+    false,
     "110507561.11",
     "305442064",
     "calendar_year:2025",
@@ -7045,7 +7045,7 @@
     "0.361795",
     "15415348.42",
     "25358248.14",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:0d0d7d4550eaa7c2a70a2723",
      "ledger.aggregate_fact.v2:2f31ba299f322bd494f73b21",
@@ -7069,7 +7069,7 @@
     "0400000US12",
     null,
     "evaluable_projected",
-    true,
+    false,
     "2743261292.99",
     "6303297613",
     "calendar_year:2025",
@@ -7077,7 +7077,7 @@
     "0.435210",
     "294686889.97",
     "484759934.00",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:222da799809ba0472c5bdab8",
      "ledger.aggregate_fact.v2:361497d0f7d8ce5440f0fe58",
@@ -7101,7 +7101,7 @@
     "0400000US13",
     null,
     "evaluable_projected",
-    true,
+    false,
     "1582328256.94",
     "3318177366",
     "calendar_year:2025",
@@ -7109,7 +7109,7 @@
     "0.476867",
     "186830129.44",
     "307335562.94",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:2ae24f4e37f050973300c49b",
      "ledger.aggregate_fact.v2:441cf26d430907922d99c659",
@@ -7133,7 +7133,7 @@
     "0400000US15",
     null,
     "evaluable_projected",
-    true,
+    false,
     "374135916",
     "677767651",
     "calendar_year:2025",
@@ -7141,7 +7141,7 @@
     "0.552012",
     "60799208.19",
     "100014697.47",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:12eb3ae6de0ab8426329b704",
      "ledger.aggregate_fact.v2:24f503f33c4f46343607f778",
@@ -7165,7 +7165,7 @@
     "0400000US16",
     null,
     "evaluable_projected",
-    true,
+    false,
     "153907942.5",
     "283196774",
     "calendar_year:2025",
@@ -7173,7 +7173,7 @@
     "0.543466",
     "28091065.20",
     "46209802.25",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:0f2e29e670bceacde59f00a6",
      "ledger.aggregate_fact.v2:3c19ad3bcf06ad7f4c2080ae",
@@ -7197,7 +7197,7 @@
     "0400000US17",
     null,
     "evaluable_projected",
-    true,
+    false,
     "1867215127.65",
     "4393314181",
     "calendar_year:2025",
@@ -7205,7 +7205,7 @@
     "0.425013",
     "218487344.04",
     "359411680.95",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:217bf09928a6df382512c983",
      "ledger.aggregate_fact.v2:48a853ec526aacfd100e7a6a",
@@ -7229,7 +7229,7 @@
     "0400000US18",
     null,
     "evaluable_projected",
-    true,
+    false,
     "740809060.43",
     "1357235434",
     "calendar_year:2025",
@@ -7237,7 +7237,7 @@
     "0.545822",
     "151127945.69",
     "248605470.66",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:022173b2ab4b05c8ac8002e8",
      "ledger.aggregate_fact.v2:13a966b827c4781ce5c95ea7",
@@ -7261,7 +7261,7 @@
     "0400000US19",
     null,
     "evaluable_projected",
-    true,
+    false,
     "324805474.16",
     "539499838",
     "calendar_year:2025",
@@ -7269,7 +7269,7 @@
     "0.602049",
     "68970697.99",
     "113456798.20",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:00a488e5d64e026a13f4ea4e",
      "ledger.aggregate_fact.v2:01e36a483cce56695ef22a7b",
@@ -7293,7 +7293,7 @@
     "0400000US20",
     null,
     "evaluable_projected",
-    true,
+    false,
     "220680402.58",
     "397516726",
     "calendar_year:2025",
@@ -7301,7 +7301,7 @@
     "0.555147",
     "45705202.67",
     "75185058.40",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:0c60b5274243ee4c7f708547",
      "ledger.aggregate_fact.v2:112f5cb2c40bfcc55a4502a8",
@@ -7325,7 +7325,7 @@
     "0400000US21",
     null,
     "evaluable_projected",
-    true,
+    false,
     "717516583.1",
     "1252799387",
     "calendar_year:2025",
@@ -7333,7 +7333,7 @@
     "0.572731",
     "143375463.28",
     "235852637.09",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:092bfb429ba65b91a84feeca",
      "ledger.aggregate_fact.v2:19a2a97d10cd4c57b04a7917",
@@ -7357,7 +7357,7 @@
     "0400000US22",
     null,
     "evaluable_projected",
-    true,
+    false,
     "1137123793.23",
     "1775173294",
     "calendar_year:2025",
@@ -7365,7 +7365,7 @@
     "0.640571",
     "142132387.70",
     "233807777.77",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:0f6c773cc572c7f083cbd49e",
      "ledger.aggregate_fact.v2:114cb311b82b13955885a0bb",
@@ -7389,7 +7389,7 @@
     "0400000US23",
     null,
     "evaluable_projected",
-    true,
+    false,
     "199548132.52",
     "342923477",
     "calendar_year:2025",
@@ -7397,7 +7397,7 @@
     "0.581903",
     "30898542.53",
     "50828102.47",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:0dadfc1ba265bbea603088dc",
      "ledger.aggregate_fact.v2:2e70531e31339a90cf874a2e",
@@ -7421,7 +7421,7 @@
     "0400000US24",
     null,
     "evaluable_projected",
-    true,
+    false,
     "578936333.7",
     "1464044911",
     "calendar_year:2025",
@@ -7429,7 +7429,7 @@
     "0.395436",
     "106062100.48",
     "174472155.29",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:024347a491ca32ba7193fae1",
      "ledger.aggregate_fact.v2:0e703d7090aef914e22dca36",
@@ -7453,7 +7453,7 @@
     "0400000US25",
     null,
     "evaluable_projected",
-    true,
+    false,
     "953919005.83",
     "2568610095",
     "calendar_year:2025",
@@ -7461,7 +7461,7 @@
     "0.371376",
     "110977597.78",
     "182558148.35",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:10f1098e1267fb9fe1b51b80",
      "ledger.aggregate_fact.v2:1a885579be842867a1ea3d4d",
@@ -7485,7 +7485,7 @@
     "0400000US26",
     null,
     "evaluable_projected",
-    true,
+    false,
     "1471980058.24",
     "3124626664",
     "calendar_year:2025",
@@ -7493,7 +7493,7 @@
     "0.471090",
     "207947064.11",
     "342072920.46",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:06f32a4edfe237b83d2d21f9",
      "ledger.aggregate_fact.v2:133971dc0392caed9590109c",
@@ -7517,7 +7517,7 @@
     "0400000US27",
     null,
     "evaluable_projected",
-    true,
+    false,
     "654090953.12",
     "866207309",
     "calendar_year:2025",
@@ -7525,7 +7525,7 @@
     "0.755121",
     "185093190.22",
     "304478297.91",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:08de65422804b38984578b2e",
      "ledger.aggregate_fact.v2:26f85d436c3db30cfeba8dc2",
@@ -7549,7 +7549,7 @@
     "0400000US28",
     null,
     "evaluable_projected",
-    true,
+    false,
     "470346530.52",
     "767992187",
     "calendar_year:2025",
@@ -7557,7 +7557,7 @@
     "0.612437",
     "84947104.10",
     "139737986.24",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:0c08ee14798c05932c7a217e",
      "ledger.aggregate_fact.v2:1a13cc331ca1396a6e4e7e43",
@@ -7581,7 +7581,7 @@
     "0400000US29",
     null,
     "evaluable_projected",
-    true,
+    false,
     "753664932.04",
     "1554430754",
     "calendar_year:2025",
@@ -7589,7 +7589,7 @@
     "0.484849",
     "134132188.25",
     "220647449.68",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:221d4e5f5dc150715879f9cc",
      "ledger.aggregate_fact.v2:426ccaf6f7ad892145c97cb8",
@@ -7613,7 +7613,7 @@
     "0400000US30",
     null,
     "evaluable_projected",
-    true,
+    false,
     "104129894.6",
     "162228961",
     "calendar_year:2025",
@@ -7621,7 +7621,7 @@
     "0.641870",
     "18055495.05",
     "29701289.36",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:0d6c2a82f0da4eab36f04d35",
      "ledger.aggregate_fact.v2:174380fe2559bf1006823543",
@@ -7645,7 +7645,7 @@
     "0400000US31",
     null,
     "evaluable_projected",
-    true,
+    false,
     "81759141.02",
     "322574483",
     "calendar_year:2025",
@@ -7653,7 +7653,7 @@
     "0.253458",
     "16001939.61",
     "26323190.66",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:1bb065b705bb3020e751f5f9",
      "ledger.aggregate_fact.v2:75edd876237bb66dfb2b9695",
@@ -7677,7 +7677,7 @@
     "0400000US32",
     null,
     "evaluable_projected",
-    true,
+    false,
     "208778246.87",
     "992874894",
     "calendar_year:2025",
@@ -7685,7 +7685,7 @@
     "0.210276",
     "51804968.08",
     "85219172.49",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:396f8c36171f92302ccb8235",
      "ledger.aggregate_fact.v2:41d5c03ab35bdd83c5b6031c",
@@ -7709,7 +7709,7 @@
     "0400000US33",
     null,
     "evaluable_projected",
-    true,
+    false,
     "103532318.73",
     "153030219",
     "calendar_year:2025",
@@ -7717,7 +7717,7 @@
     "0.676548",
     "22815723.75",
     "37531865.56",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:1145b8501953976ba30534b8",
      "ledger.aggregate_fact.v2:216d945af751a5f05f1b74dc",
@@ -7741,7 +7741,7 @@
     "0400000US34",
     null,
     "evaluable_projected",
-    true,
+    false,
     "798323076.53",
     "1921843205",
     "calendar_year:2025",
@@ -7749,7 +7749,7 @@
     "0.415394",
     "161837298.74",
     "266222356.43",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:270fb15d59bd203463dbee12",
      "ledger.aggregate_fact.v2:3266ab14ce154efff277a0d9",
@@ -7773,7 +7773,7 @@
     "0400000US35",
     null,
     "evaluable_projected",
-    true,
+    false,
     "499615176.9",
     "981420442",
     "calendar_year:2025",
@@ -7781,7 +7781,7 @@
     "0.509074",
     "60356485.35",
     "99286418.40",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:2690de080dcd0784f8e6de41",
      "ledger.aggregate_fact.v2:374404e085b4e28a2093faaa",
@@ -7805,7 +7805,7 @@
     "0400000US36",
     null,
     "evaluable_projected",
-    true,
+    false,
     "3109489722.14",
     "7623462613",
     "calendar_year:2025",
@@ -7813,7 +7813,7 @@
     "0.407884",
     "265407424.63",
     "436595213.52",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:02117a4d383382af30b3ad23",
      "ledger.aggregate_fact.v2:1b5ab5c3afd2600f285fa029",
@@ -7837,7 +7837,7 @@
     "0400000US37",
     null,
     "evaluable_projected",
-    true,
+    false,
     "1625141466.37",
     "2896820091",
     "calendar_year:2025",
@@ -7845,7 +7845,7 @@
     "0.561009",
     "196828497.63",
     "323782878.61",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:190e08cc1065681654de3341",
      "ledger.aggregate_fact.v2:3ad6f244f648acfb9685e0d0",
@@ -7869,7 +7869,7 @@
     "0400000US38",
     null,
     "evaluable_projected",
-    true,
+    false,
     "80651112.98",
     "119309006",
     "calendar_year:2025",
@@ -7877,7 +7877,7 @@
     "0.675985",
     "16034249.35",
     "26376340.19",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:18180b4b73474536340ce522",
      "ledger.aggregate_fact.v2:3797e98ac1b84e180902c586",
@@ -7901,7 +7901,7 @@
     "0400000US39",
     null,
     "evaluable_projected",
-    true,
+    false,
     "1687405743.45",
     "3170755527",
     "calendar_year:2025",
@@ -7909,7 +7909,7 @@
     "0.532178",
     "225727168.75",
     "371321192.60",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:099867b9a0340254684538e3",
      "ledger.aggregate_fact.v2:3e35888129720ea4950ef83e",
@@ -7933,7 +7933,7 @@
     "0400000US40",
     null,
     "evaluable_projected",
-    true,
+    false,
     "677807405.69",
     "1531625044",
     "calendar_year:2025",
@@ -7941,7 +7941,7 @@
     "0.442541",
     "108973065.20",
     "179260692.26",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:2828f64a6c8cd7dc91daca06",
      "ledger.aggregate_fact.v2:2ff0b5b1e01270bdaa70765c",
@@ -7965,7 +7965,7 @@
     "0400000US41",
     null,
     "evaluable_projected",
-    true,
+    false,
     "599094422.87",
     "1682575249",
     "calendar_year:2025",
@@ -7973,7 +7973,7 @@
     "0.356058",
     "63853559.82",
     "105039105.90",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:106345ae2507a485611d353a",
      "ledger.aggregate_fact.v2:26ca8d9ddc43ff43774a1415",
@@ -7997,7 +7997,7 @@
     "0400000US42",
     null,
     "evaluable_projected",
-    true,
+    false,
     "2167417461.67",
     "4218348831",
     "calendar_year:2025",
@@ -8005,7 +8005,7 @@
     "0.513807",
     "348532903.46",
     "573336626.19",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:102a8dce3d28b7d36f4f2455",
      "ledger.aggregate_fact.v2:2dd2104d00e13720a50d3e6e",
@@ -8029,7 +8029,7 @@
     "0400000US44",
     null,
     "evaluable_projected",
-    true,
+    false,
     "164442472.73",
     "336108015",
     "calendar_year:2025",
@@ -8037,7 +8037,7 @@
     "0.489255",
     "27264642.56",
     "44850337.01",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:0d2d46ad517782f2a58463f0",
      "ledger.aggregate_fact.v2:1123767c6e3084c7bcb843bc",
@@ -8061,7 +8061,7 @@
     "0400000US45",
     null,
     "evaluable_projected",
-    true,
+    false,
     "681096062.96",
     "1263851535",
     "calendar_year:2025",
@@ -8069,7 +8069,7 @@
     "0.538905",
     "128086157.83",
     "210701729.63",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:16d4b3f588800177f3ae09eb",
      "ledger.aggregate_fact.v2:268b6e1f66d66164c19a323e",
@@ -8093,7 +8093,7 @@
     "0400000US46",
     null,
     "evaluable_projected",
-    true,
+    false,
     "74260524.68",
     "177619394",
     "calendar_year:2025",
@@ -8101,7 +8101,7 @@
     "0.418088",
     "15098730.27",
     "24837411.29",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:0de159ae0e8eaf52b8d31549",
      "ledger.aggregate_fact.v2:3eff308acdfdc2839c9be9bc",
@@ -8125,7 +8125,7 @@
     "0400000US47",
     null,
     "evaluable_projected",
-    true,
+    false,
     "812900026.79",
     "1698594610",
     "calendar_year:2025",
@@ -8133,7 +8133,7 @@
     "0.478572",
     "151656429.80",
     "249474827.03",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:099032e0c9f42893188e36a6",
      "ledger.aggregate_fact.v2:10894a9ecfbe609dbe98305e",
@@ -8157,7 +8157,7 @@
     "0400000US48",
     null,
     "evaluable_projected",
-    true,
+    false,
     "3019425081.97",
     "7441117275",
     "calendar_year:2025",
@@ -8165,7 +8165,7 @@
     "0.405776",
     "316328519.45",
     "520360414.49",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:0c6237449101661c4575d4c7",
      "ledger.aggregate_fact.v2:1b5d5bd0d2a277ef315b7469",
@@ -8189,7 +8189,7 @@
     "0400000US49",
     null,
     "evaluable_projected",
-    true,
+    false,
     "166039256.96",
     "401497756",
     "calendar_year:2025",
@@ -8197,7 +8197,7 @@
     "0.413550",
     "35850741.45",
     "58974469.69",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:200f29fab8b4c29642fd6465",
      "ledger.aggregate_fact.v2:2ff70991fd1a9e26840458d9",
@@ -8221,7 +8221,7 @@
     "0400000US50",
     null,
     "evaluable_projected",
-    true,
+    false,
     "104493575.16",
     "148678400",
     "calendar_year:2025",
@@ -8229,7 +8229,7 @@
     "0.702816",
     "16437566.53",
     "27039796.94",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:2b715a2029d71b9fd74068fc",
      "ledger.aggregate_fact.v2:35d56c1cd99dfdec5b96e1c4",
@@ -8253,7 +8253,7 @@
     "0400000US51",
     null,
     "evaluable_projected",
-    true,
+    false,
     "845956139.64",
     "1732176598",
     "calendar_year:2025",
@@ -8261,7 +8261,7 @@
     "0.488378",
     "149358431.47",
     "245694619.76",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:024afa8da9808a8d46a963e7",
      "ledger.aggregate_fact.v2:2a8e068606697850bd2d4e86",
@@ -8285,7 +8285,7 @@
     "0400000US53",
     null,
     "evaluable_projected",
-    true,
+    false,
     "970513050.32",
     "1998088125",
     "calendar_year:2025",
@@ -8293,7 +8293,7 @@
     "0.485721",
     "161644078.75",
     "265904509.54",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:07576ed79ae31b53e4603071",
      "ledger.aggregate_fact.v2:18f8ed379a472c06f7be5329",
@@ -8317,7 +8317,7 @@
     "0400000US54",
     null,
     "evaluable_projected",
-    true,
+    false,
     "227395237.88",
     "553896869",
     "calendar_year:2025",
@@ -8325,7 +8325,7 @@
     "0.410537",
     "31894715.24",
     "52466806.58",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:0d95096b72eb242a5e2c3c04",
      "ledger.aggregate_fact.v2:180c907df20be35538afee64",
@@ -8349,7 +8349,7 @@
     "0400000US55",
     null,
     "evaluable_projected",
-    true,
+    false,
     "602042033.89",
     "1349408781",
     "calendar_year:2025",
@@ -8357,7 +8357,7 @@
     "0.446152",
     "80088695.82",
     "131745904.63",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:1d73c237e93cf6430e9e7607",
      "ledger.aggregate_fact.v2:22456c94ed5bce72022d367b",
@@ -8381,7 +8381,7 @@
     "0400000US56",
     null,
     "evaluable_projected",
-    true,
+    false,
     "31614076.97",
     "58979955",
     "calendar_year:2025",
@@ -8389,7 +8389,7 @@
     "0.536014",
     "7815317.53",
     "12856197.34",
-    "scored: exact mapping, calendar-year alignment anchor",
+    "unscored: approximate mapping",
     [
      "ledger.aggregate_fact.v2:1423940684b4db5758d17fe2",
      "ledger.aggregate_fact.v2:237a00eddf9bb7d5c771b8a6",
@@ -11570,15 +11570,15 @@
      "label": "all ages",
      "period": "month:2025-01",
      "ratio": "0.449175",
-     "score_eligible": true,
+     "score_eligible": false,
      "standard_error": "994081123.58",
      "unadjusted_period_comparison": false
     }
    ],
    "mapping_id": "census-cps-asec-snap-benefits",
-   "mapping_quality": "exact",
+   "mapping_quality": "approximate",
    "matched_cells": 624,
-   "note": "Calendar-2025 benefits on both sides; January anchors scored",
+   "note": "Calendar-2025 benefits on both sides, but the survey credits a year's SNAP to the state of residence at the March 2026 interview and FNS to the state that issued it; the 51-state benchmark also leaves out Guam and US Virgin Islands issuance that later state residents report",
    "periods": {
     "month:2025-01": 52,
     "month:2025-02": 52,
@@ -11596,7 +11596,7 @@
    "reasons": {
     "executable": 624
    },
-   "score_eligible_cells": 52,
+   "score_eligible_cells": 0,
    "statistic": "HFDVAL",
    "statuses": {
     "evaluable_projected": 624
@@ -11678,25 +11678,25 @@
      "label": "all ages",
      "period": "calendar_year:2025",
      "ratio": "0.849666",
-     "score_eligible": true,
+     "score_eligible": false,
      "standard_error": "8581337056.27",
      "unadjusted_period_comparison": false
     }
    ],
    "mapping_id": "census-cps-asec-bea-nipa-social-security",
-   "mapping_quality": "exact",
+   "mapping_quality": "approximate",
    "matched_cells": 1,
-   "note": "Same benefit and year",
+   "note": "BEA includes survivor lump sums and 2025 Social Security Fairness Act back pay; the survey builds the year's amount from regular payments",
    "periods": {
     "calendar_year:2025": 1
    },
    "reasons": {
     "executable": 1
    },
-   "score_eligible_cells": 1,
+   "score_eligible_cells": 0,
    "statistic": "SS_VAL",
    "statuses": {
-    "evaluable_direct": 1
+    "approximate_mapping": 1
    },
    "units": [
     "usd"
@@ -11721,25 +11721,25 @@
      "label": "all ages",
      "period": "calendar_year:2025",
      "ratio": "0.638941",
-     "score_eligible": true,
+     "score_eligible": false,
      "standard_error": "1107060808.10",
      "unadjusted_period_comparison": false
     }
    ],
    "mapping_id": "census-cps-asec-bea-nipa-unemployment",
-   "mapping_quality": "exact",
+   "mapping_quality": "approximate",
    "matched_cells": 1,
-   "note": "Same benefit and year",
+   "note": "The survey amount also includes employer supplemental and union strike benefits; BEA counts government unemployment insurance only",
    "periods": {
     "calendar_year:2025": 1
    },
    "reasons": {
     "executable": 1
    },
-   "score_eligible_cells": 1,
+   "score_eligible_cells": 0,
    "statistic": "UC_VAL",
    "statuses": {
-    "evaluable_direct": 1
+    "approximate_mapping": 1
    },
    "units": [
     "usd"
@@ -11764,25 +11764,25 @@
      "label": "all ages",
      "period": "calendar_year:2025",
      "ratio": "0.572001",
-     "score_eligible": true,
+     "score_eligible": false,
      "standard_error": "4105586276.12",
      "unadjusted_period_comparison": false
     }
    ],
    "mapping_id": "census-cps-asec-bea-nipa-veterans",
-   "mapping_quality": "exact",
+   "mapping_quality": "approximate",
    "matched_cells": 1,
-   "note": "Same benefit and year",
+   "note": "BEA includes VA Community Care payments to providers, state and local payments, life insurance claims and tuition and vehicle grants; the survey counts cash received from the VA",
    "periods": {
     "calendar_year:2025": 1
    },
    "reasons": {
     "executable": 1
    },
-   "score_eligible_cells": 1,
+   "score_eligible_cells": 0,
    "statistic": "VET_VAL",
    "statuses": {
-    "evaluable_direct": 1
+    "approximate_mapping": 1
    },
    "units": [
     "usd"
@@ -11979,25 +11979,25 @@
      "label": "all ages",
      "period": "calendar_year:2025",
      "ratio": "0.972574",
-     "score_eligible": true,
+     "score_eligible": false,
      "standard_error": "96500587423.77",
      "unadjusted_period_comparison": false
     }
    ],
    "mapping_id": "census-cps-asec-bea-regional-wages-national",
-   "mapping_quality": "exact",
+   "mapping_quality": "approximate",
    "matched_cells": 1,
-   "note": "The national row involves no state allocation",
+   "note": "BEA wages include pay in kind, severance, jury and reserve pay, counted when earned; the survey counts cash wages received and puts severance, jury and reserve pay in other income",
    "periods": {
     "calendar_year:2025": 1
    },
    "reasons": {
     "executable": 1
    },
-   "score_eligible_cells": 1,
+   "score_eligible_cells": 0,
    "statistic": "WSAL_VAL",
    "statuses": {
-    "evaluable_direct": 1
+    "approximate_mapping": 1
    },
    "units": [
     "usd"
@@ -12387,7 +12387,7 @@
    "mapping_id": "census-cps-asec-tanf-families",
    "mapping_quality": "approximate",
    "matched_cells": 52,
-   "note": "Families vs adult payees; fiscal vs calendar year",
+   "note": "Average monthly persons 15+ receiving any cash assistance among those who reported TANF (other programs' months count for mixed-program recipients) vs ACF families; calendar vs fiscal 2025",
    "periods": {
     "fiscal_year:2025": 52
    },
@@ -12416,8 +12416,7 @@
  "summary": {
   "age_bounded_executable_cells": 20,
   "by_status": {
-   "approximate_mapping": 177,
-   "evaluable_direct": 4,
+   "approximate_mapping": 181,
    "evaluable_projected": 1455,
    "unsupported_concept": 2116,
    "unsupported_entity": 2648,
@@ -12431,7 +12430,7 @@
   "input_fact_count": 13401,
   "non_us_fact_count": 0,
   "results_with_positive_se": 1632,
-  "score_eligible_cells": 56,
+  "score_eligible_cells": 0,
   "uncovered_facts": 11611,
   "zero_estimate_cells": [
    "ledger.aggregate_fact.v2:09f246abc48ff46728d8e7e3",

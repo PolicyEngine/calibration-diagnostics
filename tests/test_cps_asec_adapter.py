@@ -6,11 +6,13 @@ import dataclasses
 import hashlib
 import importlib.util
 import json
+import re
 import zipfile
 from decimal import Decimal
 from pathlib import Path
 
 import numpy as np
+import pyarrow as pa
 import pyarrow.parquet as pq
 import pytest
 
@@ -31,6 +33,7 @@ from evaluation_harness.adapters.cps_asec import (
     CPSASECMember,
     CPSASECRelease,
     CPSASECRunner,
+    aggregate_grid,
     build_cps_asec_aggregates,
     estimate_with_sdr,
     execute_cps_asec,
@@ -948,6 +951,109 @@ def test_runner_refuses_tampered_parquet(private_copy: tuple[Path, CPSASECReleas
     payload[-20] ^= 0xFF
     path.write_bytes(bytes(payload))
     with pytest.raises(ValueError, match="hash does not match"):
+        CPSASECRunner(path, release)
+
+
+GRID_KEY_COLUMNS = ("entity", "statistic", "__geography__", "age")
+
+
+def _grid_keys(table: pa.Table) -> list[tuple]:
+    return list(zip(*(table[name].to_pylist() for name in GRID_KEY_COLUMNS), strict=True))
+
+
+def test_builder_writes_exactly_the_adapter_grid(
+    built: tuple[Path, CPSASECRelease],
+) -> None:
+    path, release = built
+    keys = _grid_keys(pq.read_table(path, columns=list(GRID_KEY_COLUMNS)))
+    assert tuple(keys) == aggregate_grid()
+    # 19 all-ages statistics x 52 geographies, plus 2 age-grain statistics x 52
+    # geographies x (all ages + 82 A_AGE codes): the row_count that both real
+    # sidecars (2025 and 2026) record.
+    assert len(aggregate_grid()) == 19 * 52 + 2 * 52 * 83 == 9620
+    assert CPSASECRunner(path, release).input_manifest["row_count"] == 9620
+
+
+def _key_index(table: pa.Table, statistic: str, geography: str, age: int = -1) -> int:
+    keys = list(
+        zip(
+            table["statistic"].to_pylist(),
+            table["__geography__"].to_pylist(),
+            table["age"].to_pylist(),
+            strict=True,
+        )
+    )
+    return keys.index((statistic, geography, age))
+
+
+def _drop_national_wages(table: pa.Table) -> pa.Table:
+    national = _key_index(table, "WSAL_VAL", US_GEOID)
+    return table.take([row for row in range(table.num_rows) if row != national])
+
+
+def _repeat_california_wages(table: pa.Table) -> pa.Table:
+    national = _key_index(table, "WSAL_VAL", US_GEOID)
+    california = _key_index(table, "WSAL_VAL", CALIFORNIA)
+    return table.take(
+        [california if row == national else row for row in range(table.num_rows)]
+    )
+
+
+def _move_national_wages_off_grid(table: pa.Table) -> pa.Table:
+    national = _key_index(table, "WSAL_VAL", US_GEOID)
+    geographies = table["__geography__"].to_pylist()
+    geographies[national] = "0400000US72"
+    position = table.schema.get_field_index("__geography__")
+    field = table.schema.field(position)
+    return table.set_column(position, field, pa.array(geographies, type=field.type))
+
+
+def _drop_age_column(table: pa.Table) -> pa.Table:
+    return table.drop_columns(["age"])
+
+
+NATIONAL_WAGES_KEY = ("person", "WSAL_VAL", US_GEOID, -1)
+
+
+@pytest.mark.parametrize(
+    ("mutate", "message"),
+    [
+        pytest.param(
+            _drop_national_wages,
+            re.escape("has 9619 rows; the adapter's statistic grid has 9620"),
+            id="missing-row",
+        ),
+        pytest.param(
+            _repeat_california_wages,
+            re.escape(f"statistic grid: 1 missing {[NATIONAL_WAGES_KEY]}, 0 unexpected []"),
+            id="repeated-row",
+        ),
+        pytest.param(
+            _move_national_wages_off_grid,
+            re.escape(
+                f"statistic grid: 1 missing {[NATIONAL_WAGES_KEY]}, 1 unexpected "
+                f"{[('person', 'WSAL_VAL', '0400000US72', -1)]}"
+            ),
+            id="off-grid-row",
+        ),
+        pytest.param(_drop_age_column, "missing columns: age", id="missing-key-column"),
+    ],
+)
+def test_runner_refuses_an_aggregate_off_the_adapter_grid(
+    private_copy: tuple[Path, CPSASECRelease], mutate, message: str
+) -> None:
+    path, release = private_copy
+    table = mutate(pq.read_table(path))
+    pq.write_table(table, path)
+    # The sidecar agrees with the damaged table (hash and row count), so only
+    # the adapter's own grid can show the damage.
+    _rewrite_manifest(
+        path,
+        output_sha256=hashlib.sha256(path.read_bytes()).hexdigest(),
+        row_count=table.num_rows,
+    )
+    assert pq.ParquetFile(path).metadata.num_rows == table.num_rows
+    with pytest.raises(ValueError, match=message):
         CPSASECRunner(path, release)
 
 

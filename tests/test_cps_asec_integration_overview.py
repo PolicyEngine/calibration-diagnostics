@@ -15,6 +15,7 @@ from evaluation_harness.contracts import (
     AlignmentQuality,
     CalibrationExposure,
     CapabilityStatus,
+    MappingQuality,
     PeriodTreatment,
     SourceType,
     TypedPeriod,
@@ -205,25 +206,36 @@ def test_fixture_ranks_match_the_january_benefit_ranking(monthly) -> None:
     assert max(manifest["selection"]["ranks"].values()) == 51
 
 
-def test_verification_facts_plan_as_scored_calendar_year_anchors(
+def test_verification_facts_plan_as_unscored_calendar_year_anchors(
     overview, compiled
 ) -> None:
     planner = _planner(compiled, overview)
     source = _source(compiled)
+    anchors = {
+        declaration.fact_key
+        for declaration in compiled.plan.alignments
+        if declaration.score_eligible
+    }
 
+    # Each of the ten facts is its group's declared anchor and executes against
+    # the calendar-2025 benchmark, but SNAP benefits are approximate after the
+    # 2026-11-30 audit (interview state vs issuing state; Guam and USVI
+    # issuance left out of the national benchmark), so none is scored.
     for fact in overview.verification_facts:
         cell = planner.classify(fact, source)
         assert cell.status is CapabilityStatus.PROJECTED
         assert cell.reason_code is None
         assert cell.mapping_id == "census-cps-asec-snap-benefits"
+        assert cell.mapping_quality is MappingQuality.APPROXIMATE
         assert cell.period_treatment is PeriodTreatment.ALIGNED_FACT
         assert cell.alignment_quality is AlignmentQuality.VALIDATED
         assert cell.alignment_id == ALIGNMENT_PREFIX + fact.fact_key
+        assert fact.fact_key in anchors
         assert cell.entity == "household"
         assert cell.weight_variable == "HSUP_WGT"
         assert cell.required_variables == ("HFDVAL",)
         assert cell.calibration_exposure is CalibrationExposure.EXTERNAL_VALIDATION
-        assert cell.score_eligible is True
+        assert cell.score_eligible is False
         assert cell.query is not None
         assert cell.query.operation == "weighted_sum"
         assert cell.query.value_expression == "HFDVAL"
@@ -352,7 +364,9 @@ def test_fns_fixture_compiles_the_calendar_2025_benchmarks(compiled, monthly) ->
     assert len(plan.alignments) == len(aligned) == 624
     assert diagnostics["alignment_count"] == 624
     assert diagnostics["declared_anchor_count"] == 52
-    assert compiled.score_eligible_cell_count == 52
+    # 52 anchors are declared, but SNAP benefits are approximate after the
+    # 2026-11-30 audit, so no cell is score-eligible.
+    assert compiled.score_eligible_cell_count == 0
     assert diagnostics["group_statuses"] == {"absent": 104, "aligned": 52}
     assert sum(item.score_eligible for item in plan.alignments) == 52
 

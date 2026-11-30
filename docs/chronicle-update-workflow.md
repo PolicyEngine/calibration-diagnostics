@@ -37,8 +37,12 @@ SNAP facts for 2025: its ten reviewed facts are January 2025 benefit facts, and
 the review builds that source's plan with the same period alignments as the
 full run. It also applies the full run's completeness check to the candidate:
 every month of 2025, for both SNAP benefits and persons, for the nation and
-each of the 51 states. A candidate the full run would refuse fails the review.
-The currently pinned snapshot is not held to that check.
+each of the 51 states. The currently pinned snapshot is not held to that check.
+Building the plan, for both snapshots, also refuses any executable query whose
+age bound splits a top-coded `A_AGE` code (80-84 or 85+), as the full run
+does. A candidate the full run would refuse fails the review. The ten Raw CPS
+ASEC facts are approximately mapped, so they must execute but are not scored
+(see [the integration overview](integrations/census-cps-asec.md#coverage)).
 
 The immutable review contains:
 
@@ -52,10 +56,18 @@ The immutable review contains:
 - source lists for classification, model execution, precomputed
   materialization, rescoring, and publishing;
 - one gate per active integration proving that all ten reviewed facts still
-  exist and are executable and score-eligible.
+  exist, are executable and are score-eligible (for Raw CPS ASEC, whose
+  verification facts are approximately mapped, executable is enough).
 
-A gate with ten unsupported or `N/A` cells fails: `testable_count` must be
-exactly ten. Mapping regressions also make `ready_for_evaluation` false.
+A fact counts as testable when it can produce a result (it has an execution
+method) and is score-eligible. The one exception is the Raw CPS ASEC source
+(the integration whose alignment compiler is `cps_asec_period_alignments`):
+there an approximately mapped fact also counts, because it is executed and
+shown with its error but never scored. Any other integration whose
+verification fact drifts to an approximate mapping fails the gate, and an
+exactly mapped fact that loses score eligibility fails everywhere. A gate with
+ten unsupported or `N/A` cells fails: `testable_count` must be exactly ten.
+Mapping regressions also make `ready_for_evaluation` false.
 
 The review starts from the snapshot currently pinned by each integration. This
 prevents a candidate from silently skipping an unreviewed intermediate
@@ -94,9 +106,14 @@ It classifies every fact for every registered source, runs Microcosm +
 PolicyEngine-US, Public CPS + Tax-Calculator, and Raw ACS PUMS, incorporates the
 reviewed Yale reconstruction checkpoint, scores the results, and publishes the
 frontend partitions. `--cps-asec-aggregates` is optional: it adds Raw CPS ASEC
-2026 (2025 income) as a fifth source and fails closed unless the snapshot
-carries the January 2025 FNS SNAP benefit anchors for the nation and all 51
-states. Without it the run classifies four sources. Upload the resulting bundle to the Hugging Face dataset
+2026 (2025 income) as a fifth source. It fails closed unless the snapshot
+carries every 2025 month of FNS SNAP benefits and persons for the nation and
+all 51 states, which gives each group its January anchor. It also refuses a
+snapshot with an executable age bound that splits a top-coded `A_AGE` code,
+and an aggregate whose rows are not the adapter's statistic grid. No Raw CPS
+ASEC cell is scored: every mapping is approximate, so the cells are executed
+and published with their error. Without the flag the run classifies four
+sources. Upload the resulting bundle to the Hugging Face dataset
 with `scripts/publish_evaluation_bundle_to_hf.py`, described in
 [the Cross-dataset artifact API](cross-dataset-api.md#publish-a-bundle-to-hugging-face).
 
@@ -128,7 +145,10 @@ uv run python scripts/verify_evaluation_harness.py \
 Raw ACS includes uncertainty from all 80 replicate weights, and Raw CPS ASEC
 from all 160. The Microcosm gate
 uses the pinned H5. Each optional gate must return ten numerical estimates;
-unsupported results do not count as completion.
+unsupported results do not count as completion. The Raw CPS ASEC gate runs
+`scripts/verify_cps_asec_adapter.py` in its default mode, which also refuses an
+aggregate whose rows are not the adapter's statistic grid and an FNS facts file
+without a `manifest.json` beside it.
 
 Frontend tests, type checking, and the production build remain in CI because
 they are lightweight and do not execute the evaluation models.

@@ -30,6 +30,7 @@ from evaluation_harness.adapters.cps_asec import (
     build_cps_asec_aggregates,
 )
 from evaluation_harness.contracts import FactContract, TypedPeriod
+from evaluation_harness.cps_asec_alignments import FNS_BENEFITS_MEASURE
 from evaluation_harness.integration import _load_facts, load_integration_overview
 from evaluation_harness.mappings import MappingRegistry
 from scripts.run_full_chronicle_evaluation import EVALUATION_EXCLUDED_GEOGRAPHY_IDS
@@ -43,6 +44,9 @@ from scripts.verify_cps_asec_adapter import (
     REASON_TEXT,
     RESULTS_SCHEMA,
     RUN_EXCLUDED_GEOGRAPHY_IDS,
+    TERRITORY_FACT_ENTITY,
+    TERRITORY_FACT_LEVEL,
+    TERRITORY_FACT_UNIT,
     SnapExpectation,
     SurveyExpectation,
     VerificationFailure,
@@ -66,9 +70,11 @@ PIN = "chronicle-7917ea815df710fb20db076b"
 MONTHS = tuple(f"2025-{month:02d}" for month in range(1, 13))
 SSI_UNDER_18 = "ledger.aggregate_fact.v2:71d904cf7405557c6af27ee7"
 CHECKS_2026 = {
-    "fixture_facts_executable_and_score_eligible",
+    "fixture_facts_executable",
+    "fixture_facts_are_january_anchors",
     "anchors_cover_nation_and_51_states",
-    "anchors_executable_and_score_eligible",
+    "anchors_executable",
+    "anchors_scored_only_where_the_mapping_is_exact",
     "other_months_executable_and_unscored",
     "national_estimate_to_the_cent",
     "national_benchmark_exact",
@@ -144,7 +150,9 @@ SYNTHETIC_2025 = SurveyExpectation(
 )
 
 
-def _dataset() -> dict[str, list[dict]]:
+def _dataset(persons: dict[int, dict] | None = None) -> dict[str, list[dict]]:
+    """The synthetic records; ``persons`` overrides person fields by state index."""
+
     dataset: dict[str, list[dict]] = {"households": [], "persons": [], "replicates": []}
     for index, state in enumerate(STATE_FIPS_CODES):
         sequence = index + 1
@@ -172,6 +180,7 @@ def _dataset() -> dict[str, list[dict]]:
                 "PERRP": 40,
                 "A_AGE": 40,
                 "MARSUPWT": WEIGHT,
+                **(persons or {}).get(index, {}),
             }
         )
         full = WEIGHT / 100
@@ -193,8 +202,10 @@ def _csv(rows: list[dict], columns: list[str]) -> str:
     return stream.getvalue()
 
 
-def _build(directory: Path, template: CPSASECRelease) -> tuple[Path, CPSASECRelease]:
-    dataset = _dataset()
+def _build(
+    directory: Path, template: CPSASECRelease, persons: dict[int, dict] | None = None
+) -> tuple[Path, CPSASECRelease]:
+    dataset = _dataset(persons)
     members = {
         template.household.filename: _csv(
             dataset["households"], ["H_IDNUM", *HOUSEHOLD_COLUMNS]
@@ -235,16 +246,35 @@ def _write_facts(path: Path, facts) -> Path:
     return path
 
 
-SYNTHETIC_FACTS_ORIGIN = {"reason": "synthetic values of the ten verification facts"}
+def _write_fns_facts(path: Path, facts) -> Path:
+    """FNS monthly facts and the manifest.json the verifier requires beside them."""
+
+    _write_facts(path, facts)
+    path.with_name("manifest.json").write_text(
+        json.dumps(
+            {
+                "fact_count": len(_load_facts(path)),
+                "normalized_facts_sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
+            }
+        )
+    )
+    return path
+
+
+SYNTHETIC_FACTS_ORIGIN = {
+    "in_pinned_snapshot": False,
+    "reason": "synthetic values of the ten verification facts",
+}
 
 
 def _write_fixture_manifest(facts_path: Path, **overrides) -> Path:
-    """A snapshot_manifest.json that records the fixture's hash and fact count."""
+    """A snapshot_manifest.json that records the fixture's hash, fact count and pin."""
 
     manifest = {
         "fact_count": len(_load_facts(facts_path)),
         "facts_origin": SYNTHETIC_FACTS_ORIGIN,
         "normalized_facts_sha256": hashlib.sha256(facts_path.read_bytes()).hexdigest(),
+        "snapshot_id": PIN,
         **overrides,
     }
     path = facts_path.with_name("snapshot_manifest.json")
@@ -282,7 +312,7 @@ def synthetic(tmp_path_factory: pytest.TempPathFactory) -> Synthetic:
     directory = tmp_path_factory.mktemp("cps_asec_verify")
     aggregate, release = _build(directory, RELEASES[2026])
     monthly = tuple(_synthetic_monthly())
-    fns = _write_facts(directory / "fns" / "facts.jsonl", monthly)
+    fns = _write_fns_facts(directory / "fns" / "facts.jsonl", monthly)
 
     # A copy of the integration whose ten verification facts carry the
     # synthetic values, so they stay rows of the synthetic FNS fixture.
@@ -349,18 +379,33 @@ def test_default_mode_passes_on_the_synthetic_release(
     assert block["state_sums"]["benchmark"] == Decimal("397800000")
     assert block["integration_chronicle_snapshot_id"] == PIN
     assert "chronicle_snapshot_id" not in block
-    # Copied from the fixture manifest only after its hash and count are checked.
-    assert block["facts_origin"] == SYNTHETIC_FACTS_ORIGIN
+    # Only the checked claim, and the manifest that holds the rest, by hash;
+    # the manifest's unchecked "reason" is not copied.
+    manifest = synthetic.integration / "chronicle_snapshot_fixture" / "snapshot_manifest.json"
+    assert block["facts_origin"] == {
+        "in_pinned_snapshot": False,
+        "manifest": "snapshot_manifest.json",
+        "manifest_sha256": hashlib.sha256(manifest.read_bytes()).hexdigest(),
+    }
+    assert block["inputs"]["fns_monthly_manifest_sha256"] == hashlib.sha256(
+        synthetic.fns.with_name("manifest.json").read_bytes()
+    ).hexdigest()
     assert block["expected_state_estimates"]["values"] == SYNTHETIC_2026.state_estimates
     assert block["alignment_diagnostics"]["alignment_count"] == 624
+    # Alignment declarations: one anchor per FNS group. Whether a cell is
+    # scored also needs an exact mapping, which SNAP benefits no longer is.
     assert block["alignment_diagnostics"]["score_eligible_alignments"] == 52
     assert len(rows) == 52
     assert sum(row["in_verification_fixture"] for row in rows.values()) == 10
+    # After the round-2 definitional audit the SNAP benefits mapping is
+    # approximate (interview state vs issuing state; territory issuance), so
+    # every anchor is executed and none is scored.
+    assert not any(row["score_eligible"] for row in rows.values())
     for index, geography in enumerate(STATE_GEOIDS):
         assert rows[geography]["estimate"] == Decimal(100_000 * (index + 1))
         assert rows[geography]["benchmark_value"] == Decimal(300_000 * (index + 1))
         assert rows[geography]["benchmark_period"] == "calendar_year:2025"
-        assert rows[geography]["score_eligible"] is True
+        assert rows[geography]["score_eligible"] is False
 
     path = tmp_path / "verification_results.json"
     write_results_block(path, "release_2026", block)
@@ -472,9 +517,12 @@ def test_a_missing_month_fails_closed(
         for fact in synthetic.monthly
         if not (fact.geography_id == geography_id and fact.period.value == "2025-07")
     ]
-    path = _write_facts(tmp_path / "facts.jsonl", facts)
+    path = _write_fns_facts(tmp_path / "facts.jsonl", facts)
 
-    with pytest.raises(VerificationFailure, match="executable and score eligible|executable_and_score_eligible"):
+    # The state's group, and so the national group, has no alignment, so the
+    # national verification fact (and California's) is not executable. Score
+    # eligibility is no longer asked of the approximate SNAP benefit cells.
+    with pytest.raises(VerificationFailure, match="verification facts must all be executable: "):
         _verify(synthetic, fns_facts_path=path)
 
 
@@ -487,10 +535,99 @@ def test_a_verification_fact_must_match_the_fns_fixture(
         replace(fact, value=fact.value + 1) if fact.fact_key in changed else fact
         for fact in synthetic.monthly
     ]
-    path = _write_facts(tmp_path / "facts.jsonl", facts)
+    path = _write_fns_facts(tmp_path / "facts.jsonl", facts)
 
     with pytest.raises(VerificationFailure, match="differs from the FNS fixture"):
         _verify(synthetic, fns_facts_path=path)
+
+
+def test_a_verification_fact_must_be_its_groups_january_anchor(
+    synthetic: Synthetic, tmp_path: Path
+) -> None:
+    # Swap the national January verification fact for its February twin. The
+    # twin is a row of the FNS fixture, executes, and is unscored like every
+    # SNAP benefit cell, so only the anchor check can refuse it.
+    january = TypedPeriod(kind="month", value="2025-01")
+    february = TypedPeriod(kind="month", value="2025-02")
+    by_slot = {
+        (fact.geography_id, fact.measure, fact.period): fact for fact in synthetic.monthly
+    }
+    national_january = by_slot[(US_GEOID, FNS_BENEFITS_MEASURE, january)]
+    national_february = by_slot[(US_GEOID, FNS_BENEFITS_MEASURE, february)]
+    integration = tmp_path / "integration"
+    shutil.copytree(synthetic.integration, integration)
+    facts_path = integration / "chronicle_snapshot_fixture" / "facts.jsonl"
+    facts = _load_facts(facts_path)
+    assert national_january.fact_key in {fact.fact_key for fact in facts}
+    _write_facts(
+        facts_path,
+        [
+            national_february if fact.fact_key == national_january.fact_key else fact
+            for fact in facts
+        ],
+    )
+    _write_fixture_manifest(facts_path)
+
+    with pytest.raises(VerificationFailure, match="fixture_facts_are_january_anchors"):
+        _verify(synthetic, integration_dir=integration)
+
+
+def _offsetting_july(monthly) -> list[FactContract]:
+    """Alabama's July up 1,000 and Alaska's down 1,000: every checked total holds."""
+
+    shift = {"0400000US01": Decimal(1_000), "0400000US02": Decimal(-1_000)}
+    return [
+        replace(fact, value=fact.value + shift[fact.geography_id])
+        if fact.geography_id in shift and fact.period.value == "2025-07"
+        else fact
+        for fact in monthly
+    ]
+
+
+def test_an_fns_facts_file_without_a_manifest_fails(synthetic: Synthetic, tmp_path: Path) -> None:
+    # Neither state is a verification fact's, and the 51-state national
+    # benchmark, the nine fixture states and every estimate are unchanged, so
+    # only the manifest requirement refuses the file.
+    alternate = _write_facts(tmp_path / "alternate" / "facts.jsonl", _offsetting_july(synthetic.monthly))
+    assert not alternate.with_name("manifest.json").exists()
+
+    # main() passes --fns-facts straight through as fns_facts_path.
+    with pytest.raises(VerificationFailure, match="FNS facts manifest .* is missing"):
+        _verify(synthetic, fns_facts_path=alternate)
+
+    # A manifest declares the input; it does not review it. With one, the file
+    # runs, and the result names it by its hash, which differs from the
+    # committed fixture's.
+    _write_fns_facts(alternate, _load_facts(alternate))
+    block = _verify(synthetic, fns_facts_path=alternate)
+    assert block["inputs"]["fns_monthly_fixture_sha256"] == hashlib.sha256(
+        alternate.read_bytes()
+    ).hexdigest() != hashlib.sha256(synthetic.fns.read_bytes()).hexdigest()
+
+
+@pytest.mark.parametrize(
+    "overrides, message",
+    [
+        ({"facts_origin": {**SYNTHETIC_FACTS_ORIGIN, "in_pinned_snapshot": True}}, "records True"),
+        ({"facts_origin": {"reason": "no pin claim"}}, "records None"),
+        ({"facts_origin": {**SYNTHETIC_FACTS_ORIGIN, "in_pinned_snapshot": 0}}, "records 0"),
+        ({"facts_origin": {**SYNTHETIC_FACTS_ORIGIN, "in_pinned_snapshot": "false"}}, "records 'false'"),
+        ({"facts_origin": None}, "records None"),
+        ({"snapshot_id": "chronicle-another-snapshot"}, "names snapshot 'chronicle-another-snapshot'"),
+    ],
+    ids=["in_pinned_snapshot_true", "no_claim", "zero", "string_false", "no_facts_origin", "other_snapshot"],
+)
+def test_the_verification_fixture_manifest_must_not_claim_the_pinned_snapshot(
+    synthetic: Synthetic, tmp_path: Path, overrides: dict, message: str
+) -> None:
+    # The fixture's bytes and count are unchanged, so the hash check passes;
+    # only the provenance check refuses the manifest.
+    integration = tmp_path / "integration"
+    shutil.copytree(synthetic.integration, integration)
+    _write_fixture_manifest(integration / "chronicle_snapshot_fixture" / "facts.jsonl", **overrides)
+
+    with pytest.raises(VerificationFailure, match=message):
+        _verify(synthetic, integration_dir=integration)
 
 
 def test_an_aggregate_that_does_not_match_its_manifest_fails(
@@ -737,11 +874,14 @@ def test_all_facts_mode_classifies_executes_and_summarizes(
     assert summary["excluded_territory_fact_count"] == 24
     assert summary["classified_fact_count"] == 3 * 624 + 2
     assert summary["executable_cells"] == summary["executed_results"] == 2 * 624
-    # 52 January anchors are declared for each FNS measure, but only the
-    # benefits mapping is exact: persons is approximate (executed, never
-    # scored) and no mapping covers households, so 52 cells are score-eligible.
+    # 52 January anchors are declared for each FNS measure. After the round-2
+    # definitional audit no mapping is exact: benefits (interview state vs
+    # issuing state; territory issuance) and persons (full-month coverage) are
+    # approximate, executed and never scored, and no mapping covers
+    # households. So no cell is score-eligible; the 52 benefit anchors still
+    # execute.
     assert diagnostics["declared_anchor_count"] == 156
-    assert diagnostics["score_eligible_cell_count"] == summary["score_eligible_cells"] == 52
+    assert diagnostics["score_eligible_cell_count"] == summary["score_eligible_cells"] == 0
     assert diagnostics["snap_anchor_count"] == 52
     assert diagnostics["territory_difference"] == {
         "us_summary_less_51_state_benchmark": "12000",
@@ -755,21 +895,23 @@ def test_all_facts_mode_classifies_executes_and_summarizes(
         ("usda_snap", "mapping_not_found"): 624,
     }
     # The eleven unscored months of each group are listed under their anchor;
-    # only the benefit anchors are scored.
+    # no anchor is scored.
     assert len(rows) == 104
     assert all(len(row["repeat_months"]) == 11 for row in rows)
     assert all(row["period"] == "month:2025-01" for row in rows)
     assert Counter((row["mapping_id"], row["score_eligible"], row["reason"]) for row in rows) == {
-        (
-            "census-cps-asec-snap-benefits",
-            True,
-            "scored: exact mapping, calendar-year alignment anchor",
-        ): 52,
+        ("census-cps-asec-snap-benefits", False, "unscored: approximate mapping"): 52,
         ("census-cps-asec-snap-persons", False, "unscored: approximate mapping"): 52,
     }
     assert not {row["geography_id"] for row in rows} & RUN_EXCLUDED_GEOGRAPHY_IDS
     benefits = mappings["census-cps-asec-snap-benefits"]
-    assert (benefits["executable_cells"], benefits["score_eligible_cells"]) == (624, 52)
+    assert benefits["mapping_quality"] == "approximate"
+    assert benefits["note"] == MAPPING_NOTES["census-cps-asec-snap-benefits"]
+    assert (benefits["executable_cells"], benefits["score_eligible_cells"]) == (624, 0)
+    # The headline is still the national January anchor, now unscored.
+    assert len(benefits["headline"]) == 1
+    assert benefits["headline"][0]["basis"] == "national cell"
+    assert benefits["headline"][0]["score_eligible"] is False
     assert Decimal(benefits["headline"][0]["estimate"]) == Decimal("132600000")
     assert Decimal(benefits["headline"][0]["benchmark"]) == Decimal("397800000")
     assert benefits["headline"][0]["ratio"] == "0.333333"
@@ -786,8 +928,9 @@ def test_all_facts_mode_classifies_executes_and_summarizes(
     assert Decimal(persons["headline"][0]["estimate"]) == Decimal(102_000)
     assert Decimal(persons["headline"][0]["benchmark"]) == Decimal(102_000)
     assert mappings["census-cps-asec-tanf-families"]["executable_cells"] == 0
+    assert sum(row["score_eligible_cells"] for row in mappings.values()) == 0
     assert "| Executable | 1,248 |" in markdown
-    assert "| Score-eligible | 52 |" in markdown
+    assert "| Score-eligible | 0 |" in markdown
     assert "- Synthetic facts." in markdown
 
 
@@ -836,6 +979,12 @@ OUT_OF_SLICE = {
     "guam_july_with_a_dimension": {"dimensions": {"issuance": "disaster"}},
     "guam_july_in_another_universe": {"universe_constraints": ({"domain": "other"},)},
     "guam_july_from_another_source": {"source": "other_source"},
+    # The national benchmark's unit, entity and level (round 2): the same
+    # number as a count, a household row or a country-level row is no dollar
+    # total of a state agency's issuance.
+    "guam_july_in_another_unit": {"unit": "count"},
+    "guam_july_for_another_entity": {"entity": "household"},
+    "guam_july_at_another_level": {"geography_level": "country"},
 }
 
 
@@ -953,13 +1102,82 @@ def test_all_facts_mode_fails_when_an_age_bound_splits_a_top_code(
         ],
     )
 
-    with pytest.raises(VerificationFailure, match="1 executable CPS ASEC cells raised"):
+    # The source plan refuses the slice before execution (round 2); either
+    # way the refusal is select_age_codes' and a VerificationFailure.
+    with pytest.raises(VerificationFailure, match="splits top-coded A_AGE code 80"):
         build_coverage_report(
             directory,
             synthetic.aggregate,
             release=synthetic.release,
             integration_dir=synthetic.integration,
         )
+
+
+TANF = "hhs_acf_tanf.average_monthly_tanf_total_families"
+
+
+def test_a_state_only_headline_compares_point_totals_not_rounded_estimates(
+    synthetic: Synthetic, tmp_path: Path
+) -> None:
+    # TANF_PERSON_MONTHS divides each point total by 1,200. Alabama's one
+    # person (weight 100,000 with two implied decimals) reports TANF for 2
+    # months and Alaska's for 5 (PAW_TYP 1 and 3); everyone else has none. At
+    # Decimal's 28 digits 200,000 / 1,200 = 166.6666666666666666666666667 and
+    # 500,000 / 1,200 = 416.6666666666666666666666667, which sum exactly to
+    # 583.3333333333333333333333334, while the national 700,000 / 1,200 is
+    # 583.3333333333333333333333333. The point totals agree exactly.
+    directory = tmp_path / "aggregate"
+    directory.mkdir()
+    aggregate, release = _build(
+        directory,
+        RELEASES[2026],
+        persons={0: {"PAW_TYP": 1, "PAW_MON": 2}, 1: {"PAW_TYP": 3, "PAW_MON": 5}},
+    )
+    facts = _all_facts_directory(tmp_path / "facts", synthetic.monthly)
+    # All 51 states and DC, and no national fact: the headline is the states' sum.
+    _write_facts(
+        facts / "tanf.jsonl",
+        [
+            _fact(
+                f"synthetic:tanf:{geography}",
+                "hhs_acf_tanf",
+                TANF,
+                "fiscal_year:2025",
+                geography,
+                entity="family",
+                universe_constraints=({"domain": "tanf_caseload"},),
+                aggregation={"method": "mean"},
+            )
+            for geography in STATE_GEOIDS
+        ],
+    )
+
+    payload, _ = build_coverage_report(
+        facts, aggregate, release=release, integration_dir=synthetic.integration
+    )
+
+    columns = payload["fact_rows"]["columns"]
+    rows = [dict(zip(columns, row)) for row in payload["fact_rows"]["rows"]]
+    tanf_rows = [row for row in rows if row["measure"] == TANF]
+    tanf = next(
+        row for row in payload["mappings"] if row["mapping_id"] == "census-cps-asec-tanf-families"
+    )
+    national = Decimal(700_000) / Decimal(1_200)
+    states = sum((Decimal(row["estimate"]) for row in tanf_rows), Decimal(0))
+    # The case the old check failed on: the rounded state estimates miss the
+    # national estimate by one unit in the last place.
+    assert len(tanf_rows) == 51
+    assert states - national == Decimal("1E-25")
+    assert tanf["executable_cells"] == 51
+    assert len(tanf["headline"]) == 1
+    headline = tanf["headline"][0]
+    assert headline["basis"] == "sum of 51 state cells"
+    assert headline["period"] == "fiscal_year:2025"
+    assert headline["benchmark_period"] == "calendar_year:2025"
+    assert headline["unadjusted_period_comparison"] is True
+    assert headline["score_eligible"] is False
+    assert Decimal(headline["estimate"]) == national
+    assert Decimal(headline["benchmark"]) == 51 * Decimal(1000)
 
 
 def test_the_fns_fixture_must_match_its_manifest(tmp_path: Path) -> None:
@@ -987,10 +1205,12 @@ def test_the_fns_fixture_must_match_its_manifest(tmp_path: Path) -> None:
     with pytest.raises(VerificationFailure, match="does not match its manifest"):
         check_fns_fixture_manifest(facts_path, len(monthly))
 
-    # A fixture with no manifest beside it (tests, scratch) is used as given.
+    # Any other FNS facts file needs one too (round 2): a file with no
+    # manifest beside it is refused, not used as given.
     loose = tmp_path / "loose" / "facts.jsonl"
     _write_facts(loose, monthly)
-    assert check_fns_fixture_manifest(loose, len(monthly)) is None
+    with pytest.raises(VerificationFailure, match="FNS facts manifest .* is missing"):
+        check_fns_fixture_manifest(loose, len(monthly))
 
 
 def test_the_verifier_writes_only_when_asked(
@@ -1035,16 +1255,21 @@ def test_committed_2026_results_are_consistent() -> None:
     assert all(check["passed"] for check in block["checks"])
     assert block["integration_chronicle_snapshot_id"] == PIN
     assert "chronicle_snapshot_id" not in block
-    fixture_manifest = json.loads(
-        (INTEGRATION / "chronicle_snapshot_fixture" / "snapshot_manifest.json").read_text()
-    )
-    # The committed ten-fact fixture passes the default mode's manifest check.
-    assert check_verification_fixture_manifest(INTEGRATION, overview.verification_facts) == (
-        fixture_manifest
-    )
+    manifest_path = INTEGRATION / "chronicle_snapshot_fixture" / "snapshot_manifest.json"
+    fixture_manifest = json.loads(manifest_path.read_text())
+    # The committed ten-fact fixture passes the default mode's manifest check,
+    # pin and in_pinned_snapshot included.
+    assert check_verification_fixture_manifest(
+        INTEGRATION, overview.verification_facts, snapshot_id=overview.chronicle_snapshot_id
+    ) == fixture_manifest
     assert fixture_manifest["fact_count"] == len(overview.verification_facts) == 10
-    assert block["facts_origin"] == fixture_manifest["facts_origin"]
-    assert block["facts_origin"]["in_pinned_snapshot"] is False
+    assert fixture_manifest["facts_origin"]["in_pinned_snapshot"] is False
+    # The result keeps only the checked claim and names the manifest by hash.
+    assert block["facts_origin"] == {
+        "in_pinned_snapshot": False,
+        "manifest": "integrations/census_cps_asec_2026/chronicle_snapshot_fixture/snapshot_manifest.json",
+        "manifest_sha256": hashlib.sha256(manifest_path.read_bytes()).hexdigest(),
+    }
     assert block["source_id"] == release.source_id
     assert block["dataset_version"] == release.dataset_version
     assert block["population_period"] == release.population_period
@@ -1057,6 +1282,9 @@ def test_committed_2026_results_are_consistent() -> None:
         assert inputs["inputs"]["members"][role]["record_count"] == member.record_count
     assert inputs["fns_monthly_fixture"] == "integrations/census_cps_asec_2026/fns_monthly_fixture/facts.jsonl"
     assert inputs["fns_monthly_fixture_sha256"] == hashlib.sha256(FNS_FIXTURE.read_bytes()).hexdigest()
+    assert inputs["fns_monthly_manifest_sha256"] == hashlib.sha256(
+        FNS_FIXTURE.with_name("manifest.json").read_bytes()
+    ).hexdigest()
     assert inputs["fns_monthly_fact_count"] == 624
     assert inputs["verification_fact_count"] == 10
 
@@ -1096,7 +1324,8 @@ def test_committed_2026_results_are_consistent() -> None:
             assert Decimal(row["benchmark_value"]) == sum(months, Decimal(0))
         assert row["observed_period"] == "month:2025-01"
         assert row["benchmark_period"] == "calendar_year:2025"
-        assert row["score_eligible"] is True
+        # SNAP benefits are approximate after the round-2 audit: none is scored.
+        assert row["score_eligible"] is False
         assert Decimal(row["standard_error"]) > 0
         assert Decimal(row["margin_of_error_90"]) == Decimal(row["standard_error"]) * MOE90_Z
         assert Decimal(row["share_percent"]) == _percent(
@@ -1164,6 +1393,14 @@ def test_committed_coverage_report_is_small_and_consistent() -> None:
     assert sum(row["score_eligible"] for row in rows) == summary["score_eligible_cells"]
     assert sum(row["executable_cells"] for row in payload["mappings"]) == summary["executable_cells"]
     assert sum(row["score_eligible_cells"] for row in payload["mappings"]) == summary["score_eligible_cells"]
+    # Each mapping's reason is the verifier's current one, in the JSON and in
+    # the markdown rendered from it: a note changed without regenerating the
+    # report (both files, --write) fails here.
+    markdown = COVERAGE_PATH.with_suffix(".md").read_text()
+    for row in payload["mappings"]:
+        note = MAPPING_NOTES[row["mapping_id"]]
+        assert row["note"] == note
+        assert f"| {row['mapping_quality'].capitalize()}: {note} |" in markdown
     assert sum(row["facts"] for row in payload["uncovered_by_source_and_reason"]) == summary["uncovered_facts"]
     assert sum(row["facts"] for row in payload["uncovered_by_measure_and_reason"]) == summary["uncovered_facts"]
     assert set(summary["zero_estimate_cells"]) <= {row["fact_key"] for row in rows}
@@ -1207,3 +1444,24 @@ def test_verifier_constants_match_the_run_and_the_mappings() -> None:
     assert RUN_EXCLUDED_GEOGRAPHY_IDS == EVALUATION_EXCLUDED_GEOGRAPHY_IDS
     assert set(MAPPING_NOTES) == {mapping.mapping_id for mapping in registry.mappings}
     assert EXCLUDED_FACT_KEY in REASON_TEXT
+
+    # The territory slice is the national benchmark's: the unit and entity the
+    # SNAP benefits mapping selects, and the unit, entity and level of the 51
+    # state and DC facts the benchmark sums.
+    assert (TERRITORY_FACT_UNIT, TERRITORY_FACT_ENTITY, TERRITORY_FACT_LEVEL) == (
+        "usd",
+        "government",
+        "state",
+    )
+    benefits = [
+        mapping for mapping in registry.mappings if FNS_BENEFITS_MEASURE in mapping.selector.measures
+    ]
+    assert benefits
+    for mapping in benefits:
+        assert mapping.selector.units == {TERRITORY_FACT_UNIT}
+        assert mapping.selector.entities == {TERRITORY_FACT_ENTITY}
+    states = [fact for fact in _load_facts(FNS_FIXTURE) if fact.geography_id != US_GEOID]
+    assert len(states) == 51 * 12
+    assert {(fact.unit, fact.entity, fact.geography_level) for fact in states} == {
+        (TERRITORY_FACT_UNIT, TERRITORY_FACT_ENTITY, TERRITORY_FACT_LEVEL)
+    }

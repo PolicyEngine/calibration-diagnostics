@@ -4,9 +4,12 @@ Three modes (docs/integrations/census-cps-asec.md, "Verification"):
 
 * Default (``--aggregates <2026 parquet>``): check the ten verification facts
   against their fixture manifest, compile the calendar-2025 FNS SNAP
-  alignments from the 624-fact monthly fixture, classify the ten verification
-  facts (all must be executable and score-eligible), execute the 52 January
-  benefit anchors (the nation and the 51 states and DC), and check the
+  alignments from the 624-fact monthly fixture (its manifest.json must record
+  its hash and fact count, as must that of any other ``--fns-facts`` file),
+  classify the ten verification facts (all must be executable), execute the
+  52 January benefit anchors (the nation and the 51 states and DC; each scored
+  only if its mapping is exact, which after the round-2 definitional audit
+  none is), and check the
   national estimate, benchmark, share, standard error, the dollars reported
   without allocation and their share, the territory difference, the nine
   fixture states' estimates and the state sums. Its result is the
@@ -18,8 +21,10 @@ Three modes (docs/integrations/census-cps-asec.md, "Verification"):
   FactContract JSONL files (the repository's fact format), require every
   January SNAP benefit and persons anchor, execute every executable cell
   against the aggregate, fail if any cell raises, reconcile the US Summary
-  against one Guam and one US Virgin Islands benefit fact for each month, and
-  build ``coverage_report.json`` and ``coverage_report.md``.
+  against one Guam and one US Virgin Islands benefit fact for each month (in
+  the national benchmark's slice: usd, government, state level, no
+  dimensions, the SNAP universe), and build ``coverage_report.json`` and
+  ``coverage_report.md``.
 
 Every check must pass before anything is written, and the script writes only
 when asked: ``--write`` replaces the committed files, and ``--results``,
@@ -40,6 +45,8 @@ from pathlib import Path
 from typing import Any, Iterable, Mapping
 
 from evaluation_harness.adapters.cps_asec import (
+    ALL_AGES,
+    ENTITY_ONES,
     GEOGRAPHY_METHOD,
     MOE90_Z,
     STATE_GEOIDS,
@@ -51,10 +58,16 @@ from evaluation_harness.adapters.cps_asec import (
     release_for,
     select_age_codes,
 )
-from evaluation_harness.contracts import AggregateQuery, FactContract, TypedPeriod
+from evaluation_harness.contracts import (
+    AggregateQuery,
+    FactContract,
+    MappingQuality,
+    TypedPeriod,
+)
 from evaluation_harness.cps_asec_alignments import (
     FNS_ALIGNMENT_MODEL,
     FNS_BENEFITS_MEASURE,
+    FNS_MONTHLY_MEASURES,
     FNS_SOURCE,
     FNS_UNIVERSE_CONSTRAINTS,
     UNADJUSTED_ALIGNMENT_MODEL,
@@ -96,6 +109,16 @@ SCRIPT = "scripts/verify_cps_asec_adapter.py"
 RUN_EXCLUDED_GEOGRAPHY_IDS = frozenset({"0400000US66", "0400000US78"})
 # FNS's US Summary row includes these two; the national benchmark does not.
 TERRITORY_GEOGRAPHY_IDS = frozenset({"0400000US66", "0400000US78"})
+# A territory fact counts only if it is in the slice the national benchmark
+# sums (evaluation_harness/cps_asec_alignments.py): the unit the compiler
+# requires of every FNS benefit fact (it raises on any other, but never sees
+# these facts, which the run drops before compiling), the entity the SNAP
+# benefits mapping selects, and the level of the 51 state and DC facts the
+# benchmark adds up. With FNS_SOURCE, the measure, no dimensions and
+# FNS_UNIVERSE_CONSTRAINTS, these complete the compiler's total slice.
+TERRITORY_FACT_UNIT = FNS_MONTHLY_MEASURES[FNS_BENEFITS_MEASURE].unit
+TERRITORY_FACT_ENTITY = "government"
+TERRITORY_FACT_LEVEL = "state"
 ALL_FACTS_JURISDICTION = "US"
 
 # The standard error is deterministic given the aggregate, so it is pinned to
@@ -189,18 +212,39 @@ EXPECTED_2025 = SurveyExpectation(
 )
 
 # Why each mapping has its quality (docs/integrations/census-cps-asec.md).
+# After the definitional audit of round 2 no mapping is exact, so no cell is
+# scored: every comparison is executed and shown with its error.
 MAPPING_NOTES: dict[str, str] = {
-    "census-cps-asec-snap-benefits": "Calendar-2025 benefits on both sides; January anchors scored",
+    "census-cps-asec-snap-benefits": (
+        "Calendar-2025 benefits on both sides, but the survey credits a year's "
+        "SNAP to the state of residence at the March 2026 interview and FNS to "
+        "the state that issued it; the 51-state benchmark also leaves out Guam "
+        "and US Virgin Islands issuance that later state residents report"
+    ),
     "census-cps-asec-snap-persons": (
         "Average monthly participants in calendar 2025 on both sides; executed "
         "but never scored. The survey side is HFOODNO x HFOODMO / 12, which "
         "assumes each covered person was covered in every month the household "
         "received SNAP"
     ),
-    "census-cps-asec-bea-nipa-social-security": "Same benefit and year",
-    "census-cps-asec-bea-nipa-unemployment": "Same benefit and year",
-    "census-cps-asec-bea-nipa-veterans": "Same benefit and year",
-    "census-cps-asec-bea-regional-wages-national": "The national row involves no state allocation",
+    "census-cps-asec-bea-nipa-social-security": (
+        "BEA includes survivor lump sums and 2025 Social Security Fairness Act "
+        "back pay; the survey builds the year's amount from regular payments"
+    ),
+    "census-cps-asec-bea-nipa-unemployment": (
+        "The survey amount also includes employer supplemental and union strike "
+        "benefits; BEA counts government unemployment insurance only"
+    ),
+    "census-cps-asec-bea-nipa-veterans": (
+        "BEA includes VA Community Care payments to providers, state and local "
+        "payments, life insurance claims and tuition and vehicle grants; the "
+        "survey counts cash received from the VA"
+    ),
+    "census-cps-asec-bea-regional-wages-national": (
+        "BEA wages include pay in kind, severance, jury and reserve pay, counted "
+        "when earned; the survey counts cash wages received and puts severance, "
+        "jury and reserve pay in other income"
+    ),
     "census-cps-asec-bea-regional-wages-states": "BEA counts state of work; the survey reports state of residence",
     "census-cps-asec-bea-nipa-interest": "NIPA includes imputed interest and nonprofit institutions",
     "census-cps-asec-bea-nipa-dividends": "NIPA persons include nonprofit institutions",
@@ -213,7 +257,11 @@ MAPPING_NOTES: dict[str, str] = {
     "census-cps-asec-chip-total": "December 2025 enrollment vs coverage at the 2026 interview",
     "census-cps-asec-aca-marketplace": "Average monthly effectuated enrollment vs coverage at any time in 2025",
     "census-cps-asec-ssi-recipients": "December federal payment recipients vs SSI income at any time in 2025",
-    "census-cps-asec-tanf-families": "Families vs adult payees; fiscal vs calendar year",
+    "census-cps-asec-tanf-families": (
+        "Average monthly persons 15+ receiving any cash assistance among those "
+        "who reported TANF (other programs' months count for mixed-program "
+        "recipients) vs ACF families; calendar vs fiscal 2025"
+    ),
 }
 
 
@@ -320,18 +368,30 @@ def _aggregate_inputs(aggregate_path: Path) -> dict[str, Any]:
     }
 
 
-def check_fns_fixture_manifest(facts_path: Path, fact_count: int) -> dict[str, Any] | None:
-    """Require the FNS fixture's hash and fact count when its manifest sits beside it.
+def _repo_path(path: Path) -> str:
+    """A path relative to the repository, or its file name if it lies outside."""
 
-    The committed fixture must have one; a test or scratch fixture without a
-    ``manifest.json`` is used as given.
+    resolved = path.resolve()
+    return str(resolved.relative_to(ROOT)) if resolved.is_relative_to(ROOT) else path.name
+
+
+def check_fns_fixture_manifest(facts_path: Path, fact_count: int) -> dict[str, Any]:
+    """Require the FNS facts' hash and fact count from the manifest beside them.
+
+    Every FNS facts input needs a ``manifest.json`` in its directory, the
+    committed fixture and any other ``--fns-facts`` file (test or scratch)
+    alike. Without one nothing ties the monthly values to a reviewed record:
+    offsetting changes to two other states' months keep every total the
+    default mode checks.
     """
 
     manifest_path = facts_path.with_name("manifest.json")
     if not manifest_path.is_file():
-        if facts_path.resolve() == FNS_FIXTURE.resolve():
-            raise VerificationFailure(f"the FNS fixture manifest {manifest_path} is missing")
-        return None
+        raise VerificationFailure(
+            f"the FNS facts manifest {manifest_path} is missing: every FNS facts "
+            "file needs a manifest.json beside it that records its sha256 and "
+            "fact count"
+        )
     manifest = json.loads(manifest_path.read_text())
     actual = _sha256(facts_path)
     if manifest.get("normalized_facts_sha256") != actual or manifest.get("fact_count") != fact_count:
@@ -344,15 +404,21 @@ def check_fns_fixture_manifest(facts_path: Path, fact_count: int) -> dict[str, A
 
 
 def check_verification_fixture_manifest(
-    integration_dir: Path, verification_facts: tuple[FactContract, ...]
+    integration_dir: Path,
+    verification_facts: tuple[FactContract, ...],
+    *,
+    snapshot_id: str,
 ) -> dict[str, Any]:
     """Require the ten-fact fixture to match its manifest before using its provenance.
 
-    The default mode copies the manifest's ``facts_origin`` (where the facts
-    came from; they are not in the pinned snapshot) into its result. So the
-    manifest must exist, record the sha256 of ``facts.jsonl`` and the number
-    of verification facts, and that file must hold the facts the overview
-    loaded.
+    The manifest must exist, record the sha256 of ``facts.jsonl`` and the
+    number of verification facts, and that file must hold the facts the
+    overview loaded. The default mode's result states that the facts are not
+    in the integration's pinned snapshot, so the manifest must say so too:
+    its ``snapshot_id`` must be that pin and ``facts_origin.in_pinned_snapshot``
+    exactly ``False``. The rest of ``facts_origin`` (commits, bundle hashes,
+    the normalizer) is not checked here, so the result does not copy it; it
+    names the manifest by its sha256 instead.
     """
 
     fixture = integration_dir / "chronicle_snapshot_fixture"
@@ -376,7 +442,24 @@ def check_verification_fixture_manifest(
         raise VerificationFailure(
             f"the overview's verification facts are not the facts in {facts_path}"
         )
+    if manifest.get("snapshot_id") != snapshot_id:
+        raise VerificationFailure(
+            f"verification fixture manifest names snapshot {manifest.get('snapshot_id')!r}, "
+            f"not the integration's pin {snapshot_id!r}"
+        )
+    origin = manifest.get("facts_origin")
+    # Exactly False: a missing key, None, 0 or "false" asserts nothing.
+    if not isinstance(origin, Mapping) or origin.get("in_pinned_snapshot") is not False:
+        claimed = origin.get("in_pinned_snapshot") if isinstance(origin, Mapping) else origin
+        raise VerificationFailure(
+            "verification fixture manifest must record facts_origin.in_pinned_snapshot: "
+            f"false (the facts are not rows of {snapshot_id}); it records {claimed!r}"
+        )
     return manifest
+
+
+def _is_exact(cell) -> bool:
+    return cell.mapping_quality == MappingQuality.EXACT
 
 
 def _household_group(release: CPSASECRelease, statistics: Iterable[str]) -> RunGroup:
@@ -419,8 +502,9 @@ def verify_release_2026(
     release = release_for(release)
     inputs = _aggregate_inputs(aggregate_path)
     overview = load_integration_overview(integration_dir / "overview.yaml")
-    fixture_manifest = check_verification_fixture_manifest(
-        integration_dir, overview.verification_facts
+    fixture_manifest_path = integration_dir / "chronicle_snapshot_fixture" / "snapshot_manifest.json"
+    check_verification_fixture_manifest(
+        integration_dir, overview.verification_facts, snapshot_id=overview.chronicle_snapshot_id
     )
     mappings = MappingRegistry.from_yaml(integration_dir / "mappings.yaml")
     if overview.source.source_id != release.source_id:
@@ -455,11 +539,14 @@ def verify_release_2026(
         calibration_exposures=plan.calibration_exposures,
         snapshot_id=overview.chronicle_snapshot_id,
     )
+    # Executable, every one. Each is scored only if its mapping is exact
+    # (checked for all 52 anchors below); after the round-2 definitional audit
+    # the SNAP benefits mapping is approximate, so none is.
     fixture_cells = [planner.classify(fact, plan.source) for fact in overview.verification_facts]
-    unavailable = [cell for cell in fixture_cells if cell.query is None or not cell.score_eligible]
+    unavailable = [cell for cell in fixture_cells if cell.query is None]
     if unavailable:
         raise VerificationFailure(
-            "verification facts must all be executable and score eligible: "
+            "verification facts must all be executable: "
             + ", ".join(f"{cell.fact_key} ({cell.status.value}, {cell.reason_code})" for cell in unavailable)
         )
 
@@ -477,22 +564,42 @@ def verify_release_2026(
     ]
     expected_geographies = (US_GEOID, *STATE_GEOIDS)
     anchor_geographies = sorted(by_key[cell.fact_key].geography_id for cell in anchors)
+    fixture_keys = {fact.fact_key for fact in overview.verification_facts}
+    anchor_keys = {cell.fact_key for cell in anchors}
 
     checks = _Checks()
     checks.add(
-        "fixture_facts_executable_and_score_eligible",
+        "fixture_facts_executable",
         len(fixture_cells) == 10 and not unavailable,
         count=len(fixture_cells),
+    )
+    # Score eligibility used to force this: repeat months are never scored.
+    # With no exact mapping it no longer does, so a verification fact swapped
+    # for another month of its group would execute and pass every number
+    # check. Each must be its group's January benefit anchor.
+    checks.add(
+        "fixture_facts_are_january_anchors",
+        len(fixture_keys) == 10 and fixture_keys <= anchor_keys,
+        count=len(fixture_keys & anchor_keys),
+        not_anchors=sorted(fixture_keys - anchor_keys),
     )
     checks.add(
         "anchors_cover_nation_and_51_states",
         anchor_geographies == sorted(expected_geographies),
         count=len(anchors),
     )
+    # A missing month leaves its group, and the national group, without an
+    # alignment, so the anchor is not executable.
     checks.add(
-        "anchors_executable_and_score_eligible",
-        all(cell.query is not None and cell.score_eligible for cell in anchors),
-        count=sum(cell.query is not None and cell.score_eligible for cell in anchors),
+        "anchors_executable",
+        all(cell.query is not None for cell in anchors),
+        count=sum(cell.query is not None for cell in anchors),
+    )
+    checks.add(
+        "anchors_scored_only_where_the_mapping_is_exact",
+        all(cell.score_eligible == _is_exact(cell) for cell in anchors),
+        score_eligible=sum(cell.score_eligible for cell in anchors),
+        exact=sum(_is_exact(cell) for cell in anchors),
     )
     checks.add(
         "other_months_executable_and_unscored",
@@ -506,7 +613,6 @@ def verify_release_2026(
     scores = build_scored_results(monthly, anchors, results, aligned_facts)
     result_by_key = {result.fact_key: result for result in results}
     score_by_key = {score.fact_key: score for score in scores}
-    fixture_keys = {fact.fact_key for fact in overview.verification_facts}
 
     rows: list[dict[str, Any]] = []
     for cell in sorted(anchors, key=lambda item: by_key[item.fact_key].geography_id):
@@ -641,18 +747,22 @@ def verify_release_2026(
         "dataset_version": release.dataset_version,
         "population_period": release.population_period,
         # The integration's pin; the verification facts are not in that
-        # snapshot (facts_origin says where they came from).
+        # snapshot (facts_origin names the manifest that says where they
+        # came from).
         "integration_chronicle_snapshot_id": overview.chronicle_snapshot_id,
-        "facts_origin": fixture_manifest.get("facts_origin"),
+        # Only what check_verification_fixture_manifest checked; the manifest
+        # (named by its hash) holds the rest of where the facts came from.
+        "facts_origin": {
+            "in_pinned_snapshot": False,
+            "manifest": _repo_path(fixture_manifest_path),
+            "manifest_sha256": _sha256(fixture_manifest_path),
+        },
         "command": _command("--aggregates", f"<aggregates>/{aggregate_path.name}", "--write"),
         "inputs": {
             **inputs,
-            "fns_monthly_fixture": (
-                str(fns_facts_path.resolve().relative_to(ROOT))
-                if fns_facts_path.resolve().is_relative_to(ROOT)
-                else fns_facts_path.name
-            ),
+            "fns_monthly_fixture": _repo_path(fns_facts_path),
             "fns_monthly_fixture_sha256": _sha256(fns_facts_path),
+            "fns_monthly_manifest_sha256": _sha256(fns_facts_path.with_name("manifest.json")),
             "fns_monthly_fact_count": len(monthly),
             "verification_fact_count": len(overview.verification_facts),
         },
@@ -912,17 +1022,21 @@ def build_coverage_report(
     facts = exclude_facts_with_geography_ids(jurisdiction, RUN_EXCLUDED_GEOGRAPHY_IDS)
     fact_by_key = {fact.fact_key: fact for fact in facts}
 
-    compiled = cps_asec_source_plan(overview, mappings, facts, require_fns_alignments=True)
-    plan, aligned_facts = compiled
-    # The same gate as the full run: every January SNAP benefit anchor must be
-    # scoreable and every persons anchor executable with its benchmark, or the
-    # report would undercount silently. It returns the scored benefit anchors.
+    # The plan refuses, among other things, an executable age slice that splits
+    # a top-coded A_AGE code; report that as a failed check.
     try:
-        anchors = require_cps_asec_snap_anchors(
-            facts, plan, aligned_facts, income_year=compiled.income_year
-        )
+        compiled = cps_asec_source_plan(overview, mappings, facts, require_fns_alignments=True)
+    except ValueError as error:
+        raise VerificationFailure(f"the CPS ASEC source plan refused the facts: {error}") from error
+    plan, aligned_facts = compiled
+    # The same gate as the full run: every January SNAP benefit and persons
+    # anchor must be executable, be its group's anchor and carry its
+    # benchmark, or the report would undercount silently.
+    try:
+        require_cps_asec_snap_anchors(facts, plan, aligned_facts, income_year=compiled.income_year)
     except ValueError as error:
         raise VerificationFailure(str(error)) from error
+    anchor_period = TypedPeriod(kind="month", value=f"{compiled.income_year:04d}-01")
     snapshot_label = "unpinned-all-facts-" + hashlib.sha256(
         json.dumps(fact_inputs, sort_keys=True).encode()
     ).hexdigest()[:16]
@@ -945,8 +1059,10 @@ def build_coverage_report(
 
     # FNS's US Summary row less the 51-state benchmark must be the Guam and
     # US Virgin Islands monthly benefits, read from the facts the run excludes:
-    # the total-benefit slice the national benchmark uses, exactly one fact
-    # per territory and month of the income year.
+    # the total-benefit slice the national benchmark uses (its unit, entity
+    # and level too, so a count or a household row cannot stand in for a
+    # dollar total), exactly one fact per territory and month of the income
+    # year.
     national_alignment = next(
         (
             item
@@ -963,6 +1079,9 @@ def build_coverage_report(
         if fact.geography_id in TERRITORY_GEOGRAPHY_IDS
         and fact.source == FNS_SOURCE
         and fact.measure == FNS_BENEFITS_MEASURE
+        and fact.unit == TERRITORY_FACT_UNIT
+        and fact.entity == TERRITORY_FACT_ENTITY
+        and fact.geography_level == TERRITORY_FACT_LEVEL
         and fact.period.kind == "month"
         and fact.period.value.startswith(f"{compiled.income_year:04d}-")
         and not fact.dimensions
@@ -979,7 +1098,9 @@ def build_coverage_report(
     unexpected_months = sorted(set(found_months) - expected_months)
     if missing_months or duplicated_months or unexpected_months:
         raise VerificationFailure(
-            "the territory check needs one FNS total benefit fact for each of Guam "
+            "the territory check needs one FNS total benefit fact "
+            f"({TERRITORY_FACT_UNIT}, {TERRITORY_FACT_ENTITY}, {TERRITORY_FACT_LEVEL} level, "
+            "no dimensions, the SNAP universe) for each of Guam "
             f"and the US Virgin Islands in each month of {compiled.income_year} "
             f"({len(expected_months)} facts), found {len(territory_facts)}; "
             f"missing: {_pairs(missing_months)}; duplicated: {_pairs(duplicated_months)}; "
@@ -1157,7 +1278,13 @@ def build_coverage_report(
             "declared_anchor_count": compiled.fns.to_dict()["declared_anchor_count"],
             # Cells scored after mapping; equals summary.score_eligible_cells.
             "score_eligible_cell_count": compiled.score_eligible_cell_count,
-            "snap_anchor_count": len(anchors),
+            # Executed January benefit anchors, scored or not (the gate above
+            # requires one for the nation and each state).
+            "snap_anchor_count": sum(
+                fact_by_key[cell.fact_key].measure == FNS_BENEFITS_MEASURE
+                and fact_by_key[cell.fact_key].period == anchor_period
+                for cell in executable
+            ),
             "fns_group_statuses": compiled.fns.to_dict()["group_statuses"],
             "territory_difference": {
                 "us_summary_less_51_state_benchmark": str(territory_difference),
@@ -1269,10 +1396,27 @@ def _headline(
     group = next(
         group for group in build_run_groups((template,)) if template.fact_key in group.fact_keys
     )
-    estimate = estimate_with_sdr(query, runner.prepare(group))
-    state_estimates = sum((result_by_key[cell.fact_key].estimate for cell in states), Decimal(0))
-    if state_estimates != estimate.estimate:
-        raise VerificationFailure(f"{mapping_id}: national estimate is not the sum of the states")
+    prepared = runner.prepare(group)
+    estimate = estimate_with_sdr(query, prepared)
+    # Compare the integer point totals the estimates are divided from, not
+    # the estimates: each is its point total over the statistic's
+    # point_denominator (1,200 for TANF) rounded to Decimal's 28 digits, so
+    # the rounded state quotients can sum to one last digit more or less than
+    # the national quotient while the totals agree exactly. The execution
+    # results carry only the quotient; the prepared aggregate the states were
+    # read from carries the points.
+    statistic = template.query.value_expression
+    statistic = ENTITY_ONES[prepared.entity] if statistic == "__ones__" else statistic
+
+    def point_total(geography_id: str) -> int:
+        return int(prepared.points[prepared.row_index[(statistic, geography_id, ALL_AGES)]])
+
+    state_points = sum(point_total(fact_by_key[cell.fact_key].geography_id) for cell in states)
+    if state_points != point_total(US_GEOID):
+        raise VerificationFailure(
+            f"{mapping_id}: the 51 state point totals sum to {state_points}, not the "
+            f"national {point_total(US_GEOID)}"
+        )
     benchmark = sum((score_by_key[cell.fact_key].benchmark_value for cell in states), Decimal(0))
     return [
         {
@@ -1413,7 +1557,15 @@ def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     parser.add_argument("--aggregates", required=True, type=Path)
     parser.add_argument("--release", type=int, default=2026, choices=(2025, 2026))
-    parser.add_argument("--fns-facts", type=Path, default=FNS_FIXTURE)
+    parser.add_argument(
+        "--fns-facts",
+        type=Path,
+        default=FNS_FIXTURE,
+        help=(
+            "FNS monthly facts JSONL; a manifest.json beside it must record its "
+            "normalized_facts_sha256 and fact_count"
+        ),
+    )
     parser.add_argument(
         "--all-facts",
         type=Path,

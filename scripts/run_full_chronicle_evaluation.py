@@ -215,7 +215,8 @@ def cps_asec_period_alignment_summary(
             declaration.score_eligible for declaration in plan.alignments
         ),
         # The cells this run scores after mapping: FNS anchors of exactly
-        # mapped measures plus the native-period exact cells.
+        # mapped measures plus the native-period exact cells. Zero since the
+        # 2026-11-30 definitional audit, which left no CPS ASEC mapping exact.
         "score_eligible_cell_count": sum(
             row.score_eligible
             for row in capabilities
@@ -225,8 +226,9 @@ def cps_asec_period_alignment_summary(
         "alignment_model_counts": dict(
             sorted(Counter(row.alignment_model for row in aligned_facts).items())
         ),
-        # The score-eligible January SNAP benefit anchors; the gate also
-        # required every SNAP persons anchor, which is shown unscored.
+        # The score-eligible January SNAP anchors, those of an exactly mapped
+        # measure: none while both SNAP mappings are approximate. The gate
+        # still required every benefits and persons anchor, nation and states.
         "fns_snap_anchor_fact_keys": list(anchor_fact_keys),
         "compiler_diagnostics": compiler_diagnostics,
     }
@@ -325,9 +327,9 @@ def _run_us(
         )
         print(
             f"Compiled {len(cps_asec_plan.alignments):,} raw CPS ASEC period "
-            f"alignments; {len(cps_asec_anchor_fact_keys)} January FNS SNAP "
-            "benefit anchors are score-eligible, and every January SNAP "
-            "persons anchor is benchmarked and shown unscored.",
+            "alignments; every January FNS SNAP benefits and persons anchor, "
+            "nation and 51 states, is executable and benchmarked, and "
+            f"{len(cps_asec_anchor_fact_keys)} of them are score-eligible.",
             flush=True,
         )
 
@@ -826,22 +828,32 @@ def _run_us(
         summary["cps_asec_2026_inputs"] = {
             **cps_asec_input_manifest,
             "interpretation": (
-                "Native public-use CPS ASEC 2026 (income year 2025). Exact "
-                "mappings (FNS calendar-2025 SNAP benefits, BEA NIPA Social "
-                "Security, unemployment insurance and veterans' benefits, "
-                "national BEA wages) are scored; for SNAP benefits only the "
-                "January anchor of each calendar-2025 group is scored, and "
-                "the other eleven months repeat its comparison. Approximate "
-                "mappings, with a concept, construction or period difference, "
-                "are executed and published with their error but not scored; "
-                "SNAP persons are approximate because the survey side assumes "
+                "Native public-use CPS ASEC 2026 (income year 2025). A mapping "
+                "is scored only when it is exact: the same quantity for the "
+                "same period, with the survey universe as the only "
+                "difference. After the 2026-11-30 definitional audit no "
+                "mapping is exact, so no cell is scored; every mapped cell is "
+                "executed and published with its error. SNAP benefits differ "
+                "in attribution (the survey credits the interview state, FNS "
+                "the issuing state, and the national benchmark leaves out "
+                "Guam and US Virgin Islands issuance); SNAP persons assume "
                 "every covered person was covered in every month the "
-                "household received SNAP. Population "
-                "estimates are related to the survey weighting controls; the "
-                "other comparisons are external validation. The survey "
-                "universe (no one in an institution or who died before the "
-                "interview; income questions for people 15 and older) is "
-                "documented, not adjusted."
+                "household received SNAP; BEA Social Security includes lump "
+                "sums, veterans' benefits include in-kind VA Community Care, "
+                "unemployment compensation on the survey side includes "
+                "supplemental and strike benefits, and BEA wages include pay "
+                "in kind and are counted when earned. TANF_PERSON_MONTHS is "
+                "average monthly persons 15 and older receiving any cash "
+                "public assistance among those who reported TANF (its "
+                "serialized definition above still says adult TANF payees), "
+                "against ACF families in fiscal 2025. For SNAP, the January "
+                "fact of each calendar-2025 group is its anchor and the other "
+                "eleven months repeat its comparison. Population estimates "
+                "are related to the survey weighting controls; the other "
+                "comparisons are external validation. The survey universe (no "
+                "one in an institution or who died before the interview; "
+                "income questions for people 15 and older) is documented, not "
+                "adjusted."
             ),
             "uncertainty": (
                 "Every estimate carries a successive difference replicate "

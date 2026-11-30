@@ -12,7 +12,7 @@ from .adapters.microcosm import (
     MICROCOSM_RELEASE,
     verify_release_calibration_diagnostics,
 )
-from .contracts import CapabilityResult, ExecutionMethod, FactContract
+from .contracts import CapabilityResult, ExecutionMethod, FactContract, MappingQuality
 from .cps_asec_alignments import (
     CPS_ASEC_ALIGNMENT_COMPILER,
     cps_asec_source_plan,
@@ -446,6 +446,13 @@ def verification_gate(
     failures: list[dict[str, str | None]] = []
     testable = 0
     matched = 0
+    # Only the Raw CPS ASEC source verifies against approximately mapped facts
+    # (its SNAP anchors after the 2026-11-30 definitional audit). Every other
+    # integration's verification facts must still be score-eligible, so one
+    # whose mapping drifts to approximate still blocks its review.
+    approximate_testable = (
+        overview.alignment_policy.get("compiler") == CPS_ASEC_ALIGNMENT_COMPILER
+    )
     for original in expected:
         identity = original.semantic_fact_key or original.fact_key
         fact = candidates.get(original.fact_key)
@@ -464,7 +471,17 @@ def verification_gate(
             continue
         matched += 1
         capability = capabilities[fact.fact_key]
-        if _result_capable(capability) and capability.score_eligible:
+        # Testable: the fact executes and is score-eligible. For the Raw CPS
+        # ASEC source an approximately mapped fact is executed and shown with
+        # its error but never scored, so score eligibility is not asked of it
+        # there; an exact fact that loses eligibility still fails.
+        if _result_capable(capability) and (
+            capability.score_eligible
+            or (
+                approximate_testable
+                and capability.mapping_quality is MappingQuality.APPROXIMATE
+            )
+        ):
             testable += 1
         else:
             failures.append(
@@ -610,10 +627,11 @@ def _plan_for_facts(
 ) -> SourcePlan:
     policy = overview.alignment_policy
     if policy.get("compiler") == CPS_ASEC_ALIGNMENT_COMPILER:
-        # The run builds the same plan, so the review sees its alignments. The
-        # candidate snapshot must also pass the run's SNAP anchor gate, or the
-        # review could approve a re-pin the run refuses; the baseline snapshot
-        # may predate the monthly FNS facts.
+        # The run builds the same plan, so the review sees its alignments and
+        # refuses, as the run does, an executable age bound that splits an
+        # A_AGE top code. The candidate snapshot must also pass the run's SNAP
+        # anchor gate, or the review could approve a re-pin the run refuses;
+        # the baseline snapshot may predate the monthly FNS facts.
         compiled = cps_asec_source_plan(overview, mappings, facts)
         if candidate:
             require_cps_asec_snap_anchors(

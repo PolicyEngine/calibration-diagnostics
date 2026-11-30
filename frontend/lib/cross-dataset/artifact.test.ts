@@ -414,9 +414,11 @@ test("the approximate filter reads projected pages of an index without the appro
       evaluable_projected: [1, 2],
     };
   });
+  // Three cells match and the bundle's page size is 2, so ask for one page of 3.
   const shared = await sharedPage.reader.facts({
     source: "microcosm",
     status: "approximate_mapping",
+    pageSize: 3,
   });
   expect(shared.rows.map((row) => row.fact_key)).toEqual(["fact-a", "fact-b", "fact-c"]);
   expect(shared.total).toBe(3);

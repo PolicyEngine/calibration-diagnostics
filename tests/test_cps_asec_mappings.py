@@ -35,16 +35,23 @@ SSI_UNDER_18 = "ledger.aggregate_fact.v2:71d904cf7405557c6af27ee7"
 SSI_ALL_AGES = "ledger.aggregate_fact.v2:e41104b5f07e3a2d9fa0dffa"
 PREFIX = "census-cps-asec-"
 
-# Design §6: statistic, run entity, quality, calibration exposure.
+# Design §6: statistic, run entity, quality, calibration exposure. The
+# 2026-11-30 definitional audit left no mapping exact.
 DESIGN = {
-    "snap-benefits": ("HFDVAL", "household", "exact", "external_validation"),
+    # Approximate: the survey credits the interview state, FNS the issuing
+    # state; nationally the benchmark leaves out Guam and USVI issuance.
+    "snap-benefits": ("HFDVAL", "household", "approximate", "external_validation"),
     # Approximate: HFOODNO x HFOODMO assumes full-month coverage of every
     # covered person, a construction difference.
     "snap-persons": ("SNAP_PERSON_MONTHS", "household", "approximate", "external_validation"),
-    "bea-nipa-social-security": ("SS_VAL", "person", "exact", "external_validation"),
-    "bea-nipa-unemployment": ("UC_VAL", "person", "exact", "external_validation"),
-    "bea-nipa-veterans": ("VET_VAL", "person", "exact", "external_validation"),
-    "bea-regional-wages-national": ("WSAL_VAL", "person", "exact", "external_validation"),
+    # Approximate: BEA includes lump sums (death payments, SSFA back pay).
+    "bea-nipa-social-security": ("SS_VAL", "person", "approximate", "external_validation"),
+    # Approximate: UC_VAL includes supplemental and union strike benefits.
+    "bea-nipa-unemployment": ("UC_VAL", "person", "approximate", "external_validation"),
+    # Approximate: BEA includes in-kind VA Community Care and non-VA payments.
+    "bea-nipa-veterans": ("VET_VAL", "person", "approximate", "external_validation"),
+    # Approximate: BEA wages include pay in kind and are counted when earned.
+    "bea-regional-wages-national": ("WSAL_VAL", "person", "approximate", "external_validation"),
     "bea-regional-wages-states": ("WSAL_VAL", "person", "approximate", "external_validation"),
     "bea-nipa-interest": ("INT_VAL", "person", "approximate", "external_validation"),
     "bea-nipa-dividends": ("DIV_VAL", "person", "approximate", "external_validation"),
@@ -59,7 +66,9 @@ DESIGN = {
     "ssi-recipients": ("SSI_RECIPIENTS", "person", "approximate", "external_validation"),
     "tanf-families": ("TANF_PERSON_MONTHS", "person", "approximate", "external_validation"),
 }
-EXACT_SCORED = {
+# The four national BEA cells and the 52 SNAP benefit anchors were scored
+# before the audit; every one is now executed and shown unscored.
+FORMERLY_SCORED = {
     PREFIX + name
     for name in (
         "bea-nipa-social-security",
@@ -71,6 +80,7 @@ EXACT_SCORED = {
 SNAP_BENEFITS = PREFIX + "snap-benefits"
 SNAP_PERSONS = PREFIX + "snap-persons"
 SNAP = {SNAP_BENEFITS, SNAP_PERSONS}
+CMS_MAPPINGS = {PREFIX + name for name in ("medicaid-total", "medicaid-chip-total", "chip-total")}
 
 
 def _fact(
@@ -175,17 +185,17 @@ def _cms(key: str, measure: str) -> FactContract:
 SYNTHETIC = {
     "ss": (
         _nipa("ss", "bea_nipa.social_security_benefits", "W823RC", "personal_current_transfer_receipts"),
-        CapabilityStatus.DIRECT,
+        CapabilityStatus.APPROXIMATE,
         "bea-nipa-social-security",
     ),
     "uc": (
         _nipa("uc", "bea_nipa.unemployment_insurance_benefits", "W825RC", "personal_current_transfer_receipts"),
-        CapabilityStatus.DIRECT,
+        CapabilityStatus.APPROXIMATE,
         "bea-nipa-unemployment",
     ),
     "vet": (
         _nipa("vet", "bea_nipa.veterans_benefits", "W826RC", "personal_current_transfer_receipts"),
-        CapabilityStatus.DIRECT,
+        CapabilityStatus.APPROXIMATE,
         "bea-nipa-veterans",
     ),
     "interest": (
@@ -210,7 +220,7 @@ SYNTHETIC = {
     ),
     "wages-us": (
         _regional("wages-us", "bea_regional.wages_and_salaries", "United States", 50, US_GEOID),
-        CapabilityStatus.DIRECT,
+        CapabilityStatus.APPROXIMATE,
         "bea-regional-wages-national",
     ),
     "wages-al": (
@@ -380,6 +390,19 @@ def test_mappings_follow_the_design_table(registry) -> None:
         for mapping in registry.mappings
         if mapping.mapping_id != PREFIX + "ssi-recipients"
     )
+    # No mapping is exact after the 2026-11-30 audit.
+    assert {mapping.mapping_quality for mapping in registry.mappings} == {
+        MappingQuality.APPROXIMATE
+    }
+    # The CMS mappings cover only the reviewed December 2025 period; no other
+    # mapping restricts its period.
+    for mapping in registry.mappings:
+        expected = (
+            frozenset({"month:2025-12"})
+            if mapping.mapping_id in CMS_MAPPINGS
+            else frozenset()
+        )
+        assert mapping.selector.periods == expected, mapping.mapping_id
 
 
 # ---------------------------------------------------------------------------
@@ -413,45 +436,43 @@ def test_each_mapping_classifies_its_fact(classified, name: str) -> None:
         assert fact.fact_key not in classified["aligned"]
 
 
-def test_only_snap_benefit_anchors_and_four_bea_cells_are_scored(classified) -> None:
+def test_no_cell_is_scored_and_every_snap_anchor_is_shown(classified) -> None:
     facts = classified["facts"]
     aligned = classified["aligned"]
     cells = classified["cells"].values()
-    scored = [cell for cell in cells if cell.score_eligible]
-    snap_scored = [cell for cell in scored if cell.mapping_id in SNAP]
     geographies = {US_GEOID, *STATE_GEOIDS}
 
-    assert len(scored) == 52 + 4
-    assert {cell.mapping_id for cell in scored} == {SNAP_BENEFITS} | EXACT_SCORED
-    assert {cell.fact_key for cell in scored if cell.mapping_id in EXACT_SCORED} == {
-        "ss",
-        "uc",
-        "vet",
-        "wages-us",
-    }
-    # SNAP benefits: the January anchor of each of the 52 groups.
-    assert all(facts[cell.fact_key].period.value == "2025-01" for cell in snap_scored)
-    assert all(facts[cell.fact_key].measure == FNS_BENEFITS_MEASURE for cell in snap_scored)
-    assert {facts[cell.fact_key].geography_id for cell in snap_scored} == geographies
-    # SNAP persons are approximate (the construction assumes full-month coverage
-    # of every covered person): every month executes against its calendar-2025
-    # benchmark and the 52 January anchors are shown, but nothing is scored.
-    persons = [cell for cell in cells if cell.mapping_id == SNAP_PERSONS]
-    assert len(persons) == 52 * 12
-    for cell in persons:
-        assert facts[cell.fact_key].measure == FNS_PERSONS_MEASURE
-        assert cell.mapping_quality is MappingQuality.APPROXIMATE
-        assert cell.status is CapabilityStatus.PROJECTED
+    # Before the audit the 52 SNAP benefit anchors and the four national BEA
+    # cells were scored. All are approximate now, so none is.
+    assert [cell.fact_key for cell in cells if cell.score_eligible] == []
+    for key in ("ss", "uc", "vet", "wages-us"):
+        cell = classified["cells"][key]
+        assert cell.mapping_id in FORMERLY_SCORED
         assert cell.query is not None
-        assert cell.fact_key in aligned
-        assert cell.score_eligible is False
-    persons_anchors = [
-        facts[cell.fact_key]
-        for cell in persons
-        if aligned[cell.fact_key].metadata["independent_group_score"]
-    ]
-    assert {fact.period.value for fact in persons_anchors} == {"2025-01"}
-    assert sorted(fact.geography_id for fact in persons_anchors) == sorted(geographies)
+        assert cell.status is CapabilityStatus.APPROXIMATE
+    # Both SNAP measures: every month of the nation and 51 states executes
+    # against its calendar-2025 benchmark, and the January fact is each
+    # group's anchor, shown but not scored.
+    for mapping_id, measure in (
+        (SNAP_BENEFITS, FNS_BENEFITS_MEASURE),
+        (SNAP_PERSONS, FNS_PERSONS_MEASURE),
+    ):
+        rows = [cell for cell in cells if cell.mapping_id == mapping_id]
+        assert len(rows) == 52 * 12, mapping_id
+        for cell in rows:
+            assert facts[cell.fact_key].measure == measure
+            assert cell.mapping_quality is MappingQuality.APPROXIMATE
+            assert cell.status is CapabilityStatus.PROJECTED
+            assert cell.query is not None
+            assert cell.fact_key in aligned
+            assert cell.score_eligible is False
+        anchors = [
+            facts[cell.fact_key]
+            for cell in rows
+            if aligned[cell.fact_key].metadata["independent_group_score"]
+        ]
+        assert {fact.period.value for fact in anchors} == {"2025-01"}, mapping_id
+        assert sorted(fact.geography_id for fact in anchors) == sorted(geographies)
     # The other eleven months execute against the same benchmark, unscored.
     repeats = [
         cell
@@ -460,9 +481,79 @@ def test_only_snap_benefit_anchors_and_four_bea_cells_are_scored(classified) -> 
     ]
     assert len(repeats) == 2 * 52 * 11
     assert all(cell.query is not None and not cell.score_eligible for cell in repeats)
-    for cell in cells:
-        if cell.mapping_quality is MappingQuality.APPROXIMATE:
-            assert cell.score_eligible is False
+
+
+def test_cms_mappings_execute_only_december_2025(registry) -> None:
+    """A calendar-2025 CMS fact is not executed as a native comparison.
+
+    The planner treats calendar 2025 as the survey's native period, so without
+    the selector's period restriction a calendar-2025 CMS enrollment fact would
+    execute against coverage at the 2026 interview with no period gap shown.
+    Restricted to month:2025-12, it matches no mapping (mapping_not_found, the
+    integration's refusal for a period it has not reviewed).
+    """
+
+    overview = load_integration_overview(INTEGRATION / "overview.yaml")
+    measures = (
+        "cms_medicaid.total_medicaid_enrollment",
+        "cms_medicaid.total_medicaid_chip_enrollment",
+        "cms_medicaid.total_chip_enrollment",
+    )
+    calendar = [
+        replace(_cms(f"cms-cy-{index}", measure), period=TypedPeriod.parse("calendar_year:2025"))
+        for index, measure in enumerate(measures)
+    ]
+    december = [_cms(f"cms-dec-{index}", measure) for index, measure in enumerate(measures)]
+    facts = (*calendar, *december)
+    plan, _ = cps_asec_source_plan(overview, registry, facts)
+    cells = {
+        cell.fact_key: cell
+        for cell in build_full_capability_matrix(facts, [plan], snapshot_id="synthetic")
+    }
+
+    for fact in calendar:
+        cell = cells[fact.fact_key]
+        assert cell.query is None, fact.measure
+        assert cell.mapping_id is None
+        assert cell.status is CapabilityStatus.UNSUPPORTED_CONCEPT
+        assert cell.reason_code == "mapping_not_found"
+        assert cell.score_eligible is False
+        assert cell.period_treatment is not PeriodTreatment.NATIVE
+    # December 2025 still executes through its unadjusted alignment.
+    for fact in december:
+        cell = cells[fact.fact_key]
+        assert cell.query is not None
+        assert cell.mapping_id in CMS_MAPPINGS
+        assert cell.period_treatment is PeriodTreatment.ALIGNED_FACT
+        assert cell.score_eligible is False
+
+
+@pytest.mark.parametrize(
+    ("bounds", "code"),
+    [
+        ((_age(">=", 82),), 80),
+        ((_age(">=", 80), _age("<", 83)), 80),
+        ((_age(">=", 90),), 85),
+    ],
+)
+def test_plan_refuses_an_age_bound_that_splits_a_top_code(registry, bounds, code) -> None:
+    """chronicle review and the full run build this plan, so both refuse it."""
+
+    overview = load_integration_overview(INTEGRATION / "overview.yaml")
+    split = _fact(
+        "pep-split",
+        "census_pep",
+        "census_pep.resident_population",
+        "calendar_year:2025",
+        constraints=({"domain": "resident_population"}, *bounds),
+        provenance_class="census",
+    )
+    whole = SYNTHETIC["pep-80-84"][0]
+
+    # Whole codes plan; the split one is refused before anything executes.
+    cps_asec_source_plan(overview, registry, (whole,))
+    with pytest.raises(ValueError, match=rf"pep-split: .*splits top-coded A_AGE code {code}"):
+        cps_asec_source_plan(overview, registry, (whole, split))
 
 
 def test_ssi_rows_outside_the_income_universe_are_refused(classified) -> None:
@@ -484,32 +575,28 @@ def test_committed_coverage_report_follows_the_scoring_rule(registry) -> None:
     rows = {row["mapping_id"]: row for row in payload["mappings"]}
     columns = payload["fact_rows"]["columns"]
     fact_rows = [dict(zip(columns, row)) for row in payload["fact_rows"]["rows"]]
-    # The 52 SNAP benefit anchors and the four national BEA cells; SNAP persons
-    # are approximate and contribute none.
-    expected_scored = {SNAP_BENEFITS: 52}
-    expected_scored |= {mapping_id: 1 for mapping_id in EXACT_SCORED}
+    # The coordinator regenerates this report with the verifier after the
+    # 2026-11-30 audit: every mapping is approximate, so nothing is scored.
 
     assert set(rows) == {mapping.mapping_id for mapping in registry.mappings}
     for mapping in registry.mappings:
         row = rows[mapping.mapping_id]
         assert row["statistic"] == mapping.source_expression
-        assert row["mapping_quality"] == mapping.mapping_quality.value
+        assert row["mapping_quality"] == mapping.mapping_quality.value == "approximate"
         assert row["calibration_exposure"] == mapping.calibration_exposure.value
-        assert row["score_eligible_cells"] == expected_scored.get(mapping.mapping_id, 0)
-        if mapping.mapping_quality is MappingQuality.APPROXIMATE:
-            assert row["score_eligible_cells"] == 0
-            assert not any(item["score_eligible"] for item in row["headline"])
-    assert payload["summary"]["score_eligible_cells"] == sum(expected_scored.values()) == 56
-    assert rows[SNAP_PERSONS]["mapping_quality"] == "approximate"
+        assert row["score_eligible_cells"] == 0
+        assert not any(item["score_eligible"] for item in row["headline"])
+    assert payload["summary"]["score_eligible_cells"] == 0
+    for mapping_id in FORMERLY_SCORED:
+        # The national BEA cells are still executed and shown.
+        assert [row["mapping_id"] for row in fact_rows].count(mapping_id) == 1
     for row in fact_rows:
-        if row["score_eligible"]:
-            assert row["mapping_id"] in {SNAP_BENEFITS} | EXACT_SCORED
+        assert row["score_eligible"] is False
         if row["mapping_id"] in SNAP:
             # Only anchors are listed; each carries its eleven repeat months.
-            # Persons anchors are shown unscored.
             assert row["period"] == "month:2025-01"
             assert len(row["repeat_months"]) == 11
-            assert row["score_eligible"] is (row["mapping_id"] == SNAP_BENEFITS)
+    assert sum(row["mapping_id"] == SNAP_BENEFITS for row in fact_rows) == 52
     assert sum(row["mapping_id"] == SNAP_PERSONS for row in fact_rows) == 52
     ssi = [row for row in fact_rows if row["mapping_id"] == PREFIX + "ssi-recipients"]
     assert sorted(row["age"] for row in ssi) == ["age < 65 and age >= 18", "age >= 65"]

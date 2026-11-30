@@ -75,8 +75,18 @@ pinned release and the adapter's own statistics: its schema, release, source
 ID and dataset version must match the registry; the zip's SHA-256 and each
 member's filename, SHA-256 and record count must equal the `RELEASES` record;
 its statistic definitions must equal `STATISTICS`; and its output hash and row
-count must match the parquet. Execution takes each statistic's
-`point_denominator` and age grain from `STATISTICS`, not from the manifest.
+count must match the parquet. The parquet must also be exactly the adapter's
+statistic grid (`aggregate_grid()`), which comes from `STATISTICS`,
+`GEOGRAPHIES` and `AGE_CODES` alone, not from the sidecar: one all-ages row per
+statistic and geography, plus one row per geography and `A_AGE` code for each
+age-grain statistic. With 19 statistics without an age grain, 2 with one
+(`PERSONS`, `SSI_RECIPIENTS`), 52 geographies and 82 age codes, that is 9,620
+rows, the count both built sidecars record. The runner refuses a parquet with
+another row count, without one of the four key columns, or whose
+(entity, statistic, geography, age) keys differ from the grid, so a dropped,
+repeated or substituted row fails when the runner is built, before any query
+reaches it. Execution takes each statistic's `point_denominator` and age grain
+from `STATISTICS`, not from the manifest.
 
 | Statistic | Entity | Value per record | Grain |
 |---|---|---|---|
@@ -91,10 +101,23 @@ count must match the parquet. Execution takes each statistic's
 | `SSI_RECIPIENTS` | person | `SSI_VAL > 0` | geography and age |
 | `NOW_CAID_YES`, `NOW_MCAID_YES`, `NOW_PCHIP_YES` | person | coverage at interview == 1 | geography |
 | `MRK_YES` | person | `MRK == 1` (marketplace coverage at any time in 2025) | geography |
-| `TANF_PERSON_MONTHS` | person | `PAW_MON` when `PAW_TYP` is 1 or 3 (÷ 12 = average monthly adult payees) | geography |
+| `TANF_PERSON_MONTHS` | person | `PAW_MON` when `PAW_TYP` is 1 or 3 (÷ 12 = average monthly persons 15 and older receiving any cash public assistance, among those who reported TANF) | geography |
 
 Household statistics use `HSUP_WGT` for the point and the reference person's
 (`PERRP` 40 or 41) replicate weights for the replicates.
+
+`TANF_PERSON_MONTHS` is not a count of TANF months. `PAW_MON` counts the months
+of any public assistance (2026 ASEC public-use data dictionary,
+`asec2026_ddl_pub_full.pdf`, PDF p. 60), and `PAW_TYP` 3 means TANF and
+another program (same file, PDF p. 58). The file has no TANF-only month count, so for
+a code-3 person, months of only general assistance, refugee cash or another
+cash program count as well. The income questions cover persons 15 and older,
+not adults only. The statistic's serialized definition in `STATISTICS` still
+ends "average monthly adult TANF payees": `to_manifest()` writes that string
+into the aggregate sidecar and the runner checks the sidecar against it, so
+changing the string would make both built aggregates fail that check until
+they are rebuilt. The code comment above the statistic, `mappings.yaml` and
+this page give what it measures.
 
 ## Coverage
 
@@ -103,35 +126,70 @@ the same quantity for the same period, and the only remaining difference is the
 survey universe: the civilian noninstitutional household population at the
 February-April 2026 interview, with income questions asked of people 15 and
 older. People in institutions, people who died or left before the interview,
-and that age cut are documented, not adjusted. A concept, construction or
-period difference makes a mapping **approximate**: the cell is executed and
-published with its estimate, uncertainty and error, but it is not scored. SNAP
-persons is the construction case (see [SNAP persons](#snap-persons)).
+and that age cut are documented, not adjusted. A concept, construction,
+attribution or period difference makes a mapping **approximate**: the cell is
+executed and published with its estimate, uncertainty and error, but it is not
+scored. A geographic attribution difference (which state, or whether a
+territory, gets a dollar) is not a universe difference.
+
+**No mapping is exact, so no cell is scored.** A definitional audit on
+2026-11-30 checked the five mappings then marked exact (SNAP benefits, Social
+Security, unemployment insurance, veterans' benefits and national wages)
+against the Census, FNS and BEA documentation. It found a difference other than
+the universe in each, so all five are now approximate. Every mapped cell still
+executes and is published with its estimate, uncertainty and error, and the
+full run still requires every 2025 FNS month of both SNAP measures for the
+nation and the 51 states (see [Period alignments](#period-alignments)).
 
 The mappings are in `integrations/census_cps_asec_2026/mappings.yaml`
-(`census-cps-asec-2026-chronicle-v1`).
+(`census-cps-asec-2026-chronicle-v1`); each mapping's comment there gives its
+reason.
 
 | Mapping | Chronicle facts | Statistic | Quality | Why |
 |---|---|---|---|---|
-| `census-cps-asec-snap-benefits` | FNS monthly SNAP benefits, 2025, nation and 51 states | `HFDVAL` | Exact; January scored | Calendar-2025 benefits on both sides |
-| `census-cps-asec-snap-persons` | FNS monthly SNAP persons, 2025, nation and 51 states | `SNAP_PERSON_MONTHS` | Approximate; executed, never scored | Average monthly participants in calendar 2025 on both sides, but the survey side assumes each covered person was covered in every month of receipt; see [SNAP persons](#snap-persons) |
-| `census-cps-asec-bea-nipa-social-security` | BEA NIPA Social Security benefits, 2025 | `SS_VAL` | Exact | Same benefit and year |
-| `census-cps-asec-bea-nipa-unemployment` | BEA NIPA unemployment insurance, 2025 | `UC_VAL` | Exact | Same benefit and year |
-| `census-cps-asec-bea-nipa-veterans` | BEA NIPA veterans' benefits, 2025 | `VET_VAL` | Exact | Same benefit and year |
-| `census-cps-asec-bea-regional-wages-national` | BEA regional wages and salaries, 2025, United States | `WSAL_VAL` | Exact | The national row involves no state allocation |
-| `census-cps-asec-bea-regional-wages-states` | BEA regional wages and salaries, 2025, 51 states | `WSAL_VAL` | Approximate | BEA counts state of work; the survey reports state of residence; no residence adjustment |
+| `census-cps-asec-snap-benefits` | FNS monthly SNAP benefits, 2025, nation and 51 states | `HFDVAL` | Approximate | Calendar-2025 benefits on both sides, but attributed differently: the survey credits a household's 2025 SNAP to its state at the 2026 interview, FNS to the state that issued it; the 51-state national benchmark leaves out Guam and US Virgin Islands issuance that people living in a state by the interview report; see [SNAP benefits](#snap-benefits) |
+| `census-cps-asec-snap-persons` | FNS monthly SNAP persons, 2025, nation and 51 states | `SNAP_PERSON_MONTHS` | Approximate | Average monthly participants in calendar 2025 on both sides, but the survey side assumes each covered person was covered in every month of receipt; see [SNAP persons](#snap-persons) |
+| `census-cps-asec-bea-nipa-social-security` | BEA NIPA Social Security benefits, 2025 | `SS_VAL` | Approximate | Both are OASDI only, gross of Medicare premiums, for calendar 2025, but BEA's line includes lump sums: survivors' death payments and the 2025 Social Security Fairness Act retroactive payments. The survey builds the year's amount from regular payments and asks about back pay only for SSDI |
+| `census-cps-asec-bea-nipa-unemployment` | BEA NIPA unemployment insurance, 2025 | `UC_VAL` | Approximate | The survey amount also includes employer supplemental unemployment benefits and union strike benefits; BEA counts government unemployment insurance only |
+| `census-cps-asec-bea-nipa-veterans` | BEA NIPA veterans' benefits, 2025 | `VET_VAL` | Approximate | BEA's line includes VA Community Care payments to private health providers (in kind, about 16% of the 2025 total), state and local veterans' payments, life insurance death claims, and tuition and vehicle grants; `VET_VAL` is cash a person received from the VA |
+| `census-cps-asec-bea-regional-wages-national` | BEA regional wages and salaries, 2025, United States | `WSAL_VAL` | Approximate | BEA wages include pay in kind (employer meals, lodging and transit subsidies, military in-kind allowances), severance, and jury and reserve pay, and are counted when earned; the survey counts cash wages received and puts severance, jury and reserve pay in other income. The national row is also a place-of-work total, with border commuters from Canada and Mexico, a universe difference |
+| `census-cps-asec-bea-regional-wages-states` | BEA regional wages and salaries, 2025, 51 states | `WSAL_VAL` | Approximate | As for the national row, and BEA counts state of work while the survey reports state of residence; no residence adjustment |
 | `census-cps-asec-bea-nipa-interest` | BEA NIPA personal interest income, 2025 | `INT_VAL` | Approximate | NIPA includes imputed interest no household reports, and its persons include nonprofit institutions |
 | `census-cps-asec-bea-nipa-dividends` | BEA NIPA personal dividend income, 2025 | `DIV_VAL` | Approximate | NIPA persons include nonprofit institutions, which the survey does not interview |
 | `census-cps-asec-bea-nipa-nonfarm-proprietors` | BEA NIPA nonfarm proprietors' income, 2025 | `SEMP_VAL` | Approximate | NIPA applies inventory valuation and capital consumption adjustments |
 | `census-cps-asec-bea-nipa-farm-proprietors` | BEA NIPA farm proprietors' income, 2025 | `FRSE_VAL` | Approximate | As for nonfarm proprietors |
 | `census-cps-asec-bea-regional-proprietors` | BEA regional proprietors' income, 2025, nation and 51 states | `PROPRIETOR_VAL` | Approximate | Adjusted BEA concept; state of work |
 | `census-cps-asec-pep-population` | Census population estimates, calendar 2025, nation and states by age | `PERSONS` | Approximate | Mainly civilian noninstitutional at March 2026 vs resident population at July 1, 2025 |
-| `census-cps-asec-medicaid-total` | CMS total Medicaid enrollment, December 2025, states | `NOW_CAID_YES` | Approximate | December enrollment vs coverage at the 2026 interview |
-| `census-cps-asec-medicaid-chip-total` | CMS total Medicaid and CHIP enrollment, December 2025, states | `NOW_MCAID_YES` | Approximate | As above |
-| `census-cps-asec-chip-total` | CMS total CHIP enrollment, December 2025, states | `NOW_PCHIP_YES` | Approximate | As above |
+| `census-cps-asec-medicaid-total` | CMS total Medicaid enrollment, December 2025 only, states | `NOW_CAID_YES` | Approximate | December enrollment vs coverage at the 2026 interview; see [CMS enrollment: December 2025 only](#cms-enrollment-december-2025-only) |
+| `census-cps-asec-medicaid-chip-total` | CMS total Medicaid and CHIP enrollment, December 2025 only, states | `NOW_MCAID_YES` | Approximate | As above |
+| `census-cps-asec-chip-total` | CMS total CHIP enrollment, December 2025 only, states | `NOW_PCHIP_YES` | Approximate | As above |
 | `census-cps-asec-aca-marketplace` | CMS marketplace effectuated enrollment, 2025, states | `MRK_YES` | Approximate | Average monthly effectuated enrollment vs coverage at any time in 2025 |
 | `census-cps-asec-ssi-recipients` | SSA federal SSI recipients, December 2025, ages 18-64 and 65+ | `SSI_RECIPIENTS` | Approximate | December federal payment recipients vs anyone with SSI income in 2025 |
-| `census-cps-asec-tanf-families` | ACF average monthly TANF families, fiscal 2025, nation and states | `TANF_PERSON_MONTHS` | Approximate | Families vs adult payees; fiscal vs calendar year |
+| `census-cps-asec-tanf-families` | ACF average monthly TANF families, fiscal 2025, nation and states | `TANF_PERSON_MONTHS` | Approximate | ACF counts families; the survey side is average monthly persons 15 and older receiving any cash public assistance, among those who reported TANF, and for someone who also got another cash program it counts months of only that program; fiscal vs calendar 2025 |
+
+### SNAP benefits
+
+The survey asks what SNAP the household's current members received in 2025 and
+credits all of it to the state where the household lived at the 2026 interview
+(`GESTFIPS`). FNS credits each month's benefits to the state agency that issued
+them. A household that got SNAP in one state and moved to another before the
+interview counts in different states on the two sides. The movers are inside
+the survey universe, so this is an attribution difference, and every state
+cell is approximate. Its size is not measured; that needs the microdata.
+
+Nationally, interstate movers net out, but the benchmark is the 50 states and
+DC, not FNS's US Summary row, which also includes Guam and the US Virgin
+Islands. The survey question puts no limit on where the SNAP was received, so
+a person who got SNAP from Guam or the US Virgin Islands in 2025 and lived in a
+state by the interview reports it (this follows from the two definitions; no
+source states it). That is at most the two territories' whole
+calendar-2025 issuance, $202,402,626, or 0.22% of the benchmark, but it is an
+attribution difference too, so the national cell is approximate as well.
+Against the US Summary row, all 53 SNAP agencies, the remaining differences
+would be the universe and reporting error, and the national cell would be
+exact; that would need the national benchmark switched to that row, which this
+source has not done. Whether FNS's monthly cost includes Disaster SNAP is not
+settled by FNS's documentation, so it is not counted as a difference.
 
 ### SNAP persons
 
@@ -151,6 +209,25 @@ uncertainty and error, but none is scored. A full run still requires every
 persons group to be complete (see [Period alignments](#period-alignments)).
 The verifier's mapping note and the mapping's comment in `mappings.yaml` say
 the same.
+
+### CMS enrollment: December 2025 only
+
+The overview makes calendar 2025 native for the whole source, so without a
+period restriction a calendar-2025 CMS enrollment fact would plan as a native
+comparison against coverage at the 2026 interview, and the period gap would not
+show. The three CMS Medicaid and CHIP mappings therefore carry
+`periods: [month:2025-12]` in their selectors, the one period the reviewed
+unadjusted alignment covers. `periods` is an optional selector field
+(`ChronicleSelector` in `evaluation_harness/mappings.py`): it takes canonical
+typed periods, and a fact matches only if its period is one of them. Left out,
+it matches every period, as in every other mapping. A calendar-2025 CMS fact
+now matches no mapping: it is not executed and is counted as
+`mapping_not_found` ("No reviewed mapping for this measure"), not as
+`period_not_supported`. A fact for a period the source has no path to at all,
+such as December 2024, is still `period_not_supported`, because the planner
+checks the period before the mapping. The facts in this run hold no
+calendar-2025 enrollment fact for these three measures, so the counts below do
+not change.
 
 ### Executed and scored counts
 
@@ -183,10 +260,9 @@ omits eight packages from sources a mapping selects:
   selections and APTC consumers, which no mapping selects.
 
 After the run drops 154 Guam and US Virgin Islands facts, 1,636 of the 13,247
-classified facts execute and 56 are score-eligible: the 52 January benefit
-anchors and the national Social Security, unemployment insurance, veterans'
-benefits and wages cells. The 52 January persons anchors execute but are not
-scored, because the persons mapping is approximate. The 1,636
+classified facts execute and none is score-eligible, because no mapping is
+exact. The 104 January anchors, 52 for SNAP benefits and 52 for SNAP persons,
+execute and carry their calendar-2025 benchmarks, unscored. The 1,636
 executable cells include 1,144 repeat months, the eleven non-January months of
 each of the 104 FNS benefit and persons groups, which carry their anchor's
 estimate and benchmark, so the 1,636 cells make 492 distinct comparisons. The
@@ -196,30 +272,40 @@ age-bounded cells splits a top code. Four cells estimate zero because no sample
 record matches: CHIP enrollment in Ohio and TANF families in Indiana, Montana
 and Wyoming.
 
-| Mapping | Executed | Score-eligible | Estimate / benchmark |
-|---|---:|---:|---:|
-| `census-cps-asec-snap-benefits` | 624 | 52 | 0.449 |
-| `census-cps-asec-snap-persons` | 624 | 0 | 0.507 |
-| `census-cps-asec-bea-nipa-social-security` | 1 | 1 | 0.850 |
-| `census-cps-asec-bea-nipa-unemployment` | 1 | 1 | 0.639 |
-| `census-cps-asec-bea-nipa-veterans` | 1 | 1 | 0.572 |
-| `census-cps-asec-bea-regional-wages-national` | 1 | 1 | 0.973 |
-| `census-cps-asec-bea-regional-wages-states` | 51 | 0 | 0.973 (51 states summed) |
-| `census-cps-asec-bea-nipa-interest` | 1 | 0 | 0.391 |
-| `census-cps-asec-bea-nipa-dividends` | 1 | 0 | 0.133 |
-| `census-cps-asec-bea-nipa-nonfarm-proprietors` | 1 | 0 | 0.309 |
-| `census-cps-asec-bea-nipa-farm-proprietors` | 1 | 0 | 0.740 |
-| `census-cps-asec-bea-regional-proprietors` | 52 | 0 | 0.322 |
-| `census-cps-asec-pep-population` | 19 | 0 | 0.991 |
-| `census-cps-asec-medicaid-total` | 51 | 0 | 0.779 (51 states summed) |
-| `census-cps-asec-medicaid-chip-total` | 51 | 0 | 0.737 (51 states summed) |
-| `census-cps-asec-chip-total` | 51 | 0 | 0.241 (51 states summed) |
-| `census-cps-asec-aca-marketplace` | 51 | 0 | 0.645 (51 states summed) |
-| `census-cps-asec-ssi-recipients` | 2 | 0 | 0.737 (65+); 1.012 (18-64) |
-| `census-cps-asec-tanf-families` | 52 | 0 | 0.818 |
+Every row below has 0 score-eligible cells.
+
+| Mapping | Executed | Estimate / benchmark |
+|---|---:|---:|
+| `census-cps-asec-snap-benefits` | 624 | 0.449 |
+| `census-cps-asec-snap-persons` | 624 | 0.507 |
+| `census-cps-asec-bea-nipa-social-security` | 1 | 0.850 |
+| `census-cps-asec-bea-nipa-unemployment` | 1 | 0.639 |
+| `census-cps-asec-bea-nipa-veterans` | 1 | 0.572 |
+| `census-cps-asec-bea-regional-wages-national` | 1 | 0.973 |
+| `census-cps-asec-bea-regional-wages-states` | 51 | 0.973 (51 states summed) |
+| `census-cps-asec-bea-nipa-interest` | 1 | 0.391 |
+| `census-cps-asec-bea-nipa-dividends` | 1 | 0.133 |
+| `census-cps-asec-bea-nipa-nonfarm-proprietors` | 1 | 0.309 |
+| `census-cps-asec-bea-nipa-farm-proprietors` | 1 | 0.740 |
+| `census-cps-asec-bea-regional-proprietors` | 52 | 0.322 |
+| `census-cps-asec-pep-population` | 19 | 0.991 |
+| `census-cps-asec-medicaid-total` | 51 | 0.779 (51 states summed) |
+| `census-cps-asec-medicaid-chip-total` | 51 | 0.737 (51 states summed) |
+| `census-cps-asec-chip-total` | 51 | 0.241 (51 states summed) |
+| `census-cps-asec-aca-marketplace` | 51 | 0.645 (51 states summed) |
+| `census-cps-asec-ssi-recipients` | 2 | 0.737 (65+); 1.012 (18-64) |
+| `census-cps-asec-tanf-families` | 52 | 0.818 |
 
 The ratio is for the nation, all ages, unless noted; for SNAP it is the
-January anchor against the calendar-2025 benchmark.
+January anchor against the calendar-2025 benchmark. Where a mapping has state
+facts only ("51 states summed"), the ratio sets the national estimate against
+the sum of the 51 state benchmarks. Before it reports that ratio, the verifier
+requires the 51 state cells' integer point totals, read from the prepared
+aggregate, to sum exactly to the national point total. It compares the totals
+before division because each estimate is its total over the statistic's
+`point_denominator` (100, or 1,200 for month-weighted counts such as TANF),
+rounded to 28 digits, and the rounded state quotients can miss the national
+quotient by one last digit when the totals agree.
 
 The SSI mapping excludes two facts by key: the under-18 row and the all-ages
 row, because the survey asks income questions of people 15 and older. Age
@@ -230,10 +316,23 @@ for every one. For code 80 that means each age 80-84, and for code 85 every
 whole age 85 and over, so `age >= 90`, `age <= 130` and `age != 131` all
 split 85+. For the open code it tests age 85 and the whole ages at and next
 to each number the bounds compare against, the only places a bound's answer
-can change. The executor refuses a bound that splits a code, or that is not a
-finite number, and a fact that needs one is excluded in its mapping so it is
-refused at plan time instead. The calendar-2025 population bands end at 80-84
-and 85+.
+can change. The executor refuses bounds that split a code or select no code,
+and any bound that is not a finite number.
+
+The plan applies the same check before anything runs. When
+`cps_asec_source_plan` builds the plan it classifies every fact and passes the
+age constraints of every executable query to the executor's
+`select_age_codes` (`require_executable_age_slices`). One refused query makes
+the whole plan raise, naming each such fact with the executor's reason, such
+as "CPS ASEC age constraint splits top-coded A_AGE code 80 (ages 80-84)". The
+full run, `chronicle review` (for both the approved and the candidate snapshot) and
+the verifier's `--all-facts` mode all build this plan, so all three refuse
+such a snapshot at plan time, before any query executes, and a review cannot
+approve a snapshot the run would refuse for this reason. To take a fact like
+that out of the
+comparison, exclude it by key in its mapping (`excluded_fact_keys`); an
+unmatched fact has no query and is not checked. The calendar-2025 population
+bands end at 80-84 and 85+, so no fact in this run is refused.
 
 Chronicle families the source does not cover, and why:
 
@@ -280,13 +379,15 @@ overview's `alignment_policy` (`compiler: cps_asec_period_alignments`,
   arithmetic over the 51 state groups, not FNS's US Summary row, which includes
   Guam and the US Virgin Islands; the alignment metadata records the US Summary
   value and the territory difference. A group needs all twelve months. The
-  January fact is the group's anchor, scored for benefits but not for persons,
-  whose mapping is approximate; the other eleven months carry the same
-  benchmark unscored. These alignments are validated and not semantic (the
-  periods differ).
+  January fact is the group's anchor and the other eleven months carry the same
+  benchmark unscored. An anchor would be scored only if its measure's mapping
+  were exact; both SNAP mappings are approximate, so no anchor is scored. These
+  alignments are validated and not semantic (the periods differ).
 - Unadjusted period comparisons, approximate and never scored: CMS December
   2025 enrollment is compared with coverage at the interview (target
-  `month:2026-03`), SSA December 2025 SSI recipients with receipt at any time in
+  `month:2026-03`; the CMS mappings select December 2025 only, see
+  [CMS enrollment: December 2025 only](#cms-enrollment-december-2025-only)),
+  SSA December 2025 SSI recipients with receipt at any time in
   2025, and ACF fiscal-2025 caseloads with calendar 2025. The benchmark is the
   observed value; the metadata names the gap. The fact page says so, for
   example: "The comparison sets the December 2025 value, unadjusted, against
@@ -297,14 +398,18 @@ A run on a snapshot without the twelve FNS monthly months fails closed. Before
 it executes anything, the run requires a January anchor for both SNAP benefits
 and SNAP persons, for the nation and each of the 51 states: each must be
 executable, be its group's declared anchor and carry its calendar-year
-benchmark, and a benefits anchor must also be score-eligible. A state missing
+benchmark. An anchor must also be score-eligible only where its mapping is
+exact; both SNAP mappings are approximate, so the check asks score eligibility
+of no anchor and returns no score-eligible anchors. A state missing
 any 2025 month of either measure has no such anchor, and neither has the
 nation, which needs its own twelve months and all 51 complete state groups.
 The verifier's `--all-facts` mode and `chronicle review`, for the candidate
 snapshot, apply the same check through the same function
 (`require_cps_asec_snap_anchors` in `evaluation_harness/cps_asec_alignments.py`),
 so a review fails on a candidate the run would refuse. The review does not
-apply it to the baseline snapshot, which may predate the monthly facts.
+apply it to the baseline snapshot, which may predate the monthly facts. The
+plan-time age check (see [Executed and scored counts](#executed-and-scored-counts))
+runs before this one, on both snapshots.
 
 ## Execution and uncertainty
 
@@ -323,7 +428,8 @@ SE = sqrt((4 / 160) * sum((X_r - X_0) ** 2 for r in 1..160))
 MOE90 = 1.645 * SE
 ```
 
-Scores compare the point estimate with the Chronicle benchmark. The standard
+Scores compare the point estimate with the Chronicle benchmark, for a cell
+whose mapping is exact; no cell of this source is scored now. The standard
 error and margin of error are diagnostics shown beside the estimate; they do
 not change a score.
 
@@ -342,12 +448,16 @@ mapping is `external_validation`.
 
 In the Cross-dataset page, the source's mean error and performance bar count
 only score-eligible cells. Executed cells that are not scored (approximate
-mappings, SNAP persons among them, unadjusted comparisons and the eleven
-repeat months of each FNS group) land in the bar's "Not scored or no mapping"
-segment. They still appear in the fact table with their estimate and error,
-and count toward the coverage rate. An approximate mapping with a period
-alignment keeps the planner's projected status; its pill reads "Approximate
-mapping · projected", and the Approximate mapping filter includes it.
+mappings, unadjusted comparisons and the eleven repeat months of each FNS
+group) land in the bar's "Not scored or no mapping" segment. They still appear
+in the fact table with their estimate and error, and count toward the coverage
+rate. With no score-eligible cell, the source has no mean error: reading the
+code, the scorer returns no loss when no cell is eligible
+(`evaluation_harness/scoring.py`), the page then labels the source "Not
+scored", and the whole bar is that grey segment. An approximate mapping with a
+period alignment, such as SNAP benefits and SNAP persons, keeps the planner's
+projected status; its pill reads "Approximate mapping · projected", and the
+Approximate mapping filter includes it.
 
 ## Verification
 
@@ -367,13 +477,26 @@ manifest, not that they are rows of the pinned snapshot.
 ten-fact fixture against its `snapshot_manifest.json`: the manifest must
 record the SHA-256 of `facts.jsonl` and a fact count equal to the ten
 verification facts, and the file must hold exactly the overview's verification
-facts. It then checks the 624-fact FNS fixture's SHA-256 and fact count
-against its manifest, compiles the monthly alignments from it, classifies the
-ten facts (all executable and score-eligible), executes every anchor, and
-checks:
+facts. The manifest must also name the integration's pin as its `snapshot_id`
+and record `facts_origin.in_pinned_snapshot` as exactly `false`; a missing
+key, `null`, `0`, the string `"false"` or a missing `facts_origin` block fails.
+
+It then checks the FNS monthly facts against the `manifest.json` beside them,
+which must record their `normalized_facts_sha256` and `fact_count`. Every FNS
+facts input needs one: the committed 624-fact fixture and any other file passed
+with `--fns-facts`, test and scratch files included. The verifier refuses a
+file without one, because otherwise offsetting changes to two states' months
+would keep every total this mode checks. It then compiles the monthly
+alignments from those facts, classifies the ten facts (all must be executable and each must be its group's
+January anchor, so another month of the group cannot stand in for one; none is
+scored, because the benefits mapping is approximate), executes every
+anchor, and checks:
 
 | Check | Value |
 |---|---:|
+| The ten verification facts are executable | Yes |
+| Each verification fact is its group's January benefit anchor, not another month | Yes: 10 of 10 |
+| Each of the 52 January anchors is executable, and score-eligible exactly when its mapping is exact | Yes: 52 executable, 0 exact, 0 score-eligible |
 | National SNAP estimate, calendar 2025 | $42,007,171,436.06 |
 | National FNS benchmark, 51 states, calendar 2025 | $93,520,727,617 |
 | Estimate as a share of the benchmark | 44.9% |
@@ -389,33 +512,54 @@ FNS's US Summary row for calendar 2025 is $93,723,130,243. In this mode the
 territory difference is checked against a pinned value, because the 624-fact
 fixture has no Guam or US Virgin Islands facts. `--all-facts` reads it from
 those facts: it requires exactly one FNS monthly benefit fact in the national
-benchmark's slice (no dimensions, the same universe) for each of Guam and the
-US Virgin Islands in each month of 2025, 24 in all, and fails on a missing,
-duplicated or extra territory month before it compares dollars. The nine state
+benchmark's slice for each of Guam and the US Virgin Islands in each month of
+2025, 24 in all, and fails on a missing, duplicated or extra territory month
+before it compares dollars. The slice is the one the 51 state facts the
+benchmark sums are in: unit `usd`, entity `government`, geography level
+`state`, no dimensions and the SNAP universe. A territory row in another unit,
+for another entity or at another level does not count, so a count or a
+household row cannot stand in for a dollar total. The run drops these facts
+before the compiler, which would check their unit, sees them. The nine state
 estimates come from a recompute that reads the parquet without the adapter;
 `verification_results.json` records that source under
 `release_2026.expected_state_estimates`. The expected not-allocated dollars
 are that recompute's national `HFDVAL_NOT_ALLOCATED` value.
 
 `integrations/census_cps_asec_2026/verification_results.json` keeps the exact
-diagnostics. It names the integration's pin `integration_chronicle_snapshot_id`
-and, from the fixture manifest it has just checked, copies the `facts_origin`
-block (`in_pinned_snapshot: false`) into `release_2026`. `--release 2025`
+diagnostics. It names the integration's pin `integration_chronicle_snapshot_id`.
+Its `release_2026.facts_origin` holds only what the verifier checked:
+`in_pinned_snapshot: false`, the fixture manifest's repository path and that
+manifest's SHA-256. The commits, package builds and normalizer stay in the
+manifest, which the verifier does not check, so it does not copy them. The
+inputs record the FNS facts file by repository path with its SHA-256 and its
+manifest's SHA-256 (`fns_monthly_manifest_sha256`). Its
+`alignment_diagnostics.score_eligible_alignments` (52) counts the January
+anchor declarations, whose alignments are score-eligible, not scored cells: a
+cell scores only if its mapping is exact as well, and every row has
+`score_eligible: false`. `--release 2025`
 checks the survey side of the 2025 aggregate only: $44,350,988,242.84
 nationally (SE $879,223,717.66, to the dollar), with the 51 states summing to
 it in integer cents. Against the FNS
 calendar-2024 total of $94,845,465,736, computed outside Chronicle and cited,
 that is 46.8%. `--all-facts <dir>` classifies every fact in a directory of
-normalized FactContract JSONL files, applies the SNAP anchor check above,
-checks the territory difference against the Guam and US Virgin Islands
-benefit facts, executes every executable cell, fails if any cell raises, and
-builds `integrations/census_cps_asec_2026/coverage_report.json` and
-`coverage_report.md`.
+normalized FactContract JSONL files, fails if the plan refuses an age bound
+(see [Executed and scored counts](#executed-and-scored-counts)), applies the
+SNAP anchor check above, checks the territory difference against the Guam and
+US Virgin Islands benefit facts, executes every executable cell, fails if any
+cell raises, and builds `integrations/census_cps_asec_2026/coverage_report.json`
+and `coverage_report.md`. The report's `snap_anchor_count` (52) counts the
+executed January benefit anchors, scored or not.
 
 The verifier prints its results and writes nothing by default. `--write`
 writes the committed files (`verification_results.json`, or the coverage
 report with `--all-facts`); `--results`, `--coverage-json` and `--coverage-md`
-write to a path you name.
+write to a path you name. Rewrite all three committed files, with `--write` in
+both modes, in the same commit as any change to `mappings.yaml`, the period
+alignments, the adapter or the verifier. `tests/test_cps_asec_mappings.py` and
+`tests/test_cps_asec_verification.py` fail when the files disagree with the
+code, but the Python suite runs only in the manual harness verification (see
+[the update workflow](../chronicle-update-workflow.md#4-manual-harness-verification)),
+not in CI, so nothing else catches a stale file.
 
 Rebuild and verify with:
 
@@ -445,15 +589,20 @@ uv run --extra microcosm --extra taxcalc-cps \
 ```
 
 With the flag the run checks the integration's snapshot pin, compiles the
-alignments, requires the 104 January anchors (52 for benefits, which are
-scored, and 52 for persons, which are shown unscored), classifies every fact
-for five sources, executes the CPS ASEC cells with replicate uncertainty, and
+alignments and builds the plan, which refuses any executable age bound that
+splits a top code. It then requires the 104 January anchors (52 for benefits
+and 52 for persons) to be executable and benchmarked; none is scored, because
+both SNAP mappings are approximate. It classifies every fact for five sources,
+loads the aggregate (the runner refuses one that is not the adapter's
+statistic grid), executes the CPS ASEC cells with replicate uncertainty, and
 adds a `cps_asec_2026_inputs` block (aggregate manifest, interpretation,
-uncertainty and alignment counts) to the run summary. The alignment counts
-give the declared anchors (`declared_anchor_count`, one per FNS group,
+uncertainty and alignment counts) to the run summary. The interpretation
+states that no mapping is exact and gives each one's reason. The alignment
+counts give the declared anchors (`declared_anchor_count`, one per FNS group,
 households included) apart from the cells that score after mapping
-(`score_eligible_cell_count`); `fns_snap_anchor_fact_keys` lists the 52 scored
-benefit anchors. Without the flag the run is unchanged.
+(`score_eligible_cell_count`, now 0); `fns_snap_anchor_fact_keys` lists the
+score-eligible anchors, an empty list now. Without the flag the run is
+unchanged.
 
 ## Blockers to a full run
 
@@ -469,4 +618,6 @@ benefit anchors. Without the flag the run is unchanged.
    are re-pinned to it (see [the update workflow](../chronicle-update-workflow.md)).
    For this source the review applies the run's SNAP anchor check to the new
    snapshot, so it fails on a snapshot that lacks any 2025 FNS benefits or
-   persons month for the nation or a state.
+   persons month for the nation or a state. It also builds the run's plan for
+   both snapshots, so it fails on a snapshot with an executable age bound that
+   splits a top code.

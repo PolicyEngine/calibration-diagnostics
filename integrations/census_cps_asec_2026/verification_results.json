@@ -414,8 +414,14 @@
     "all_passed": true,
     "checks": [
       {
-        "check": "fixture_facts_executable_and_score_eligible",
+        "check": "fixture_facts_executable",
         "count": 10,
+        "passed": true
+      },
+      {
+        "check": "fixture_facts_are_january_anchors",
+        "count": 10,
+        "not_anchors": [],
         "passed": true
       },
       {
@@ -424,9 +430,15 @@
         "passed": true
       },
       {
-        "check": "anchors_executable_and_score_eligible",
+        "check": "anchors_executable",
         "count": 52,
         "passed": true
+      },
+      {
+        "check": "anchors_scored_only_where_the_mapping_is_exact",
+        "exact": 0,
+        "passed": true,
+        "score_eligible": 0
       },
       {
         "check": "other_months_executable_and_unscored",
@@ -514,33 +526,9 @@
       }
     },
     "facts_origin": {
-      "caldiag_base": "5d8148b521298c1244a6e7a8cf2f9e6325a52f63",
-      "chronicle_base": "13294b93baf9f18d347312827de2f95e8c14a62d",
-      "chronicle_head_built": "b1bc1f3437aae7cf79104f781b7def00c2c2df2a",
-      "chronicle_pr": 452,
-      "chronicle_repo": "PolicyEngine/chronicle",
-      "facts_verified_identical_at": [
-        "fb1769f74d54497d582f6f4ae974bf5aefbf12fa"
-      ],
-      "facts_verified_identical_evidence": "The bundles were built at Chronicle PR #452 head b1bc1f34. After the PR head moved to fb1769f7 (a fail-closed block guard in chronicle/sources/admin_packages.py and rewritten package notes), an independent rebuild of both single-package slim bundles at fb1769f7 produced consumer_facts.jsonl byte-identical to the saved builds: fiscal 2025 sha256 9b76d8bf79e91df5c4f855bbd52e7d53f15ab052ef231a00517e895dc26181f9, fiscal 2026 sha256 7a46cf932f2da7aa70909e62272474d03e6b178d98e3c293db76eab2036aeb01. The normalized facts are therefore unchanged.",
       "in_pinned_snapshot": false,
-      "normalizer": {
-        "description": "Scratch script outside this repository (normalize_v5.py) that applies evaluation_harness/snapshot.py::_normalize_row as of caldiag 5d8148b (blob addec1dd000fc30ec92b2357aca41034c2b3730e) to chronicle.consumer_fact.v5 rows with only the schema_version check removed; fact_key = aggregate_fact_key. Its self-check requires byte-identical output from the repo's own _normalize_row on every row.",
-        "sha256": "b8b7c0bb11582defaacf2e3187fe02bafa1f934a258a29c6d05f0339813a29e1"
-      },
-      "reason": "The pinned snapshot predates the FNS monthly benefit facts; these ten January 2025 anchors are copied from the Chronicle pull request that adds them, normalized as caldiag normalizes consumer rows.",
-      "source_packages": [
-        {
-          "bundle": "chronicle build-bundle --source usda-snap-fy2025-monthly-state-caseloads --year 2025 --slim (single package)",
-          "bundle_consumer_fact_schema": "chronicle.consumer_fact.v5",
-          "bundle_consumer_facts_sha256": "9b76d8bf79e91df5c4f855bbd52e7d53f15ab052ef231a00517e895dc26181f9",
-          "fiscal_year": 2025,
-          "months_used": [
-            "2025-01"
-          ],
-          "package_id": "usda-snap-fy2025-monthly-state-caseloads"
-        }
-      ]
+      "manifest": "integrations/census_cps_asec_2026/chronicle_snapshot_fixture/snapshot_manifest.json",
+      "manifest_sha256": "f5a832aca1fea5d8b02919dabe30dc5e106cfe0fbc08e8b38c5934f78fadd275"
     },
     "inputs": {
       "aggregate_file": "cps_asec_2026.parquet",
@@ -549,6 +537,7 @@
       "fns_monthly_fact_count": 624,
       "fns_monthly_fixture": "integrations/census_cps_asec_2026/fns_monthly_fixture/facts.jsonl",
       "fns_monthly_fixture_sha256": "fbbff187776b5c9fb41c438fc7bfcdd349aa5a8b3e9c36d75128fe26f005b501",
+      "fns_monthly_manifest_sha256": "4dae175cd740be6dc0862af5c5c5a23af8dd1997384a686a73b0ad233147df2b",
       "inputs": {
         "members": {
           "household": {
@@ -618,7 +607,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "7961880220",
         "ratio": "0.4491749851230202068371060929",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "44.9",
         "standard_error": "994081123.5762920761128518884"
       },
@@ -635,7 +624,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "142742223",
         "ratio": "0.4585402099446513959746002641",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "45.9",
         "standard_error": "128752518.2128102067664423989"
       },
@@ -652,7 +641,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "20247629",
         "ratio": "0.3914787665452920801697824625",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "39.1",
         "standard_error": "50837897.31159555516338521340"
       },
@@ -669,7 +658,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "165206164",
         "ratio": "0.4524245732890678921237064616",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "45.2",
         "standard_error": "143436786.4468012585300364548"
       },
@@ -686,7 +675,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "41938529",
         "ratio": "0.5156538006096320382909479106",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "51.6",
         "standard_error": "46629955.94704119184148814450"
       },
@@ -703,7 +692,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "1055039473",
         "ratio": "0.3319502524584753356760991575",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "33.2",
         "standard_error": "265631816.0353075048156724348"
       },
@@ -720,7 +709,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "116702904",
         "ratio": "0.5052931143866600603264016088",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "50.5",
         "standard_error": "151553240.8104463260636519044"
       },
@@ -737,7 +726,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "71649104",
         "ratio": "0.6554474451585915614630713642",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "65.5",
         "standard_error": "104278664.1991270706767041448"
       },
@@ -754,7 +743,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "21931369",
         "ratio": "0.5065795296806518854277750955",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "50.7",
         "standard_error": "39785207.61968253804662765569"
       },
@@ -771,7 +760,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "27066357",
         "ratio": "0.3617954896677230415781894402",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "36.2",
         "standard_error": "15415348.41616471419405997846"
       },
@@ -788,7 +777,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "559763570",
         "ratio": "0.4352104979673280104091445507",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "43.5",
         "standard_error": "294686889.9699850783222115192"
       },
@@ -805,7 +794,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "288862329",
         "ratio": "0.4768666898742265726129360862",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "47.7",
         "standard_error": "186830129.4446909959301535360"
       },
@@ -822,7 +811,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "56220675",
         "ratio": "0.5520120581854090289121809976",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "55.2",
         "standard_error": "60799208.18888950365521777447"
       },
@@ -839,7 +828,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "23876969",
         "ratio": "0.5434664396989211466088240115",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "54.3",
         "standard_error": "28091065.19558153903441984877"
       },
@@ -856,7 +845,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "374478597",
         "ratio": "0.4250128833774840834676011986",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "42.5",
         "standard_error": "218487344.0402338231723025938"
       },
@@ -873,7 +862,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "117764956",
         "ratio": "0.5458220746909854108627700329",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "54.6",
         "standard_error": "151127945.6906293107087361795"
       },
@@ -890,7 +879,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "44309142",
         "ratio": "0.6020492524411100935307417090",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "60.2",
         "standard_error": "68970697.99329429288083430993"
       },
@@ -907,7 +896,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "33158647",
         "ratio": "0.5551474646125959489815278867",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "55.5",
         "standard_error": "45705202.67316652553455007915"
       },
@@ -924,7 +913,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "104313414",
         "ratio": "0.5727306307342565773461701095",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "57.3",
         "standard_error": "143375463.2766528946873385883"
       },
@@ -941,7 +930,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "152015373",
         "ratio": "0.6405705837697218083543341093",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "64.1",
         "standard_error": "142132387.7034103451843614878"
       },
@@ -958,7 +947,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "29664484",
         "ratio": "0.5819028031142936300042239453",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "58.2",
         "standard_error": "30898542.53429049723618690173"
       },
@@ -975,7 +964,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "123041203",
         "ratio": "0.3954361846075909074349427522",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "39.5",
         "standard_error": "106062100.4800675515913832849"
       },
@@ -992,7 +981,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "197495930",
         "ratio": "0.3713755574218437384129333962",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "37.1",
         "standard_error": "110977597.7790714287877645427"
       },
@@ -1009,7 +998,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "260562620",
         "ratio": "0.4710898985786802464539168382",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "47.1",
         "standard_error": "207947064.1120278813011769563"
       },
@@ -1026,7 +1015,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "71412632",
         "ratio": "0.7551205656243198474327350660",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "75.5",
         "standard_error": "185093190.2204101380325881793"
       },
@@ -1043,7 +1032,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "67119537",
         "ratio": "0.6124366087073226957190386105",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "61.2",
         "standard_error": "84947104.10019945693280265435"
       },
@@ -1060,7 +1049,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "129681372",
         "ratio": "0.4848494730952807692583776556",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "48.5",
         "standard_error": "134132188.2545690793285886295"
       },
@@ -1077,7 +1066,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "13693277",
         "ratio": "0.6418699470065643827922931714",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "64.2",
         "standard_error": "18055495.05012226299232590041"
       },
@@ -1094,7 +1083,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "27458194",
         "ratio": "0.2534581788975540263052983022",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "25.3",
         "standard_error": "16001939.61228656967573987694"
       },
@@ -1111,7 +1100,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "86064859",
         "ratio": "0.2102764891444621420752733828",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "21.0",
         "standard_error": "51804968.07941464902867067718"
       },
@@ -1128,7 +1117,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "12866191",
         "ratio": "0.6765481968629999804156328104",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "67.7",
         "standard_error": "22815723.74557224511801549744"
       },
@@ -1145,7 +1134,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "160725657",
         "ratio": "0.4153944892346199491336755539",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "41.5",
         "standard_error": "161837298.7444928537421437568"
       },
@@ -1162,7 +1151,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "84065997",
         "ratio": "0.5090735382298058959729717959",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "50.9",
         "standard_error": "60356485.34737689597642560152"
       },
@@ -1179,7 +1168,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "647461298",
         "ratio": "0.4078841702243683581635478010",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "40.8",
         "standard_error": "265407424.6344078366638606304"
       },
@@ -1196,7 +1185,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "257652287",
         "ratio": "0.5610087666193281728381936992",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "56.1",
         "standard_error": "196828497.6349568718946771290"
       },
@@ -1213,7 +1202,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "10143547",
         "ratio": "0.6759851220284242415027747360",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "67.6",
         "standard_error": "16034249.35432115780275742015"
       },
@@ -1230,7 +1219,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "269389182",
         "ratio": "0.5321778134836315937769238177",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "53.2",
         "standard_error": "225727168.7535676288904922430"
       },
@@ -1247,7 +1236,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "129909706",
         "ratio": "0.4425413441398389670102573747",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "44.3",
         "standard_error": "108973065.2041220187379256447"
       },
@@ -1264,7 +1253,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "140520897",
         "ratio": "0.3560580266624378473785572725",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "35.6",
         "standard_error": "63853559.81552355176754052229"
       },
@@ -1281,7 +1270,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "357870414",
         "ratio": "0.5138070720330146162822161352",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "51.4",
         "standard_error": "348532903.4563957686900410589"
       },
@@ -1298,7 +1287,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "29124567",
         "ratio": "0.4892548388945738172890640528",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "48.9",
         "standard_error": "27264642.56045853374114043341"
       },
@@ -1315,7 +1304,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "106712947",
         "ratio": "0.5389051198644150873306491652",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "53.9",
         "standard_error": "128086157.8325613020548247176"
       },
@@ -1332,7 +1321,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "14967299",
         "ratio": "0.4180879295196784648415138721",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "41.8",
         "standard_error": "15098730.26766762909034381212"
       },
@@ -1349,7 +1338,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "146409509",
         "ratio": "0.4785721219202502944478317872",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "47.9",
         "standard_error": "151656429.8029160453934507106"
       },
@@ -1366,7 +1355,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "628856759",
         "ratio": "0.4057757686623746969503312928",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "40.6",
         "standard_error": "316328519.4493109484420691130"
       },
@@ -1383,7 +1372,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "34261709",
         "ratio": "0.4135496512214628666567192470",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "41.4",
         "standard_error": "35850741.45032943051112009239"
       },
@@ -1400,7 +1389,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "12583720",
         "ratio": "0.7028161128987129266927811975",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "70.3",
         "standard_error": "16437566.52746649689644632635"
       },
@@ -1417,7 +1406,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "145816888",
         "ratio": "0.4883775364571690166662787347",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "48.8",
         "standard_error": "149358431.4655240591803071687"
       },
@@ -1434,7 +1423,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "167405784",
         "ratio": "0.4857208439292436113146911376",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "48.6",
         "standard_error": "161644078.7487559139306029280"
       },
@@ -1451,7 +1440,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "47209462",
         "ratio": "0.4105371425740989339298828931",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "41.1",
         "standard_error": "31894715.24325536500694471351"
       },
@@ -1468,7 +1457,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "113711999",
         "ratio": "0.4461524501447571356807407644",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "44.6",
         "standard_error": "80088695.82352441135681102789"
       },
@@ -1485,7 +1474,7 @@
         "observed_period": "month:2025-01",
         "observed_value": "5139956",
         "ratio": "0.5360139215094348579953986062",
-        "score_eligible": true,
+        "score_eligible": false,
         "share_percent": "53.6",
         "standard_error": "7815317.532946897419054073213"
       }

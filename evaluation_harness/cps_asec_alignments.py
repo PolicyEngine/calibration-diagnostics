@@ -10,7 +10,8 @@ administrative series at other periods:
   averaged. Every month keeps its own aligned fact (so every Chronicle cell has
   a benchmark), but only the January fact is the group's anchor, scored when
   its measure's mapping is exact; the other eleven months are unscored repeats
-  of the same comparison.
+  of the same comparison. After the 2026-11-30 definitional audit both SNAP
+  mappings are approximate, so the anchors are executed and shown, not scored.
 * CMS Medicaid/CHIP enrollment (December), SSA SSI recipients (December) and
   ACF TANF caseloads (fiscal year) are compared without any adjustment. Those
   alignments are approximate and never score eligible; their benchmark basis
@@ -28,10 +29,16 @@ the SNAP comparison asks for it explicitly: ``require_fns_alignments=True``
 fails when no group is complete, and ``require_cps_asec_snap_anchors`` (called
 by the full run, the verifier's all-facts mode and the review of a candidate
 snapshot) fails unless every January SNAP anchor is present.
+
+``cps_asec_source_plan`` also refuses, when the plan is built, any executable
+query whose age constraints the executor's ``select_age_codes`` rejects (a
+bound that splits the 80-84 or 85+ top code), so ``chronicle review`` cannot
+approve a snapshot whose run would raise.
 """
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from dataclasses import dataclass
 from decimal import (
     ROUND_HALF_EVEN,
@@ -45,7 +52,15 @@ from decimal import (
 )
 from typing import TYPE_CHECKING, Any, Iterable, Iterator
 
-from .contracts import AlignedFact, AlignmentQuality, FactContract, TypedPeriod
+from .adapters.cps_asec import select_age_codes
+from .contracts import (
+    AlignedFact,
+    AlignmentQuality,
+    CapabilityResult,
+    FactContract,
+    MappingQuality,
+    TypedPeriod,
+)
 from .full_run import SourcePlan
 from .mappings import MappingRegistry
 from .planner import AlignmentDeclaration, CapabilityPlanner
@@ -926,28 +941,56 @@ def cps_asec_source_plan(
         alignments=plan.alignments,
         calibration_exposures=plan.calibration_exposures,
     )
+    cells = tuple(planner.classify(fact, plan.source) for fact in fact_values)
+    require_executable_age_slices(cells)
     result = CpsAsecSourcePlan(
         plan=plan,
         aligned_facts=aligned_facts,
         fns=fns,
         unadjusted=unadjusted,
         income_year=income_year,
-        score_eligible_cell_count=sum(
-            planner.classify(fact, plan.source).score_eligible for fact in fact_values
-        ),
+        score_eligible_cell_count=sum(cell.score_eligible for cell in cells),
     )
     if require_fns_alignments:
         result.require_fns_alignments()
     return result
 
 
+def require_executable_age_slices(cells: Iterable[CapabilityResult]) -> None:
+    """Refuse, at plan time, an executable query the executor would reject.
+
+    Every executable cell's age constraints go through the adapter's
+    ``select_age_codes``, the check ``estimate_with_sdr`` runs, so a bound that
+    splits A_AGE code 80 (ages 80-84) or 85 (85 and over), or that selects no
+    code, fails here for ``chronicle review`` and the full run alike instead
+    of when the run executes the query.
+    """
+
+    refused: list[str] = []
+    for cell in cells:
+        if cell.query is None:
+            continue
+        bounds = [
+            constraint
+            for constraint in cell.query.constraints
+            if isinstance(constraint, Mapping) and constraint.get("variable") == "age"
+        ]
+        if not bounds:
+            continue
+        try:
+            select_age_codes(bounds)
+        except ValueError as error:
+            refused.append(f"{cell.fact_key}: {error}")
+    if refused:
+        raise ValueError(
+            f"Raw CPS ASEC plan has {len(refused)} executable queries whose age "
+            "constraints the executor refuses: " + "; ".join(refused[:20])
+        )
+
+
 # The FNS measures a Raw CPS ASEC mapping executes. Households are aligned only
 # so that their uncovered reason is the concept (no mapping), not the period.
 FNS_MAPPED_MEASURES: tuple[str, ...] = (FNS_BENEFITS_MEASURE, FNS_PERSONS_MEASURE)
-# The FNS measures whose January anchors are scored. The SNAP persons mapping is
-# approximate (its construction assumes full-month coverage of every covered
-# person), so its anchors are executed and shown but never score-eligible.
-FNS_SCORED_MEASURES: tuple[str, ...] = (FNS_BENEFITS_MEASURE,)
 
 
 def require_cps_asec_snap_anchors(
@@ -957,25 +1000,21 @@ def require_cps_asec_snap_anchors(
     *,
     income_year: int,
     measures: tuple[str, ...] = FNS_MAPPED_MEASURES,
-    scored_measures: tuple[str, ...] = FNS_SCORED_MEASURES,
 ) -> tuple[str, ...]:
     """Fail closed unless every January FNS anchor of each mapped measure is present.
 
     For SNAP benefits and SNAP persons, the comparison needs the January fact
     of the income year for the nation and each of the 51 states and DC: each
     must be executable, be its group's declared anchor and carry its
-    calendar-year benchmark, and a benefits anchor must also be score-eligible.
-    A snapshot that lacks any of the twelve monthly facts of either measure for
-    a geography cannot provide it. The full run, the verifier's all-facts mode
-    and the review of a candidate snapshot call this gate. Returns the
-    score-eligible anchors (those of ``scored_measures``).
+    calendar-year benchmark. An anchor whose mapping is exact must also be
+    score-eligible; one whose mapping is approximate is executed and shown, so
+    it need not be (after the 2026-11-30 audit both SNAP mappings are
+    approximate). A snapshot that lacks any of the twelve monthly facts of
+    either measure for a geography cannot provide the anchor. The full run, the
+    verifier's all-facts mode and the review of a candidate snapshot call this
+    gate. Returns the score-eligible anchors, which are those of exactly mapped
+    measures (none while both SNAP mappings are approximate).
     """
-
-    if not set(scored_measures) <= set(measures):
-        raise ValueError(
-            f"scored SNAP measures {sorted(set(scored_measures) - set(measures))} "
-            "are not among the measures the gate checks"
-        )
 
     states = tuple(plan.source.geography_id_prefixes.get("state", ()))
     if len(set(states)) != len(FIFTY_STATES_DC_GEOGRAPHY_IDS) or len(states) != len(
@@ -1004,7 +1043,6 @@ def require_cps_asec_snap_anchors(
     anchors: list[str] = []
     gaps: list[str] = []
     for measure in measures:
-        scored = measure in scored_measures
         candidates: dict[str, list[FactContract]] = {}
         for fact in fact_values:
             if (
@@ -1016,16 +1054,20 @@ def require_cps_asec_snap_anchors(
         missing: list[str] = []
         for geography_id in expected:
             facts_here = candidates.get(geography_id, [])
+            # Score eligibility is required only where the mapping is exact.
             scoreable = [
                 cell
                 for cell in (planner.classify(fact, plan.source) for fact in facts_here)
                 if cell.query is not None
                 and cell.alignment_id in anchor_alignment_ids
                 and cell.fact_key in benchmarked
-                and (cell.score_eligible or not scored)
+                and (
+                    cell.score_eligible
+                    or cell.mapping_quality is not MappingQuality.EXACT
+                )
             ]
             if len(scoreable) == 1:
-                if scored:
+                if scoreable[0].score_eligible:
                     anchors.append(scoreable[0].fact_key)
             else:
                 missing.append(
@@ -1040,8 +1082,8 @@ def require_cps_asec_snap_anchors(
     if gaps:
         raise ValueError(
             f"Raw CPS ASEC needs one scoreable {anchor_period.canonical} anchor "
-            "(executable, its group's anchor and benchmarked; score-eligible "
-            f"too for {', '.join(scored_measures)}) for the nation and each of "
+            "(executable, its group's anchor and benchmarked, and score-eligible "
+            "where its mapping is exact) for the nation and each of "
             f"the {len(FIFTY_STATES_DC_GEOGRAPHY_IDS)} states for each of "
             f"{', '.join(measures)}; {'; '.join(gaps)}. The Chronicle snapshot "
             "must carry all twelve FNS monthly SNAP months of "
