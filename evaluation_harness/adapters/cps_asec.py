@@ -15,7 +15,7 @@ import json
 import zipfile
 from collections.abc import Callable, Iterable, Mapping
 from dataclasses import dataclass, field
-from decimal import Decimal, InvalidOperation
+from decimal import ROUND_FLOOR, Decimal, InvalidOperation
 from pathlib import Path
 from typing import Any
 
@@ -47,8 +47,6 @@ AGE_CODE_INTERVALS: dict[int, tuple[int, int | None]] = {
     80: (80, 84),
     85: (85, None),
 }
-# Oldest age tested when deciding whether a constraint splits the open 85+ code.
-OLDEST_AGE_CHECKED = 130
 REPLICATE_COUNT = 160
 REPLICATE_COLUMNS = tuple(f"rep_{index}" for index in range(REPLICATE_COUNT + 1))
 REPLICATE_WEIGHT_NAMES = tuple(f"pwwgt{index}" for index in range(REPLICATE_COUNT + 1))
@@ -1123,17 +1121,26 @@ def _numeric(value: Any, constraint: Mapping[str, Any]) -> Decimal:
     if isinstance(value, bool):
         raise ValueError(f"CPS ASEC age constraint value is not numeric: {constraint!r}")
     try:
-        return Decimal(str(value))
+        number = Decimal(str(value))
     except (InvalidOperation, ValueError) as error:
         raise ValueError(
             f"CPS ASEC age constraint value is not numeric: {constraint!r}"
         ) from error
+    if not number.is_finite():
+        raise ValueError(
+            f"CPS ASEC age constraint value is not a finite number: {constraint!r}"
+        )
+    return number
 
 
 AGE_OPERATOR_ALIASES = {"==": "eq", "!=": "ne", ">": "gt", ">=": "gte", "<": "lt", "<=": "lte"}
 
 
-def _age_predicate(constraint: Mapping[str, Any]) -> Callable[[int], bool]:
+def _age_predicate(
+    constraint: Mapping[str, Any],
+) -> tuple[Callable[[int], bool], frozenset[Decimal]]:
+    """Return a constraint's test and the numbers it compares ages against."""
+
     operator = constraint.get("operator")
     operator = AGE_OPERATOR_ALIASES.get(operator, operator)
     value = constraint.get("value")
@@ -1141,7 +1148,7 @@ def _age_predicate(constraint: Mapping[str, Any]) -> Callable[[int], bool]:
         if isinstance(value, (str, bytes)) or not isinstance(value, Iterable):
             raise ValueError(f"CPS ASEC age 'in' constraint needs a list: {constraint!r}")
         members = frozenset(_numeric(item, constraint) for item in value)
-        return lambda age: Decimal(age) in members
+        return (lambda age: Decimal(age) in members), members
     bound = _numeric(value, constraint)
     operations: dict[str, Callable[[int], bool]] = {
         "eq": lambda age: Decimal(age) == bound,
@@ -1153,24 +1160,51 @@ def _age_predicate(constraint: Mapping[str, Any]) -> Callable[[int], bool]:
     }
     if operator not in operations:
         raise ValueError(f"unsupported CPS ASEC age constraint operator: {operator!r}")
-    return operations[operator]
+    return operations[operator], frozenset({bound})
+
+
+def _open_code_ages(low: int, boundaries: Iterable[Decimal]) -> tuple[int, ...]:
+    """Integer ages >= low that decide a conjunction for every age >= low.
+
+    Each supported test (==, !=, <, <=, >, >=, in) can differ between
+    consecutive integer ages a and a + 1 only when one of its numbers b lies in
+    [a, a + 1], and then both a and a + 1 are among floor(b) - 1, floor(b) and
+    floor(b) + 1.  So a conjunction that takes both truth values at ages >= low
+    takes both on the returned ages.  low itself gives the value when no number
+    is near or above it, and floor(b) + 1 is an age beyond each number.
+    """
+
+    ages = {low}
+    for boundary in boundaries:
+        floor = int(boundary.to_integral_value(rounding=ROUND_FLOOR))
+        ages.update(age for age in range(floor - 1, floor + 2) if age >= low)
+    return tuple(sorted(ages))
 
 
 def select_age_codes(constraints: Iterable[Mapping[str, Any]]) -> tuple[int, ...]:
     """Return the A_AGE codes wholly inside the conjunction of age constraints.
 
-    Raises when any code's age interval is split (for example a bound inside the
-    80-84 code or anywhere above 85), or when no code is selected.
+    A code is selected only when the conjunction has one truth value for every
+    integer age the code covers: each single year 0..79, every age 80..84 for
+    the closed 80-84 code, and every integer age >= 85 for the open 85+ code.
+    Closed codes are tested age by age.  The open code is tested at 85 and at
+    every integer age >= 85 within one of a number the constraints compare
+    against, which finds every age where a supported test can change value
+    (see _open_code_ages).  Raises when any code is split (for example a bound
+    inside 80-84, age >= 90, age <= 130 or age != 131), or when no code is
+    selected.
     """
 
-    predicates = [_age_predicate(constraint) for constraint in constraints]
+    parsed = [_age_predicate(constraint) for constraint in constraints]
+    predicates = [predicate for predicate, _ in parsed]
+    boundaries = [number for _, numbers in parsed for number in numbers]
     selected: list[int] = []
     for code in AGE_CODES:
         low, high = AGE_CODE_INTERVALS[code]
-        upper = OLDEST_AGE_CHECKED if high is None else high
+        ages = _open_code_ages(low, boundaries) if high is None else range(low, high + 1)
         outcomes = {
             all(predicate(age) for predicate in predicates)
-            for age in range(low, upper + 1)
+            for age in ages
         }
         if outcomes == {True, False}:
             label = f"{low}+" if high is None else f"{low}-{high}"
@@ -1298,12 +1332,26 @@ class CPSASECRunner:
             raise ValueError("CPS ASEC aggregate dataset version is not the pinned release")
         inputs = manifest.get("inputs") or {}
         zip_input = inputs.get("zip") or {}
-        members = inputs.get("members") or {}
-        if zip_input.get("sha256") != self.release.zip_sha256 or any(
-            (members.get(role) or {}).get("sha256") != member.sha256
-            for role, member in self.release.members.items()
+        # The builder writes each member's registry record (filename, sha256,
+        # record_count) after checking the count it read against it, so a
+        # difference in any field means another release or another builder.
+        pinned_members = {
+            role: member.to_manifest() for role, member in self.release.members.items()
+        }
+        if (
+            zip_input.get("sha256") != self.release.zip_sha256
+            or inputs.get("members") != pinned_members
         ):
             raise ValueError("CPS ASEC aggregate inputs do not match the release registry")
+        # Estimates divide points by each statistic's point_denominator, and the
+        # builder scaled the replicate columns by it: a sidecar whose definitions
+        # differ from STATISTICS describes some other table.
+        if manifest.get("statistics") != {
+            spec.name: spec.to_manifest() for spec in STATISTICS
+        }:
+            raise ValueError(
+                "CPS ASEC aggregate statistic definitions do not match the adapter"
+            )
         if manifest.get("output_sha256") != _sha256(self.aggregate_path):
             raise ValueError("CPS ASEC aggregate hash does not match its manifest")
         if pq.ParquetFile(self.aggregate_path).metadata.num_rows != manifest.get("row_count"):
@@ -1341,10 +1389,10 @@ class CPSASECRunner:
         replicates = np.column_stack(
             [table[name].to_numpy()[selected] for name in REPLICATE_COLUMNS]
         )
+        # Execution takes denominators and age grains from the adapter's own
+        # definitions, which _load_manifest has checked the sidecar against.
         specs = {
-            name: spec
-            for name, spec in (self._manifest.get("statistics") or {}).items()
-            if spec.get("entity") == entity
+            spec.name: spec.to_manifest() for spec in STATISTICS if spec.entity == entity
         }
         prepared = CPSASECPrepared(
             source_id=self.release.source_id,

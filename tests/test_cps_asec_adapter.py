@@ -656,6 +656,48 @@ def test_select_age_codes_keeps_whole_codes() -> None:
 
 
 @pytest.mark.parametrize(
+    "constraints",
+    [
+        pytest.param((_age("lte", 130),), id="age<=130"),
+        pytest.param((_age("lte", 200),), id="age<=200"),
+        pytest.param((_age("lte", 130.5),), id="age<=130.5"),
+        pytest.param((_age("ne", 131),), id="age!=131"),
+        pytest.param((_age("ne", 200),), id="age!=200"),
+        pytest.param((_age("gte", 85), _age("lte", 130)), id="85<=age<=130"),
+        pytest.param((_age("in", list(range(85, 131))),), id="age-in-85..130"),
+        pytest.param((_age("gt", 130),), id="age>130"),
+    ],
+)
+def test_bounds_at_any_age_split_the_open_85_plus_code(
+    constraints: tuple[dict, ...],
+) -> None:
+    # Each is true for some ages >= 85 and false for others, however far above 85.
+    with pytest.raises(ValueError, match=r"splits top-coded A_AGE code 85 \(ages 85\+\)"):
+        select_age_codes(constraints)
+
+
+def test_the_open_85_plus_code_is_selected_only_whole() -> None:
+    assert select_age_codes([_age("gte", 85)]) == (85,)
+    assert select_age_codes([_age("gte", 80)]) == (80, 85)
+    assert select_age_codes([_age("lt", 80)]) == tuple(range(80))
+    assert select_age_codes([_age("lte", 84)]) == tuple(range(81))
+    assert select_age_codes([_age("lt", 85), _age("ne", 300)]) == tuple(range(81))
+    for constraints in (
+        [_age("gte", 90)],
+        [_age("in", [85, 200])],
+        [_age("lte", 85.5)],
+    ):
+        with pytest.raises(ValueError, match="splits top-coded A_AGE code 85"):
+            select_age_codes(constraints)
+
+
+@pytest.mark.parametrize("value", [float("inf"), float("-inf"), float("nan")])
+def test_age_bounds_must_be_finite(value: float) -> None:
+    with pytest.raises(ValueError, match="not a finite number"):
+        select_age_codes([_age("lte", value)])
+
+
+@pytest.mark.parametrize(
     ("query", "message"),
     [
         (_query("HFDVAL", "0400000US72"), "unknown CPS ASEC geography"),
@@ -748,6 +790,146 @@ def test_runner_verifies_its_manifest(
     _rewrite_manifest(path, **changes)
     with pytest.raises(ValueError, match=message):
         CPSASECRunner(path, release)
+
+
+@pytest.mark.parametrize(
+    ("role", "change"),
+    [
+        pytest.param("person", {"record_count": 58}, id="person-record-count"),
+        pytest.param("replicate", {"record_count": 0}, id="replicate-record-count"),
+        pytest.param("household", {"filename": "hhpub25.csv"}, id="household-filename"),
+        pytest.param("household", {"columns": 10}, id="extra-member-field"),
+    ],
+)
+def test_runner_refuses_member_records_that_differ_from_the_registry(
+    private_copy: tuple[Path, CPSASECRelease], role: str, change: dict
+) -> None:
+    path, release = private_copy
+    inputs = json.loads(path.with_suffix(".manifest.json").read_text())["inputs"]
+    member = inputs["members"][role]
+    # Only the changed field differs: the member's sha256 still matches.
+    assert member["sha256"] == release.members[role].sha256
+    assert {**member, **change} != member
+    member.update(change)
+    _rewrite_manifest(path, inputs=inputs)
+    with pytest.raises(ValueError, match="inputs do not match the release registry"):
+        CPSASECRunner(path, release)
+
+
+@pytest.mark.parametrize(
+    "mutate",
+    [
+        pytest.param(
+            lambda statistics: statistics["SNAP_PERSON_MONTHS"].update(point_denominator=2400),
+            id="snap-persons-denominator-doubled",
+        ),
+        pytest.param(
+            lambda statistics: statistics["PERSONS"].update(age_grain=False),
+            id="persons-age-grain",
+        ),
+        pytest.param(
+            lambda statistics: statistics["HFDVAL"].update(definition="HFDVAL"),
+            id="hfdval-definition",
+        ),
+        pytest.param(
+            lambda statistics: statistics.pop("TANF_PERSON_MONTHS"),
+            id="missing-statistic",
+        ),
+    ],
+)
+def test_runner_refuses_statistic_definitions_that_differ_from_the_adapter(
+    private_copy: tuple[Path, CPSASECRelease], mutate
+) -> None:
+    path, release = private_copy
+    statistics = json.loads(path.with_suffix(".manifest.json").read_text())["statistics"]
+    mutate(statistics)
+    _rewrite_manifest(path, statistics=statistics)
+    with pytest.raises(ValueError, match="statistic definitions do not match the adapter"):
+        CPSASECRunner(path, release)
+
+
+def test_execution_takes_denominators_from_the_adapter_definitions(
+    built: tuple[Path, CPSASECRelease],
+) -> None:
+    path, release = built
+    runner = CPSASECRunner(path, release)
+    # input_manifest is a shallow copy, so this reaches the runner's own manifest.
+    runner.input_manifest["statistics"]["SNAP_PERSON_MONTHS"]["point_denominator"] = 2400
+    snap_persons = _estimate(runner, "household", _query("SNAP_PERSON_MONTHS", CALIFORNIA))
+    assert snap_persons.estimate == Decimal("4500.75")
+
+
+# The inputs blocks of the real 2026 and 2025 sidecars, as the current builder
+# wrote them next to the raw aggregates outside the repository.
+BUILT_SIDECAR_INPUTS = {
+    2026: {
+        "members": {
+            "household": {
+                "filename": "hhpub26.csv",
+                "record_count": 88026,
+                "sha256": "e5e1ab435f0b5dbdc2ed3cc6ac672b9352e1d0470c8d2cdad16f0b3e1b1b7631",
+            },
+            "person": {
+                "filename": "pppub26.csv",
+                "record_count": 134729,
+                "sha256": "f78920699bf671cc211cb720ff8c6274392524a22138aedaf9e3954f91ba4334",
+            },
+            "replicate": {
+                "filename": "asec_csv_repwgt_2026.csv",
+                "record_count": 134729,
+                "sha256": "e445fab5c9ee5274a0a06c7d3b0b1ad22dd7e9279b5033b3430e305ac4abf0ad",
+            },
+        },
+        "zip": {
+            "filename": "asecpub26csv.zip",
+            "sha256": "fe819d0d2fc4470c282e76c247b8aa8b6054811619730307e9f2fe6186707d93",
+        },
+    },
+    2025: {
+        "members": {
+            "household": {
+                "filename": "hhpub25.csv",
+                "record_count": 88932,
+                "sha256": "b5b7351d5d4e5d79ff189f1d90096b16b2d4749671c14328ec6474cfe83ce116",
+            },
+            "person": {
+                "filename": "pppub25.csv",
+                "record_count": 142125,
+                "sha256": "06921fe83fc66c907e6c7b86b82255dc70458ee7d76258fc48297cb34f0c06b5",
+            },
+            "replicate": {
+                "filename": "asec_csv_repwgt_2025.csv",
+                "record_count": 142125,
+                "sha256": "109034f7c5231a2fa239106335b3a98ff2a9d990720480e0a199c31c12844730",
+            },
+        },
+        "zip": {
+            "filename": "asecpub25csv.zip",
+            "sha256": "318845a2b5e0034eb2973898de1738f4df0025727de38499e7669cb9c0deef0b",
+        },
+    },
+}
+
+
+@pytest.mark.parametrize("year", sorted(BUILT_SIDECAR_INPUTS))
+def test_runner_accepts_sidecars_as_the_builder_writes_them(
+    private_copy: tuple[Path, CPSASECRelease], year: int
+) -> None:
+    path, _ = private_copy
+    release = RELEASES[year]
+    _rewrite_manifest(
+        path,
+        release=year,
+        source_id=release.source_id,
+        dataset_version=release.dataset_version,
+        survey_year=release.survey_year,
+        income_year=release.income_year,
+        population_period=release.population_period,
+        inputs=BUILT_SIDECAR_INPUTS[year],
+    )
+    manifest = CPSASECRunner(path, year).input_manifest
+    assert manifest["inputs"] == BUILT_SIDECAR_INPUTS[year]
+    assert manifest["statistics"] == {spec.name: spec.to_manifest() for spec in STATISTICS}
 
 
 def test_runner_refuses_another_release(built: tuple[Path, CPSASECRelease]) -> None:

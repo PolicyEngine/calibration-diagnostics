@@ -485,6 +485,12 @@
         "tolerance": "1"
       },
       {
+        "actual": "30112042983.44",
+        "check": "not_allocated_estimate_to_the_cent",
+        "expected": "30112042983.44",
+        "passed": true
+      },
+      {
         "actual": "32.2",
         "check": "not_allocated_share_to_a_tenth_of_a_point",
         "expected": "32.2",

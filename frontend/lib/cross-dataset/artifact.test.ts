@@ -367,6 +367,61 @@ test("the approximate filter returns approximate cells that keep a projected sta
   expect(direct.rows.map((row) => row.fact_key)).toEqual(["fact-a"]);
 });
 
+test("the approximate filter reads projected pages of an index without the approximate alias", async () => {
+  const approximateProjected = {
+    status: "evaluable_projected",
+    mapping_quality: "approximate",
+    score_eligible: false,
+  };
+  // Older bundles index an approximate projected cell only under
+  // evaluable_projected, never under approximate_mapping.
+  const missingAlias = fixture((pages, index) => {
+    pages[0].rows[0].sources.microcosm = {
+      status: "evaluable_projected",
+      mapping_quality: "exact",
+      score_eligible: true,
+    };
+    pages[0].rows[1].sources.microcosm = approximateProjected;
+    pages[1].rows[0].sources.microcosm = {
+      status: "approximate_mapping",
+      mapping_quality: "approximate",
+      score_eligible: false,
+    };
+    index.facets.source_status.microcosm = {
+      evaluable_projected: [1],
+      approximate_mapping: [2],
+    };
+  });
+  const approximate = await missingAlias.reader.facts({
+    source: "microcosm",
+    status: "approximate_mapping",
+  });
+  // fact-a is an exact projected cell on the projected page: still excluded.
+  expect(approximate.rows.map((row) => row.fact_key)).toEqual(["fact-b", "fact-c"]);
+  expect(approximate.total).toBe(2);
+
+  // A page indexed under both statuses is read once, so no cell counts twice.
+  const sharedPage = fixture((pages, index) => {
+    pages[0].rows[0].sources.microcosm = {
+      status: "approximate_mapping",
+      mapping_quality: "approximate",
+      score_eligible: false,
+    };
+    pages[0].rows[1].sources.microcosm = approximateProjected;
+    pages[1].rows[0].sources.microcosm = approximateProjected;
+    index.facets.source_status.microcosm = {
+      approximate_mapping: [1],
+      evaluable_projected: [1, 2],
+    };
+  });
+  const shared = await sharedPage.reader.facts({
+    source: "microcosm",
+    status: "approximate_mapping",
+  });
+  expect(shared.rows.map((row) => row.fact_key)).toEqual(["fact-a", "fact-b", "fact-c"]);
+  expect(shared.total).toBe(3);
+});
+
 test("source selection alone keeps direct partition pagination", async () => {
   const { reader, reads } = fixture();
   const page = await reader.facts({ source: "cps", page: 1, pageSize: 2 });

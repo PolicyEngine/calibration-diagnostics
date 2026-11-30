@@ -17,14 +17,16 @@ from evaluation_harness.contracts import (
     SourceType,
     TypedPeriod,
 )
+from evaluation_harness.cps_asec_alignments import FNS_PERSONS_MEASURE
 from evaluation_harness.full_run import SourcePlan
-from evaluation_harness.integration import load_integration_overview
+from evaluation_harness.integration import _load_facts, load_integration_overview
 from evaluation_harness.mappings import MappingRegistry
 from evaluation_harness.planner import EvaluationSourceManifest
 from evaluation_harness.snapshot import CONSUMER_SCHEMA, SNAPSHOT_SCHEMA, SnapshotDiff
 from evaluation_harness.update_review import (
     REVIEW_SCHEMA,
     build_update_review_document,
+    compile_update_review,
     publish_update_review,
     review_source_update,
     select_affected_sources,
@@ -459,3 +461,82 @@ def test_update_review_publication_is_immutable_and_content_addressed(
     assert (output / "review_manifest.json").exists()
     with pytest.raises(FileExistsError):
         publish_update_review(document, output)
+
+
+CPS_ASEC_INTEGRATION = ROOT / "integrations" / "census_cps_asec_2026"
+
+
+def write_fact_snapshot(path: Path, snapshot_id: str, facts) -> Path:
+    path.mkdir()
+    payload = "".join(row.to_json() + "\n" for row in facts)
+    (path / "facts.jsonl").write_text(payload)
+    (path / "snapshot_manifest.json").write_text(
+        json.dumps(
+            {
+                "schema_version": SNAPSHOT_SCHEMA,
+                "snapshot_id": snapshot_id,
+                "consumer_schema_version": CONSUMER_SCHEMA,
+                "fact_count": len(facts),
+                "normalized_facts_sha256": hashlib.sha256(payload.encode()).hexdigest(),
+            }
+        )
+    )
+    return path
+
+
+def cps_asec_snap_facts(
+    *, drop_persons: tuple[str, str] | None = None
+) -> tuple[FactContract, ...]:
+    """The fixture's 624 FNS benefit facts and persons facts in their shape.
+
+    ``drop_persons`` is a (geography_id, month) whose persons fact is left out.
+    Provenance fields are dropped to keep the snapshots small.
+    """
+
+    benefits = tuple(
+        replace(fact, lineage={}, source_metadata={}, observed_measure={}, label=None)
+        for fact in _load_facts(CPS_ASEC_INTEGRATION / "fns_monthly_fixture" / "facts.jsonl")
+    )
+    persons = tuple(
+        replace(
+            fact,
+            fact_key=f"{fact.fact_key}:persons",
+            semantic_fact_key=f"{fact.semantic_fact_key}:persons",
+            measure=FNS_PERSONS_MEASURE,
+            entity="person",
+            unit="count",
+            value=Decimal(1000),
+        )
+        for fact in benefits
+        if (fact.geography_id, fact.period.value) != drop_persons
+    )
+    return (*benefits, *persons)
+
+
+def test_cps_asec_review_refuses_a_candidate_the_full_run_would_refuse(
+    tmp_path: Path,
+) -> None:
+    pin = load_integration_overview(
+        CPS_ASEC_INTEGRATION / "overview.yaml"
+    ).chronicle_snapshot_id
+    # Texas's July 2025 persons fact is missing: the run's SNAP anchor gate
+    # refuses these facts, though all ten verification facts are present.
+    incomplete = cps_asec_snap_facts(drop_persons=("0400000US48", "2025-07"))
+    baseline = write_fact_snapshot(tmp_path / "baseline", pin, incomplete)
+
+    # As the pinned baseline, the incomplete snapshot is accepted.
+    complete = write_fact_snapshot(
+        tmp_path / "complete", "chronicle-complete", cps_asec_snap_facts()
+    )
+    document = compile_update_review(baseline, complete, [CPS_ASEC_INTEGRATION])
+    assert document["verification_gates"][0]["passed"]
+    assert document["ready_for_evaluation"]
+
+    # As the candidate, the same facts are refused, as the full run refuses them.
+    candidate = write_fact_snapshot(tmp_path / "candidate", "chronicle-candidate", incomplete)
+    with pytest.raises(
+        ValueError,
+        match=r"monthly_participating_persons: 2 of 52 geographies have none: "
+        r"0100000US \(0 scoreable of 1 facts\), 0400000US48 \(0 scoreable of 1 facts\)",
+    ):
+        compile_update_review(baseline, candidate, [CPS_ASEC_INTEGRATION])

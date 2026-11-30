@@ -13,7 +13,11 @@ from .adapters.microcosm import (
     verify_release_calibration_diagnostics,
 )
 from .contracts import CapabilityResult, ExecutionMethod, FactContract
-from .cps_asec_alignments import CPS_ASEC_ALIGNMENT_COMPILER, cps_asec_source_plan
+from .cps_asec_alignments import (
+    CPS_ASEC_ALIGNMENT_COMPILER,
+    cps_asec_source_plan,
+    require_cps_asec_snap_anchors,
+)
 from .full_run import SourcePlan, build_full_capability_matrix, load_snapshot_facts
 from .integration import IntegrationOverview
 from .integration import load_integration_overview
@@ -602,11 +606,23 @@ def _plan_for_facts(
     *,
     microcosm_calibration_diagnostics: Path | None = None,
     yale_checkpoint: YaleReconstructionCheckpoint | None = None,
+    candidate: bool = False,
 ) -> SourcePlan:
     policy = overview.alignment_policy
     if policy.get("compiler") == CPS_ASEC_ALIGNMENT_COMPILER:
-        # The run builds the same plan, so the review sees its alignments.
-        return cps_asec_source_plan(overview, mappings, facts).plan
+        # The run builds the same plan, so the review sees its alignments. The
+        # candidate snapshot must also pass the run's SNAP anchor gate, or the
+        # review could approve a re-pin the run refuses; the baseline snapshot
+        # may predate the monthly FNS facts.
+        compiled = cps_asec_source_plan(overview, mappings, facts)
+        if candidate:
+            require_cps_asec_snap_anchors(
+                facts,
+                compiled.plan,
+                compiled.aligned_facts,
+                income_year=compiled.income_year,
+            )
+        return compiled.plan
     if not policy.get("evaluate_transformed_facts"):
         return SourcePlan(overview.source, mappings)
     source_years = policy.get("source_years")
@@ -781,6 +797,7 @@ def compile_update_review(
             new_facts,
             microcosm_calibration_diagnostics=diagnostics_path,
             yale_checkpoint=yale_checkpoint,
+            candidate=True,
         )
         reviews.append(
             review_source_update(

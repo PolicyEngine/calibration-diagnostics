@@ -115,7 +115,16 @@ def january_snap_fact(
     )
 
 
-def anchor_surface(*, missing: str | None = None, unscored: str | None = None):
+def anchor_surface(
+    *,
+    missing: str | None = None,
+    unscored: str | None = None,
+    unscored_measure: str | None = None,
+):
+    """January SNAP facts, declarations and benchmarks. ``unscored`` declares one
+    geography's cell a non-anchor (not score-eligible), for both measures unless
+    ``unscored_measure`` names one."""
+
     source = cps_asec_source()
     geographies = ("0100000US", *source.geography_id_prefixes["state"])
     facts = tuple(
@@ -133,7 +142,10 @@ def anchor_surface(*, missing: str | None = None, unscored: str | None = None):
             target_period=TypedPeriod.parse("calendar_year:2025"),
             quality=AlignmentQuality.VALIDATED,
             fact_key=fact.fact_key,
-            score_eligible=fact.geography_id != unscored,
+            score_eligible=not (
+                fact.geography_id == unscored
+                and unscored_measure in (None, fact.measure)
+            ),
         )
         for fact in facts
     )
@@ -168,9 +180,13 @@ def test_cps_asec_run_accepts_every_january_snap_anchor() -> None:
         facts, plan, aligned_facts, income_year=2025
     )
 
-    # The nation and 51 states, for SNAP benefits and for SNAP persons.
-    assert len(anchors) == 104
+    # The nation and 51 states are required for SNAP benefits and for SNAP
+    # persons, but only the 52 benefit anchors are score-eligible and returned.
+    assert len(anchors) == 52
     assert anchors[0] == "ledger.aggregate_fact.v2:snap-jan-0100000US"
+    assert {key for key in anchors} == {
+        fact.fact_key for fact in facts if fact.measure == SNAP_BENEFITS
+    }
 
 
 def test_cps_asec_run_fails_closed_without_a_state_anchor() -> None:
@@ -201,6 +217,70 @@ def test_cps_asec_run_rejects_an_unscored_or_unbenchmarked_anchor() -> None:
         require_cps_asec_snap_anchors(
             facts, plan, aligned_facts[:-1], income_year=2025
         )
+
+
+def with_mapping(plan: SourcePlan, mapping_id: str, **changes) -> SourcePlan:
+    """The plan with one CPS ASEC mapping rule changed."""
+
+    rules = plan.mappings.mappings
+    assert mapping_id in {rule.mapping_id for rule in rules}
+    changed = tuple(
+        replace(rule, **changes) if rule.mapping_id == mapping_id else rule
+        for rule in rules
+    )
+    return replace(plan, mappings=replace(plan.mappings, mappings=changed))
+
+
+def with_approximate_snap_persons(plan: SourcePlan) -> SourcePlan:
+    """Pin the accepted persons quality, so no persons cell is score-eligible
+    whatever the registry file says."""
+
+    from evaluation_harness.contracts import MappingQuality
+
+    return with_mapping(
+        plan,
+        "census-cps-asec-snap-persons",
+        mapping_quality=MappingQuality.APPROXIMATE,
+    )
+
+
+def test_cps_asec_run_requires_a_score_eligible_benefits_anchor() -> None:
+    facts, plan, aligned_facts = anchor_surface()
+    plan = with_approximate_snap_persons(plan)
+    # The national benefits anchor stays executable, declared and benchmarked,
+    # but its key is excluded from scoring. The unscored persons anchors pass;
+    # the benefits anchor does not.
+    plan = with_mapping(
+        plan,
+        "census-cps-asec-snap-benefits",
+        unscored_fact_keys=frozenset({january_snap_fact("0100000US").fact_key}),
+    )
+
+    with pytest.raises(
+        ValueError,
+        match=r"monthly_participating_persons; usda_snap\.monthly_benefits: 1 of 52 "
+        r"geographies have none: 0100000US \(0 scoreable of 1 facts\)\. The Chronicle",
+    ):
+        require_cps_asec_snap_anchors(facts, plan, aligned_facts, income_year=2025)
+
+
+def test_cps_asec_run_requires_each_persons_anchor_to_be_declared() -> None:
+    # Only the national persons cell loses its anchor declaration. It stays
+    # executable and benchmarked, and no persons cell is score-eligible, so
+    # only the declaration tells the gate it is not its group's anchor. The
+    # benefits anchors all pass.
+    facts, plan, aligned_facts = anchor_surface(
+        unscored="0100000US", unscored_measure=SNAP_PERSONS
+    )
+    plan = with_approximate_snap_persons(plan)
+
+    with pytest.raises(
+        ValueError,
+        match=r"monthly_participating_persons; "
+        r"usda_snap\.monthly_participating_persons: 1 of 52 geographies have none: "
+        r"0100000US \(0 scoreable of 1 facts\)\. The Chronicle",
+    ):
+        require_cps_asec_snap_anchors(facts, plan, aligned_facts, income_year=2025)
 
 
 def test_cps_asec_run_requires_the_explicit_state_list() -> None:
@@ -354,14 +434,55 @@ def test_cps_asec_summary_counts_declared_anchors_and_scored_cells() -> None:
         plan, aligned_facts, anchors, capabilities, compiled.diagnostics
     )
 
-    # 52 January anchors are declared for each of the three measures, but no
-    # mapping scores SNAP households, so 104 cells are score-eligible.
+    # 52 January anchors are declared for each of the three measures, but only
+    # the SNAP benefits mapping is exact (persons are approximate, households
+    # unmapped), so 52 cells are score-eligible.
     assert summary["declaration_count"] == 3 * 52 * 12
     assert summary["declared_anchor_count"] == 156
-    assert summary["score_eligible_cell_count"] == 104
-    assert len(summary["fns_snap_anchor_fact_keys"]) == 104
+    assert summary["score_eligible_cell_count"] == 52
+    assert len(summary["fns_snap_anchor_fact_keys"]) == 52
     assert summary["alignment_model_counts"] == {"fns_monthly_calendar_year": 1872}
     diagnostics = summary["compiler_diagnostics"]
     assert diagnostics["fns_monthly_calendar_year"]["declared_anchor_count"] == 156
-    assert diagnostics["score_eligible_cell_count"] == 104
+    assert diagnostics["score_eligible_cell_count"] == 52
     assert "score_eligible_anchor_count" not in diagnostics["fns_monthly_calendar_year"]
+
+
+def test_cps_asec_snap_persons_are_shown_unscored_but_still_gated() -> None:
+    from evaluation_harness.contracts import CapabilityStatus, MappingQuality
+    from evaluation_harness.cps_asec_alignments import cps_asec_source_plan
+    from evaluation_harness.full_run import build_full_capability_matrix
+
+    overview = cps_asec_overview()
+    mappings = MappingRegistry.from_yaml(CPS_ASEC_INTEGRATION / "mappings.yaml")
+    facts = three_measure_snap_facts()
+    plan, aligned_facts = cps_asec_source_plan(
+        overview, mappings, facts, require_fns_alignments=True
+    )
+    capabilities = build_full_capability_matrix(facts, [plan], snapshot_id="test")
+    benchmarked = {row.source_fact_key for row in aligned_facts}
+    persons = [
+        row for row in capabilities if row.mapping_id == "census-cps-asec-snap-persons"
+    ]
+
+    # The construction assumes full-month coverage of every covered person, so
+    # the mapping is approximate: every month of the nation and 51 states is
+    # executed against its calendar-2025 benchmark, and none is scored.
+    assert len(persons) == 52 * 12
+    for row in persons:
+        assert row.mapping_quality is MappingQuality.APPROXIMATE
+        assert row.status is CapabilityStatus.PROJECTED
+        assert row.query is not None
+        assert row.fact_key in benchmarked
+        assert row.score_eligible is False
+
+    # Unscored, the persons anchors are still required: without Texas's July
+    # persons fact, the Texas and national persons anchors are gone.
+    incomplete = three_measure_snap_facts(drop=(SNAP_PERSONS, "0400000US48", "2025-07"))
+    plan, aligned_facts = cps_asec_source_plan(overview, mappings, incomplete)
+    with pytest.raises(
+        ValueError,
+        match=r"monthly_participating_persons: 2 of 52 geographies have none: "
+        r"0100000US \(0 scoreable of 1 facts\), 0400000US48 \(0 scoreable of 1 facts\)",
+    ):
+        require_cps_asec_snap_anchors(incomplete, plan, aligned_facts, income_year=2025)

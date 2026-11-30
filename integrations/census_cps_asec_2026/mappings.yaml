@@ -5,9 +5,9 @@
 # the survey's universe (civilian noninstitutional household population at the
 # February-April 2026 interview; income items for people 15 and older; no
 # one in an institution or who died or left before the interview). That
-# difference is documented, not adjusted. A concept or period difference makes
-# a mapping `approximate`: the cell is executed and shown with its error, but
-# it is not scored.
+# difference is documented, not adjusted. A concept, construction or period
+# difference makes a mapping `approximate`: the cell is executed and shown with
+# its error, but it is not scored.
 #
 # Every value expression names a statistic in the derived aggregate
 # (`evaluation_harness.cps_asec_aggregate.v1`). `__ones__` counts persons.
@@ -16,7 +16,8 @@ mapping_release: census-cps-asec-2026-chronicle-v1
 mappings:
   # FNS monthly SNAP. The period alignments compile each state's (and the 51
   # states' national) calendar-2025 sum or mean of the twelve monthly facts;
-  # January is the scored anchor, the other eleven months are unscored.
+  # January is each group's anchor, the other eleven months are unscored
+  # repeats. Only the benefits anchors are scored.
   - mapping_id: census-cps-asec-snap-benefits
     chronicle_selector:
       sources: [usda_snap]
@@ -35,11 +36,12 @@ mappings:
     calibration_exposure: external_validation
 
   # Average monthly persons = sum over SNAP households of HFOODNO x HFOODMO / 12
-  # (covered members times months of receipt). This assumes each covered person
-  # was covered in every month the household received SNAP, so the construction
-  # is a known source of difference from the FNS count. It stays exact and
-  # scored because both sides measure average monthly participants for
-  # calendar 2025.
+  # (covered members times months of receipt). Approximate: the construction
+  # assumes every covered person was covered in every month the household
+  # received SNAP, so a member covered for fewer months is credited with all of
+  # them. That is a construction difference within the survey universe, not a
+  # universe difference. The cells are executed, aligned to the calendar-2025
+  # average (twelve months required, January anchor) and shown, but not scored.
   - mapping_id: census-cps-asec-snap-persons
     chronicle_selector:
       sources: [usda_snap]
@@ -51,7 +53,7 @@ mappings:
     source_expression: SNAP_PERSON_MONTHS
     operation: weighted_sum
     required_variables: [SNAP_PERSON_MONTHS]
-    mapping_quality: exact
+    mapping_quality: approximate
     supported_dimensions: []
     supported_constraint_domains: [supplemental_nutrition_assistance_program]
     supported_constraint_variables: []

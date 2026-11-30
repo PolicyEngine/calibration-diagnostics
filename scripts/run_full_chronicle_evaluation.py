@@ -214,8 +214,8 @@ def cps_asec_period_alignment_summary(
         "declared_anchor_count": sum(
             declaration.score_eligible for declaration in plan.alignments
         ),
-        # The cells this run scores after mapping: FNS anchors of mapped
-        # measures plus the native-period exact cells.
+        # The cells this run scores after mapping: FNS anchors of exactly
+        # mapped measures plus the native-period exact cells.
         "score_eligible_cell_count": sum(
             row.score_eligible
             for row in capabilities
@@ -225,6 +225,8 @@ def cps_asec_period_alignment_summary(
         "alignment_model_counts": dict(
             sorted(Counter(row.alignment_model for row in aligned_facts).items())
         ),
+        # The score-eligible January SNAP benefit anchors; the gate also
+        # required every SNAP persons anchor, which is shown unscored.
         "fns_snap_anchor_fact_keys": list(anchor_fact_keys),
         "compiler_diagnostics": compiler_diagnostics,
     }
@@ -324,7 +326,8 @@ def _run_us(
         print(
             f"Compiled {len(cps_asec_plan.alignments):,} raw CPS ASEC period "
             f"alignments; {len(cps_asec_anchor_fact_keys)} January FNS SNAP "
-            "benefit and persons anchors are score-eligible.",
+            "benefit anchors are score-eligible, and every January SNAP "
+            "persons anchor is benchmarked and shown unscored.",
             flush=True,
         )
 
@@ -824,13 +827,16 @@ def _run_us(
             **cps_asec_input_manifest,
             "interpretation": (
                 "Native public-use CPS ASEC 2026 (income year 2025). Exact "
-                "mappings (FNS calendar-2025 SNAP benefits and persons, BEA "
-                "NIPA Social Security, unemployment insurance and veterans' "
-                "benefits, national BEA wages) are scored; for SNAP only the "
+                "mappings (FNS calendar-2025 SNAP benefits, BEA NIPA Social "
+                "Security, unemployment insurance and veterans' benefits, "
+                "national BEA wages) are scored; for SNAP benefits only the "
                 "January anchor of each calendar-2025 group is scored, and "
                 "the other eleven months repeat its comparison. Approximate "
-                "mappings, with a concept or period difference, are executed "
-                "and published with their error but not scored. Population "
+                "mappings, with a concept, construction or period difference, "
+                "are executed and published with their error but not scored; "
+                "SNAP persons are approximate because the survey side assumes "
+                "every covered person was covered in every month the "
+                "household received SNAP. Population "
                 "estimates are related to the survey weighting controls; the "
                 "other comparisons are external validation. The survey "
                 "universe (no one in an institution or who died before the "

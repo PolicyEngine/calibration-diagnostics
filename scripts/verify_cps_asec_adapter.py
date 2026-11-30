@@ -2,21 +2,24 @@
 
 Three modes (docs/integrations/census-cps-asec.md, "Verification"):
 
-* Default (``--aggregates <2026 parquet>``): compile the calendar-2025 FNS
-  SNAP alignments from the 624-fact monthly fixture, classify the ten
-  verification facts (all must be executable and score-eligible), execute the
-  52 January benefit anchors (the nation and the 51 states and DC), and check
-  the national estimate, benchmark, share, standard error, the territory
-  difference, the nine fixture states' estimates and the state sums. Its
-  result is the ``release_2026`` block of ``verification_results.json``.
+* Default (``--aggregates <2026 parquet>``): check the ten verification facts
+  against their fixture manifest, compile the calendar-2025 FNS SNAP
+  alignments from the 624-fact monthly fixture, classify the ten verification
+  facts (all must be executable and score-eligible), execute the 52 January
+  benefit anchors (the nation and the 51 states and DC), and check the
+  national estimate, benchmark, share, standard error, the dollars reported
+  without allocation and their share, the territory difference, the nine
+  fixture states' estimates and the state sums. Its result is the
+  ``release_2026`` block of ``verification_results.json``.
 * ``--release 2025`` (``--aggregates <2025 parquet>``): the survey side only.
   Chronicle has no fiscal-2024 monthly SNAP facts, so the FNS calendar-2024
   total is cited, not recomputed. Its result is the ``release_2025`` block.
 * ``--all-facts <dir>``: classify every fact in a directory of normalized
   FactContract JSONL files (the repository's fact format), require every
   January SNAP benefit and persons anchor, execute every executable cell
-  against the aggregate, fail if any cell raises, and build
-  ``coverage_report.json`` and ``coverage_report.md``.
+  against the aggregate, fail if any cell raises, reconcile the US Summary
+  against one Guam and one US Virgin Islands benefit fact for each month, and
+  build ``coverage_report.json`` and ``coverage_report.md``.
 
 Every check must pass before anything is written, and the script writes only
 when asked: ``--write`` replaces the committed files, and ``--results``,
@@ -50,7 +53,10 @@ from evaluation_harness.adapters.cps_asec import (
 )
 from evaluation_harness.contracts import AggregateQuery, FactContract, TypedPeriod
 from evaluation_harness.cps_asec_alignments import (
+    FNS_ALIGNMENT_MODEL,
     FNS_BENEFITS_MEASURE,
+    FNS_SOURCE,
+    FNS_UNIVERSE_CONSTRAINTS,
     UNADJUSTED_ALIGNMENT_MODEL,
     cps_asec_source_plan,
     require_cps_asec_snap_anchors,
@@ -116,6 +122,9 @@ class SnapExpectation:
     share_percent: Decimal
     national_standard_error: Decimal
     not_allocated_share_percent: Decimal
+    # The national HFDVAL_NOT_ALLOCATED dollars, to the cent: the rounded
+    # share alone lets an error of millions of dollars through.
+    not_allocated_estimate: Decimal
     # US Summary minus the 51-state benchmark: Guam and the US Virgin Islands.
     territory_difference: Decimal
     # Calendar-2025 estimates, to the cent, for the nine state-level
@@ -140,6 +149,9 @@ EXPECTED_2026 = SnapExpectation(
     share_percent=Decimal("44.9"),
     national_standard_error=Decimal("994081123.58"),
     not_allocated_share_percent=Decimal("32.2"),
+    # The same method review recomputation as the state estimates below
+    # (agg_2026.json, HFDVAL_NOT_ALLOCATED for 0100000US).
+    not_allocated_estimate=Decimal("30112042983.44"),
     territory_difference=Decimal("202402626"),
     state_estimates={
         "0400000US06": Decimal("4143500957.59"),
@@ -180,10 +192,10 @@ EXPECTED_2025 = SurveyExpectation(
 MAPPING_NOTES: dict[str, str] = {
     "census-cps-asec-snap-benefits": "Calendar-2025 benefits on both sides; January anchors scored",
     "census-cps-asec-snap-persons": (
-        "Average monthly participants in calendar 2025 on both sides; January "
-        "anchors scored. The survey side is HFOODNO x HFOODMO / 12, which "
+        "Average monthly participants in calendar 2025 on both sides; executed "
+        "but never scored. The survey side is HFOODNO x HFOODMO / 12, which "
         "assumes each covered person was covered in every month the household "
-        "received SNAP, a known source of difference"
+        "received SNAP"
     ),
     "census-cps-asec-bea-nipa-social-security": "Same benefit and year",
     "census-cps-asec-bea-nipa-unemployment": "Same benefit and year",
@@ -331,13 +343,40 @@ def check_fns_fixture_manifest(facts_path: Path, fact_count: int) -> dict[str, A
     return manifest
 
 
-def _facts_origin(integration_dir: Path) -> dict[str, Any] | None:
-    """Where the ten verification facts came from (they are not in the pinned snapshot)."""
+def check_verification_fixture_manifest(
+    integration_dir: Path, verification_facts: tuple[FactContract, ...]
+) -> dict[str, Any]:
+    """Require the ten-fact fixture to match its manifest before using its provenance.
 
-    path = integration_dir / "chronicle_snapshot_fixture" / "snapshot_manifest.json"
-    if not path.is_file():
-        return None
-    return json.loads(path.read_text()).get("facts_origin")
+    The default mode copies the manifest's ``facts_origin`` (where the facts
+    came from; they are not in the pinned snapshot) into its result. So the
+    manifest must exist, record the sha256 of ``facts.jsonl`` and the number
+    of verification facts, and that file must hold the facts the overview
+    loaded.
+    """
+
+    fixture = integration_dir / "chronicle_snapshot_fixture"
+    manifest_path = fixture / "snapshot_manifest.json"
+    facts_path = fixture / "facts.jsonl"
+    if not manifest_path.is_file() or not facts_path.is_file():
+        raise VerificationFailure(f"the verification fixture or its manifest is missing in {fixture}")
+    manifest = json.loads(manifest_path.read_text())
+    actual = _sha256(facts_path)
+    if (
+        manifest.get("normalized_facts_sha256") != actual
+        or manifest.get("fact_count") != len(verification_facts)
+    ):
+        raise VerificationFailure(
+            f"verification fixture {facts_path.name} (sha256 {actual}, "
+            f"{len(verification_facts)} verification facts) does not match its manifest "
+            f"(sha256 {manifest.get('normalized_facts_sha256')}, "
+            f"{manifest.get('fact_count')} facts)"
+        )
+    if _load_facts(facts_path) != tuple(verification_facts):
+        raise VerificationFailure(
+            f"the overview's verification facts are not the facts in {facts_path}"
+        )
+    return manifest
 
 
 def _household_group(release: CPSASECRelease, statistics: Iterable[str]) -> RunGroup:
@@ -380,6 +419,9 @@ def verify_release_2026(
     release = release_for(release)
     inputs = _aggregate_inputs(aggregate_path)
     overview = load_integration_overview(integration_dir / "overview.yaml")
+    fixture_manifest = check_verification_fixture_manifest(
+        integration_dir, overview.verification_facts
+    )
     mappings = MappingRegistry.from_yaml(integration_dir / "mappings.yaml")
     if overview.source.source_id != release.source_id:
         raise VerificationFailure(
@@ -577,6 +619,12 @@ def verify_release_2026(
         tolerance=SE_ABSOLUTE_TOLERANCE,
     )
     checks.add(
+        "not_allocated_estimate_to_the_cent",
+        not_allocated.estimate == expected.not_allocated_estimate,
+        actual=not_allocated.estimate,
+        expected=expected.not_allocated_estimate,
+    )
+    checks.add(
         "not_allocated_share_to_a_tenth_of_a_point",
         not_allocated_share == expected.not_allocated_share_percent,
         actual=not_allocated_share,
@@ -595,7 +643,7 @@ def verify_release_2026(
         # The integration's pin; the verification facts are not in that
         # snapshot (facts_origin says where they came from).
         "integration_chronicle_snapshot_id": overview.chronicle_snapshot_id,
-        "facts_origin": _facts_origin(integration_dir),
+        "facts_origin": fixture_manifest.get("facts_origin"),
         "command": _command("--aggregates", f"<aggregates>/{aggregate_path.name}", "--write"),
         "inputs": {
             **inputs,
@@ -806,6 +854,10 @@ def _age_label(fact: FactContract) -> str | None:
     return " and ".join(f"age {bound.get('operator')} {bound.get('value')}" for bound in bounds)
 
 
+def _pairs(pairs: Iterable[tuple[str, str]]) -> str:
+    return ", ".join(" ".join(pair) for pair in pairs) or "none"
+
+
 def _cell_reason(cell, alignment) -> str:
     """Why an executable cell is scored or not."""
 
@@ -862,8 +914,9 @@ def build_coverage_report(
 
     compiled = cps_asec_source_plan(overview, mappings, facts, require_fns_alignments=True)
     plan, aligned_facts = compiled
-    # The same gate as the full run: every January SNAP benefit and persons
-    # anchor must be scoreable, or the report would undercount silently.
+    # The same gate as the full run: every January SNAP benefit anchor must be
+    # scoreable and every persons anchor executable with its benchmark, or the
+    # report would undercount silently. It returns the scored benefit anchors.
     try:
         anchors = require_cps_asec_snap_anchors(
             facts, plan, aligned_facts, income_year=compiled.income_year
@@ -891,7 +944,9 @@ def build_coverage_report(
     alignment_by_id = {item.alignment_id: item for item in aligned_facts}
 
     # FNS's US Summary row less the 51-state benchmark must be the Guam and
-    # US Virgin Islands monthly benefits, read from the facts the run excludes.
+    # US Virgin Islands monthly benefits, read from the facts the run excludes:
+    # the total-benefit slice the national benchmark uses, exactly one fact
+    # per territory and month of the income year.
     national_alignment = next(
         (
             item
@@ -906,10 +961,30 @@ def build_coverage_report(
         fact
         for fact in jurisdiction
         if fact.geography_id in TERRITORY_GEOGRAPHY_IDS
+        and fact.source == FNS_SOURCE
         and fact.measure == FNS_BENEFITS_MEASURE
         and fact.period.kind == "month"
         and fact.period.value.startswith(f"{compiled.income_year:04d}-")
+        and not fact.dimensions
+        and tuple(fact.universe_constraints) == FNS_UNIVERSE_CONSTRAINTS
     ]
+    expected_months = {
+        (geography_id, f"{compiled.income_year:04d}-{month:02d}")
+        for geography_id in TERRITORY_GEOGRAPHY_IDS
+        for month in range(1, 13)
+    }
+    found_months = Counter((fact.geography_id, fact.period.value) for fact in territory_facts)
+    missing_months = sorted(expected_months - set(found_months))
+    duplicated_months = sorted(key for key, count in found_months.items() if count > 1)
+    unexpected_months = sorted(set(found_months) - expected_months)
+    if missing_months or duplicated_months or unexpected_months:
+        raise VerificationFailure(
+            "the territory check needs one FNS total benefit fact for each of Guam "
+            f"and the US Virgin Islands in each month of {compiled.income_year} "
+            f"({len(expected_months)} facts), found {len(territory_facts)}; "
+            f"missing: {_pairs(missing_months)}; duplicated: {_pairs(duplicated_months)}; "
+            f"unexpected: {_pairs(unexpected_months)}"
+        )
     territory_total = sum((fact.value for fact in territory_facts), Decimal(0))
     territory_difference = (
         Decimal(str(national_alignment.metadata.get("territory_difference")))
@@ -1150,10 +1225,20 @@ def _headline(
             "unadjusted_period_comparison": _is_unadjusted(cell, alignment_by_id),
         }
 
+    def repeat_month(cell) -> bool:
+        alignment = alignment_by_id.get(cell.alignment_id or "")
+        return (
+            alignment is not None
+            and alignment.alignment_model == FNS_ALIGNMENT_MODEL
+            and not alignment.metadata.get("independent_group_score")
+        )
+
+    # An FNS group's eleven repeat months carry its January comparison, so an
+    # unscored group (SNAP persons) still shows only its January anchor.
     national = [
         cell
         for cell in executable_cells
-        if fact_by_key[cell.fact_key].geography_id == US_GEOID
+        if fact_by_key[cell.fact_key].geography_id == US_GEOID and not repeat_month(cell)
     ]
     scored = [cell for cell in national if cell.score_eligible]
     if scored:

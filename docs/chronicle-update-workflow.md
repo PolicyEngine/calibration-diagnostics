@@ -35,7 +35,10 @@ uv run evaluation-harness chronicle review \
 The Raw CPS ASEC gate passes only on a candidate that carries the FNS monthly
 SNAP facts for 2025: its ten reviewed facts are January 2025 benefit facts, and
 the review builds that source's plan with the same period alignments as the
-full run.
+full run. It also applies the full run's completeness check to the candidate:
+every month of 2025, for both SNAP benefits and persons, for the nation and
+each of the 51 states. A candidate the full run would refuse fails the review.
+The currently pinned snapshot is not held to that check.
 
 The immutable review contains:
 

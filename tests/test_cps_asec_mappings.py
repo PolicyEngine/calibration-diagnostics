@@ -38,7 +38,9 @@ PREFIX = "census-cps-asec-"
 # Design §6: statistic, run entity, quality, calibration exposure.
 DESIGN = {
     "snap-benefits": ("HFDVAL", "household", "exact", "external_validation"),
-    "snap-persons": ("SNAP_PERSON_MONTHS", "household", "exact", "external_validation"),
+    # Approximate: HFOODNO x HFOODMO assumes full-month coverage of every
+    # covered person, a construction difference.
+    "snap-persons": ("SNAP_PERSON_MONTHS", "household", "approximate", "external_validation"),
     "bea-nipa-social-security": ("SS_VAL", "person", "exact", "external_validation"),
     "bea-nipa-unemployment": ("UC_VAL", "person", "exact", "external_validation"),
     "bea-nipa-veterans": ("VET_VAL", "person", "exact", "external_validation"),
@@ -66,7 +68,9 @@ EXACT_SCORED = {
         "bea-regional-wages-national",
     )
 }
-SNAP = {PREFIX + "snap-benefits", PREFIX + "snap-persons"}
+SNAP_BENEFITS = PREFIX + "snap-benefits"
+SNAP_PERSONS = PREFIX + "snap-persons"
+SNAP = {SNAP_BENEFITS, SNAP_PERSONS}
 
 
 def _fact(
@@ -409,28 +413,45 @@ def test_each_mapping_classifies_its_fact(classified, name: str) -> None:
         assert fact.fact_key not in classified["aligned"]
 
 
-def test_only_snap_anchors_and_four_bea_cells_are_scored(classified) -> None:
+def test_only_snap_benefit_anchors_and_four_bea_cells_are_scored(classified) -> None:
     facts = classified["facts"]
+    aligned = classified["aligned"]
     cells = classified["cells"].values()
     scored = [cell for cell in cells if cell.score_eligible]
     snap_scored = [cell for cell in scored if cell.mapping_id in SNAP]
+    geographies = {US_GEOID, *STATE_GEOIDS}
 
-    assert len(scored) == 52 + 52 + 4
-    assert {cell.mapping_id for cell in scored} == SNAP | EXACT_SCORED
+    assert len(scored) == 52 + 4
+    assert {cell.mapping_id for cell in scored} == {SNAP_BENEFITS} | EXACT_SCORED
     assert {cell.fact_key for cell in scored if cell.mapping_id in EXACT_SCORED} == {
         "ss",
         "uc",
         "vet",
         "wages-us",
     }
-    # SNAP: the January anchor of each of the 52 groups, for both measures.
+    # SNAP benefits: the January anchor of each of the 52 groups.
     assert all(facts[cell.fact_key].period.value == "2025-01" for cell in snap_scored)
-    for measure in (FNS_BENEFITS_MEASURE, FNS_PERSONS_MEASURE):
-        assert {
-            facts[cell.fact_key].geography_id
-            for cell in snap_scored
-            if facts[cell.fact_key].measure == measure
-        } == {US_GEOID, *STATE_GEOIDS}
+    assert all(facts[cell.fact_key].measure == FNS_BENEFITS_MEASURE for cell in snap_scored)
+    assert {facts[cell.fact_key].geography_id for cell in snap_scored} == geographies
+    # SNAP persons are approximate (the construction assumes full-month coverage
+    # of every covered person): every month executes against its calendar-2025
+    # benchmark and the 52 January anchors are shown, but nothing is scored.
+    persons = [cell for cell in cells if cell.mapping_id == SNAP_PERSONS]
+    assert len(persons) == 52 * 12
+    for cell in persons:
+        assert facts[cell.fact_key].measure == FNS_PERSONS_MEASURE
+        assert cell.mapping_quality is MappingQuality.APPROXIMATE
+        assert cell.status is CapabilityStatus.PROJECTED
+        assert cell.query is not None
+        assert cell.fact_key in aligned
+        assert cell.score_eligible is False
+    persons_anchors = [
+        facts[cell.fact_key]
+        for cell in persons
+        if aligned[cell.fact_key].metadata["independent_group_score"]
+    ]
+    assert {fact.period.value for fact in persons_anchors} == {"2025-01"}
+    assert sorted(fact.geography_id for fact in persons_anchors) == sorted(geographies)
     # The other eleven months execute against the same benchmark, unscored.
     repeats = [
         cell
@@ -463,7 +484,9 @@ def test_committed_coverage_report_follows_the_scoring_rule(registry) -> None:
     rows = {row["mapping_id"]: row for row in payload["mappings"]}
     columns = payload["fact_rows"]["columns"]
     fact_rows = [dict(zip(columns, row)) for row in payload["fact_rows"]["rows"]]
-    expected_scored = {PREFIX + "snap-benefits": 52, PREFIX + "snap-persons": 52}
+    # The 52 SNAP benefit anchors and the four national BEA cells; SNAP persons
+    # are approximate and contribute none.
+    expected_scored = {SNAP_BENEFITS: 52}
     expected_scored |= {mapping_id: 1 for mapping_id in EXACT_SCORED}
 
     assert set(rows) == {mapping.mapping_id for mapping in registry.mappings}
@@ -476,15 +499,18 @@ def test_committed_coverage_report_follows_the_scoring_rule(registry) -> None:
         if mapping.mapping_quality is MappingQuality.APPROXIMATE:
             assert row["score_eligible_cells"] == 0
             assert not any(item["score_eligible"] for item in row["headline"])
-    assert payload["summary"]["score_eligible_cells"] == sum(expected_scored.values()) == 108
+    assert payload["summary"]["score_eligible_cells"] == sum(expected_scored.values()) == 56
+    assert rows[SNAP_PERSONS]["mapping_quality"] == "approximate"
     for row in fact_rows:
         if row["score_eligible"]:
-            assert row["mapping_id"] in SNAP | EXACT_SCORED
+            assert row["mapping_id"] in {SNAP_BENEFITS} | EXACT_SCORED
         if row["mapping_id"] in SNAP:
             # Only anchors are listed; each carries its eleven repeat months.
+            # Persons anchors are shown unscored.
             assert row["period"] == "month:2025-01"
             assert len(row["repeat_months"]) == 11
-            assert row["score_eligible"] is True
+            assert row["score_eligible"] is (row["mapping_id"] == SNAP_BENEFITS)
+    assert sum(row["mapping_id"] == SNAP_PERSONS for row in fact_rows) == 52
     ssi = [row for row in fact_rows if row["mapping_id"] == PREFIX + "ssi-recipients"]
     assert sorted(row["age"] for row in ssi) == ["age < 65 and age >= 18", "age >= 65"]
     excluded = [

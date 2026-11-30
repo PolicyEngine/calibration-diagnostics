@@ -284,11 +284,12 @@ test("unadjusted period comparisons are flagged for the detail banner", () => {
     true,
   );
 
+  // Equal values without the declared model are not an unadjusted comparison.
   const byValue = withMicrocosmCell({
     alignment: { observed_value: "1000000000", aligned_value: "1000000000" },
   });
   expect(buildFactDetailView(byValue, sources).sourceCells.microcosm.unadjustedAlignment).toBe(
-    true,
+    false,
   );
 
   const transformed = withMicrocosmCell({
@@ -297,6 +298,28 @@ test("unadjusted period comparisons are flagged for the detail banner", () => {
   expect(
     buildFactDetailView(transformed, sources).sourceCells.microcosm.unadjustedAlignment,
   ).toBe(false);
+});
+
+test("a calendar-year aggregation equal to its month's value keeps the transformation banner", () => {
+  // A calendar-year average combines twelve months; equalling January's value
+  // does not make it the unadjusted January observation.
+  const calendarYear = withMicrocosmCell({
+    benchmark_value: "1000000000",
+    benchmark_period: "calendar_year:2025",
+    alignment: {
+      alignment_model: "fns_monthly_calendar_year",
+      observed_period: "month:2025-01",
+      target_period: "calendar_year:2025",
+      observed_value: "1000000000",
+      aligned_value: "1000000000",
+    },
+  });
+  const detail = buildFactDetailView(calendarYear, sources).sourceCells.microcosm;
+  expect(detail.unadjustedAlignment).toBe(false);
+  expect(detail.alignment).toContainEqual({
+    label: "Alignment Model",
+    value: "fns_monthly_calendar_year",
+  });
 });
 
 test("approximate cells show their error and say they are not scored", () => {

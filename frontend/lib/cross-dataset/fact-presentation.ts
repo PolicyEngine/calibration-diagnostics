@@ -73,8 +73,9 @@ export interface FactSourceDetailView extends FactSourceRowView {
   modelVersion: string;
   standardErrorLabel: string;
   marginOfError90Label: string;
-  // True when the alignment sets the published value for its own period,
-  // unadjusted, against the survey period (the aligned value is the observed one).
+  // True only when the alignment declares the unadjusted_period_comparison
+  // model: it sets the published value for its own period, unadjusted, against
+  // the survey period.
   unadjustedAlignment: boolean;
 }
 
@@ -290,14 +291,10 @@ function cellStatusLabel(cell: FactSourceCell): string {
   return statusLabel(cell.status);
 }
 
+// The declared model decides: a transforming alignment can produce the observed
+// value (a calendar-year average equal to January's), so equal values prove nothing.
 function isUnadjustedAlignment(alignment: Record<string, unknown> | undefined): boolean {
-  if (!alignment) return false;
-  if (alignment.alignment_model === "unadjusted_period_comparison") return true;
-  return (
-    alignment.aligned_value != null &&
-    alignment.observed_value != null &&
-    String(alignment.aligned_value) === String(alignment.observed_value)
-  );
+  return alignment?.alignment_model === "unadjusted_period_comparison";
 }
 
 function sourceRowView(
