@@ -1,0 +1,561 @@
+# Raw CPS ASEC 2026 (income year 2025) mappings to Chronicle facts.
+#
+# This source's own scoring rule: a mapping is `exact` (scored) when the
+# Chronicle fact measures the same quantity for the same period, and the only
+# remaining difference is
+# the survey's universe (noninstitutional household population, mainly civilian,
+# at the February-April 2026 interview; income items for people 15 and older; no
+# one in an institution or who died or left before the interview). That
+# difference is documented, not adjusted. A concept, construction, attribution
+# or period difference makes a mapping `approximate`: the cell is executed and
+# shown with its error, but it is not scored. A geographic attribution difference (which
+# state, or whether a territory, gets a dollar) is not a universe difference.
+# Main does not define the label `exact`. The Microcosm and Tax-Calculator gap
+# docs say when those sources score a fact; neither states this rule. The other
+# four US integrations mark every mapping exact, Raw ACS wages against BEA's
+# regional wages included.
+#
+# After the definitional audit of 2026-11-30 no mapping here is exact, so no
+# cell is scored. Every mapped cell is still executed and shown with its error,
+# and the full run still requires all twelve 2025 FNS months for the nation and
+# the 51 states for both SNAP measures. Each note below gives the reason.
+#
+# Every value expression names a statistic in the derived aggregate
+# (`evaluation_harness.cps_asec_aggregate.v1`). `__ones__` counts persons.
+# Domain constraints are gated here; the executor ignores them.
+mapping_release: census-cps-asec-2026-chronicle-v1
+mappings:
+  # FNS monthly SNAP. The period alignments compile each state's (and the 51
+  # states' national) calendar-2025 sum or mean of the twelve monthly facts;
+  # January is each group's anchor, the other eleven months are repeats of its
+  # comparison. An anchor would be scored only if its mapping were exact.
+  #
+  # SNAP benefits are approximate, nation and states. States: the survey
+  # credits all of a household's 2025 SNAP to the state it lived in at the
+  # February-April 2026 interview (GESTFIPS), but FNS counts each month's
+  # benefits in the state that issued them (inferred from its reporting rules),
+  # so a household that moved between states counts in different states. Nation: the benchmark is the 50 states and DC,
+  # but the survey also counts SNAP that Guam or the US Virgin Islands issued
+  # in 2025 to people living in a state by the interview (inferred from the two
+  # definitions, no source states it; at most $202.4 million, 0.22% of the
+  # benchmark). Switching the benchmark to FNS's US Summary row (all 53
+  # agencies) would remove that difference. Whether the national cell would
+  # then be exact is not settled (docs/integrations/census-cps-asec.md).
+  - mapping_id: census-cps-asec-snap-benefits
+    chronicle_selector:
+      sources: [usda_snap]
+      measures: [usda_snap.monthly_benefits]
+      units: [usd]
+      entities: [government]
+    execution: direct
+    execution_entity: household
+    source_expression: HFDVAL
+    operation: weighted_sum
+    required_variables: [HFDVAL]
+    mapping_quality: approximate
+    supported_dimensions: []
+    supported_constraint_domains: [supplemental_nutrition_assistance_program]
+    supported_constraint_variables: []
+    calibration_exposure: external_validation
+
+  # Average monthly persons = sum over SNAP households of HFOODNO x HFOODMO / 12
+  # (covered members times months of receipt). Approximate: the construction
+  # assumes every covered person was covered in every month the household
+  # received SNAP, so a member covered for fewer months is credited with all of
+  # them. That is a construction difference within the survey universe, not a
+  # universe difference. HFOODNO is also top-coded at nine or more, and the
+  # attribution difference noted for SNAP benefits applies here too.
+  # The cells are executed, aligned to the calendar-2025
+  # average (twelve months required, January anchor) and shown, but not scored.
+  - mapping_id: census-cps-asec-snap-persons
+    chronicle_selector:
+      sources: [usda_snap]
+      measures: [usda_snap.monthly_participating_persons]
+      units: [count]
+      entities: [person]
+    execution: direct
+    execution_entity: household
+    source_expression: SNAP_PERSON_MONTHS
+    operation: weighted_sum
+    required_variables: [SNAP_PERSON_MONTHS]
+    mapping_quality: approximate
+    supported_dimensions: []
+    supported_constraint_domains: [supplemental_nutrition_assistance_program]
+    supported_constraint_variables: []
+    calibration_exposure: external_validation
+
+  # BEA NIPA personal current transfer receipts, calendar 2025, national.
+  #
+  # Social Security is approximate, narrowly. BEA's line includes lump sums:
+  # survivors' lump sums and the 2025 Social Security Fairness Act retroactive
+  # payments. The ASEC asks about back pay only for SSDI, but a respondent can
+  # give a yearly total or correct the computed one, so some of that money may
+  # be in SS_VAL; how much is not known. BEA's line excludes railroad
+  # retirement; the ASEC questionnaire routes it elsewhere, but Census's
+  # glossary still lists railroad retirement checks under Social Security.
+  - mapping_id: census-cps-asec-bea-nipa-social-security
+    chronicle_selector:
+      sources: [bea]
+      measures: [bea_nipa.social_security_benefits]
+      units: [usd]
+      entities: [person]
+    execution: direct
+    source_expression: SS_VAL
+    operation: weighted_sum
+    required_variables: [SS_VAL]
+    mapping_quality: approximate
+    supported_dimensions: [bea_nipa.series_code]
+    descriptive_dimensions: [bea_nipa.series_code]
+    supported_constraint_domains: [personal_current_transfer_receipts]
+    supported_constraint_variables: [bea_nipa.series_code]
+    descriptive_constraint_variables: [bea_nipa.series_code]
+    calibration_exposure: external_validation
+
+  # Unemployment compensation is approximate: the survey's amount (UC_VAL)
+  # also includes employer supplemental unemployment benefits and union strike
+  # pay, in one combined amount; BEA counts government unemployment insurance
+  # only.
+  - mapping_id: census-cps-asec-bea-nipa-unemployment
+    chronicle_selector:
+      sources: [bea]
+      measures: [bea_nipa.unemployment_insurance_benefits]
+      units: [usd]
+      entities: [person]
+    execution: direct
+    source_expression: UC_VAL
+    operation: weighted_sum
+    required_variables: [UC_VAL]
+    mapping_quality: approximate
+    supported_dimensions: [bea_nipa.series_code]
+    descriptive_dimensions: [bea_nipa.series_code]
+    supported_constraint_domains: [personal_current_transfer_receipts]
+    supported_constraint_variables: [bea_nipa.series_code]
+    descriptive_constraint_variables: [bea_nipa.series_code]
+    calibration_exposure: external_validation
+
+  # Veterans' benefits are approximate: BEA's line includes "Other assistance
+  # to veterans" ($42.6 billion, 16% of the 2025 total), which covers Veterans
+  # Choice and VA Community Care payments to private health providers, and state
+  # and local payments; BEA's methods paper gives no separate Community Care
+  # amount. It also includes life insurance claims, and tuition and vehicle
+  # grants. VET_VAL is payments a person received from the VA, education
+  # assistance included, so how much of the tuition allowance it captures is
+  # not known.
+  - mapping_id: census-cps-asec-bea-nipa-veterans
+    chronicle_selector:
+      sources: [bea]
+      measures: [bea_nipa.veterans_benefits]
+      units: [usd]
+      entities: [person]
+    execution: direct
+    source_expression: VET_VAL
+    operation: weighted_sum
+    required_variables: [VET_VAL]
+    mapping_quality: approximate
+    supported_dimensions: [bea_nipa.series_code]
+    descriptive_dimensions: [bea_nipa.series_code]
+    supported_constraint_domains: [personal_current_transfer_receipts]
+    supported_constraint_variables: [bea_nipa.series_code]
+    descriptive_constraint_variables: [bea_nipa.series_code]
+    calibration_exposure: external_validation
+
+  # BEA NIPA personal income components, all approximate. NIPA persons include
+  # nonprofit institutions. Interest includes imputed interest ($1,118 billion
+  # of $2,384 billion in BEA's state accounts, some of it inside employee pension
+  # plans), while INT_VAL combines interest and dividends earned inside
+  # retirement accounts with other interest. Dividends include those
+  # passed through from pension plans and those from S corporations, while
+  # DIV_VAL asks about stocks and mutual funds. Nonfarm proprietors' income
+  # carries adjustments for inventory valuation, capital consumption and income
+  # not reported on tax returns (33% of BEA's 2025 figure). Farm proprietors'
+  # income is built largely from USDA net farm income, and counts food consumed
+  # on the farm and the change in farm inventories, which the survey's net money
+  # income generally leaves out. BEA's state accounts, which use more current
+  # source data for farm income, give $88.9 billion for 2025 instead of the $72.8 billion compared here.
+  - mapping_id: census-cps-asec-bea-nipa-interest
+    chronicle_selector:
+      sources: [bea]
+      measures: [bea_nipa.personal_interest_income]
+      units: [usd]
+      entities: [person]
+    execution: direct
+    source_expression: INT_VAL
+    operation: weighted_sum
+    required_variables: [INT_VAL]
+    mapping_quality: approximate
+    supported_dimensions: [bea_nipa.series_code]
+    descriptive_dimensions: [bea_nipa.series_code]
+    supported_constraint_domains: [personal_income]
+    supported_constraint_variables: [bea_nipa.series_code]
+    descriptive_constraint_variables: [bea_nipa.series_code]
+    calibration_exposure: external_validation
+
+  - mapping_id: census-cps-asec-bea-nipa-dividends
+    chronicle_selector:
+      sources: [bea]
+      measures: [bea_nipa.personal_dividend_income]
+      units: [usd]
+      entities: [person]
+    execution: direct
+    source_expression: DIV_VAL
+    operation: weighted_sum
+    required_variables: [DIV_VAL]
+    mapping_quality: approximate
+    supported_dimensions: [bea_nipa.series_code]
+    descriptive_dimensions: [bea_nipa.series_code]
+    supported_constraint_domains: [personal_income]
+    supported_constraint_variables: [bea_nipa.series_code]
+    descriptive_constraint_variables: [bea_nipa.series_code]
+    calibration_exposure: external_validation
+
+  - mapping_id: census-cps-asec-bea-nipa-nonfarm-proprietors
+    chronicle_selector:
+      sources: [bea]
+      measures: [bea_nipa.nonfarm_proprietors_income]
+      units: [usd]
+      entities: [person]
+    execution: direct
+    source_expression: SEMP_VAL
+    operation: weighted_sum
+    required_variables: [SEMP_VAL]
+    mapping_quality: approximate
+    supported_dimensions: [bea_nipa.series_code]
+    descriptive_dimensions: [bea_nipa.series_code]
+    supported_constraint_domains: [personal_income]
+    supported_constraint_variables: [bea_nipa.series_code]
+    descriptive_constraint_variables: [bea_nipa.series_code]
+    calibration_exposure: external_validation
+
+  - mapping_id: census-cps-asec-bea-nipa-farm-proprietors
+    chronicle_selector:
+      sources: [bea]
+      measures: [bea_nipa.farm_proprietors_income]
+      units: [usd]
+      entities: [person]
+    execution: direct
+    source_expression: FRSE_VAL
+    operation: weighted_sum
+    required_variables: [FRSE_VAL]
+    mapping_quality: approximate
+    supported_dimensions: [bea_nipa.series_code]
+    descriptive_dimensions: [bea_nipa.series_code]
+    supported_constraint_domains: [personal_income]
+    supported_constraint_variables: [bea_nipa.series_code]
+    descriptive_constraint_variables: [bea_nipa.series_code]
+    calibration_exposure: external_validation
+
+  # BEA regional wages and salaries (SAINC5N line 50), approximate at both
+  # levels. BEA wages include pay in kind (employer meals, lodging and transit
+  # subsidies, military in-kind allowances), count severance, jury and reserve
+  # pay as wages, and add $172.6 billion (1.3%) that BEA estimates for wages and
+  # tips left off employment tax returns. The survey counts money wages, and its other-income
+  # question lists those three for cash income not already covered, so that pay
+  # may be reported either as earnings or as other income. The national row is a
+  # place-of-work total too: it includes Canadian and Mexican border commuters
+  # and the wages of people who later died or emigrated (universe differences).
+  # State rows are also place of work while the survey reports state of
+  # residence, with no residence adjustment applied.
+  - mapping_id: census-cps-asec-bea-regional-wages-national
+    chronicle_selector:
+      sources: [bea]
+      measures: [bea_regional.wages_and_salaries]
+      units: [usd]
+      entities: [person]
+      dimension_values:
+        bea_regional.geo_name: [United States]
+    execution: direct
+    source_expression: WSAL_VAL
+    operation: weighted_sum
+    required_variables: [WSAL_VAL]
+    mapping_quality: approximate
+    supported_dimensions:
+      - bea_regional.geo_name
+      - bea_regional.line_code
+      - bea_regional.table_name
+    descriptive_dimensions:
+      - bea_regional.geo_name
+      - bea_regional.line_code
+      - bea_regional.table_name
+    supported_constraint_domains: [personal_income]
+    supported_constraint_variables:
+      - bea_regional.geo_name
+      - bea_regional.line_code
+      - bea_regional.table_name
+    descriptive_constraint_variables:
+      - bea_regional.geo_name
+      - bea_regional.line_code
+      - bea_regional.table_name
+    calibration_exposure: external_validation
+
+  - mapping_id: census-cps-asec-bea-regional-wages-states
+    chronicle_selector:
+      sources: [bea]
+      measures: [bea_regional.wages_and_salaries]
+      units: [usd]
+      entities: [person]
+      dimension_values:
+        bea_regional.geo_name:
+          - Alabama
+          - Alaska
+          - Arizona
+          - Arkansas
+          - California
+          - Colorado
+          - Connecticut
+          - Delaware
+          - District of Columbia
+          - Florida
+          - Georgia
+          - Hawaii
+          - Idaho
+          - Illinois
+          - Indiana
+          - Iowa
+          - Kansas
+          - Kentucky
+          - Louisiana
+          - Maine
+          - Maryland
+          - Massachusetts
+          - Michigan
+          - Minnesota
+          - Mississippi
+          - Missouri
+          - Montana
+          - Nebraska
+          - Nevada
+          - New Hampshire
+          - New Jersey
+          - New Mexico
+          - New York
+          - North Carolina
+          - North Dakota
+          - Ohio
+          - Oklahoma
+          - Oregon
+          - Pennsylvania
+          - Rhode Island
+          - South Carolina
+          - South Dakota
+          - Tennessee
+          - Texas
+          - Utah
+          - Vermont
+          - Virginia
+          - Washington
+          - West Virginia
+          - Wisconsin
+          - Wyoming
+    execution: direct
+    source_expression: WSAL_VAL
+    operation: weighted_sum
+    required_variables: [WSAL_VAL]
+    mapping_quality: approximate
+    supported_dimensions:
+      - bea_regional.geo_name
+      - bea_regional.line_code
+      - bea_regional.table_name
+    descriptive_dimensions:
+      - bea_regional.geo_name
+      - bea_regional.line_code
+      - bea_regional.table_name
+    supported_constraint_domains: [personal_income]
+    supported_constraint_variables:
+      - bea_regional.geo_name
+      - bea_regional.line_code
+      - bea_regional.table_name
+    descriptive_constraint_variables:
+      - bea_regional.geo_name
+      - bea_regional.line_code
+      - bea_regional.table_name
+    calibration_exposure: external_validation
+
+  # BEA regional proprietors' income (SAINC5N line 70), national and states:
+  # self-employment plus farm earnings against BEA's adjusted concept. BEA
+  # assigns nonfarm income by tax-filing address and farm income by place of
+  # production, and treats both as place of residence.
+  - mapping_id: census-cps-asec-bea-regional-proprietors
+    chronicle_selector:
+      sources: [bea]
+      measures: [bea_regional.proprietors_income]
+      units: [usd]
+      entities: [person]
+    execution: direct
+    source_expression: PROPRIETOR_VAL
+    operation: weighted_sum
+    required_variables: [PROPRIETOR_VAL]
+    mapping_quality: approximate
+    supported_dimensions:
+      - bea_regional.geo_name
+      - bea_regional.line_code
+      - bea_regional.table_name
+    descriptive_dimensions:
+      - bea_regional.geo_name
+      - bea_regional.line_code
+      - bea_regional.table_name
+    supported_constraint_domains: [personal_income]
+    supported_constraint_variables:
+      - bea_regional.geo_name
+      - bea_regional.line_code
+      - bea_regional.table_name
+    descriptive_constraint_variables:
+      - bea_regional.geo_name
+      - bea_regional.line_code
+      - bea_regional.table_name
+    calibration_exposure: external_validation
+
+  # Census population estimates, calendar 2025. The survey weights are
+  # controlled mainly to the civilian noninstitutional population near March
+  # 2026, which differs from the July 2025 resident population. An age bound
+  # that splits A_AGE code 80 (80-84) or 85 (85+) is refused when the plan is
+  # built (cps_asec_source_plan runs the executor's select_age_codes on every
+  # executable query), so chronicle review and the full run both refuse it;
+  # the calendar-2025 national and state bands end at 80-84 and 85+.
+  - mapping_id: census-cps-asec-pep-population
+    chronicle_selector:
+      sources: [census_pep]
+      measures: [census_pep.resident_population]
+      units: [count]
+      entities: [person]
+    execution: direct
+    source_expression: __ones__
+    operation: weighted_sum
+    required_variables: [age]
+    mapping_quality: approximate
+    supported_dimensions: []
+    supported_constraint_domains: [resident_population]
+    supported_constraint_variables: [age]
+    calibration_exposure: used_in_imputation_or_reweighting
+
+  # CMS Medicaid and CHIP enrollment, December 2025 (state), compared without
+  # adjustment with coverage at the February-April 2026 interview. Some states
+  # report anyone enrolled at any time in the month. CMS counts
+  # only people with comprehensive benefits, and counts Medicaid-expansion CHIP
+  # as CHIP; the survey uses the program a respondent names, or one Census
+  # imputes or assigns, and NOW_MCAID_YES also counts other means-tested coverage. `periods`
+  # restricts each CMS mapping to month:2025-12, the period the reviewed
+  # unadjusted alignment covers: a CMS fact for any other period (calendar 2025
+  # included, which would otherwise plan as native) matches no mapping and is
+  # not executed.
+  - mapping_id: census-cps-asec-medicaid-total
+    chronicle_selector:
+      sources: [cms_medicaid]
+      measures: [cms_medicaid.total_medicaid_enrollment]
+      units: [count]
+      entities: [person]
+      periods: [month:2025-12]
+    execution: direct
+    source_expression: NOW_CAID_YES
+    operation: weighted_sum
+    required_variables: [NOW_CAID_YES]
+    mapping_quality: approximate
+    supported_dimensions: []
+    supported_constraint_domains: [medicaid_chip_enrollment]
+    supported_constraint_variables: []
+    calibration_exposure: external_validation
+
+  - mapping_id: census-cps-asec-medicaid-chip-total
+    chronicle_selector:
+      sources: [cms_medicaid]
+      measures: [cms_medicaid.total_medicaid_chip_enrollment]
+      units: [count]
+      entities: [person]
+      periods: [month:2025-12]
+    execution: direct
+    source_expression: NOW_MCAID_YES
+    operation: weighted_sum
+    required_variables: [NOW_MCAID_YES]
+    mapping_quality: approximate
+    supported_dimensions: []
+    supported_constraint_domains: [medicaid_chip_enrollment]
+    supported_constraint_variables: []
+    calibration_exposure: external_validation
+
+  - mapping_id: census-cps-asec-chip-total
+    chronicle_selector:
+      sources: [cms_medicaid]
+      measures: [cms_medicaid.total_chip_enrollment]
+      units: [count]
+      entities: [person]
+      periods: [month:2025-12]
+    execution: direct
+    source_expression: NOW_PCHIP_YES
+    operation: weighted_sum
+    required_variables: [NOW_PCHIP_YES]
+    mapping_quality: approximate
+    supported_dimensions: []
+    supported_constraint_domains: [medicaid_chip_enrollment]
+    supported_constraint_variables: []
+    calibration_exposure: external_validation
+
+  # CMS marketplace effectuated enrollment, calendar 2025 (state). Average
+  # monthly effectuated enrollment against marketplace coverage at any time in
+  # 2025.
+  - mapping_id: census-cps-asec-aca-marketplace
+    chronicle_selector:
+      sources: [cms_aca]
+      measures: [cms_aca.marketplace_effectuated_enrollment]
+      units: [count]
+      entities: [person]
+    execution: direct
+    source_expression: MRK_YES
+    operation: weighted_sum
+    required_variables: [MRK_YES]
+    mapping_quality: approximate
+    supported_dimensions: []
+    supported_constraint_domains: [aca_marketplace_effectuated_enrollment]
+    supported_constraint_variables: []
+    calibration_exposure: external_validation
+
+  # SSA federal SSI recipients in December 2025 (national, by age) against
+  # persons with SSI income at any time in 2025. The under-18 row and the
+  # all-ages row are excluded: the file can record SSI received for a child on
+  # the parent or guardian instead of the child, and the income questions go to
+  # people 15 and older. A parent or guardian recorded with only a child's SSI
+  # counts in the row for that adult's own age, while SSA's adult counts leave
+  # out recipients under 18. The survey's SSI also includes state supplements;
+  # SSA's counts leave out people who received only a federally administered
+  # state supplement.
+  - mapping_id: census-cps-asec-ssi-recipients
+    chronicle_selector:
+      sources: [ssa]
+      measures: [ssa.ssi_federal_payment_recipient_count]
+      units: [count]
+      entities: [person]
+      excluded_fact_keys:
+        - ledger.aggregate_fact.v2:71d904cf7405557c6af27ee7
+        - ledger.aggregate_fact.v2:e41104b5f07e3a2d9fa0dffa
+    execution: direct
+    source_expression: SSI_RECIPIENTS
+    operation: weighted_sum
+    required_variables: [SSI_RECIPIENTS, age]
+    mapping_quality: approximate
+    supported_dimensions: []
+    supported_constraint_domains: [social_security_and_ssi_payments]
+    supported_constraint_variables: [age]
+    calibration_exposure: external_validation
+
+  # ACF average monthly TANF families, fiscal 2025 (national and state),
+  # against average monthly persons aged 15 and older receiving any cash public
+  # assistance, among people whose edited survey records indicate TANF receipt
+  # in calendar 2025, including allocations (PAW_MON where PAW_TYP is 1 or 3,
+  # divided by 12). Approximate: persons, not families; fiscal 2025 against
+  # calendar 2025; and the months are cash-assistance months: for someone who
+  # also got another cash program, months of only that program count too,
+  # because the survey records one month count for all cash assistance.
+  - mapping_id: census-cps-asec-tanf-families
+    chronicle_selector:
+      sources: [hhs_acf_tanf]
+      measures: [hhs_acf_tanf.average_monthly_tanf_total_families]
+      units: [count]
+      entities: [family]
+    execution: direct
+    execution_entity: person
+    source_expression: TANF_PERSON_MONTHS
+    operation: weighted_sum
+    required_variables: [TANF_PERSON_MONTHS]
+    mapping_quality: approximate
+    supported_dimensions: []
+    supported_constraint_domains: [tanf_caseload]
+    supported_constraint_variables: []
+    calibration_exposure: external_validation

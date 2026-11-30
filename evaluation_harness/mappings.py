@@ -11,6 +11,7 @@ from .contracts import (
     ExecutionMethod,
     FactContract,
     MappingQuality,
+    TypedPeriod,
 )
 
 
@@ -24,10 +25,24 @@ class ChronicleSelector:
     excluded_fact_keys: frozenset[str] = frozenset()
     dimension_values: dict[str, frozenset[Any]] = field(default_factory=dict)
     absent_dimensions: frozenset[str] = frozenset()
+    # Canonical typed periods (for example ``month:2025-12``) a fact must have
+    # to match. Empty, the default, matches every period.
+    periods: frozenset[str] = frozenset()
+
+    def __post_init__(self) -> None:
+        for period in self.periods:
+            if (
+                not isinstance(period, str)
+                or TypedPeriod.parse(period).canonical != period
+            ):
+                raise ValueError(
+                    f"selector period must be a canonical typed period: {period!r}"
+                )
 
     def matches(self, fact: FactContract) -> bool:
         return (
             (not self.fact_keys or fact.fact_key in self.fact_keys)
+            and (not self.periods or fact.period.canonical in self.periods)
             and fact.fact_key not in self.excluded_fact_keys
             and all(
                 fact.dimensions.get(dimension) in values
@@ -100,6 +115,7 @@ class MappingRule:
                 absent_dimensions=frozenset(
                     selector.get("absent_dimensions", ())
                 ),
+                periods=frozenset(selector.get("periods", ())),
             ),
             execution=execution,
             source_expression=payload["source_expression"],
@@ -171,6 +187,11 @@ class MappingRule:
                         )
                     }
                     if self.selector.absent_dimensions
+                    else {}
+                ),
+                **(
+                    {"periods": sorted(self.selector.periods)}
+                    if self.selector.periods
                     else {}
                 ),
             },

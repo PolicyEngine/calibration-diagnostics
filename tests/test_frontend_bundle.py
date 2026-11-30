@@ -137,6 +137,7 @@ def published_inputs(
     *,
     include_non_us_snapshot_fact: bool = False,
     include_excluded_geography_fact: bool = False,
+    microcosm_b_overrides: dict[str, Any] | None = None,
 ) -> tuple[Path, Path]:
     facts = (
         fact("fact-a"),
@@ -199,7 +200,7 @@ def published_inputs(
         status=CapabilityStatus.CALIBRATION_TARGET,
         calibration_exposure=CalibrationExposure.DIRECT_CALIBRATION_TARGET,
     )
-    microcosm_b = supported(facts[1], "microcosm")
+    microcosm_b = replace(supported(facts[1], "microcosm"), **(microcosm_b_overrides or {}))
     cps_a = supported(facts[0], "cps")
     capabilities = (
         microcosm_a,
@@ -476,6 +477,34 @@ def test_frontend_bundle_is_partitioned_complete_and_sparse(tmp_path: Path) -> N
         if row["dimension"] == "period_treatment" and row["key"] == "unsupported"
     )
     assert unsupported_period["sources"]["cps"]["evaluable"] == 0
+
+
+def test_fact_index_lists_approximate_projected_cells_under_approximate_mapping(
+    tmp_path: Path,
+) -> None:
+    snapshot, run = published_inputs(
+        tmp_path,
+        microcosm_b_overrides={
+            "status": CapabilityStatus.PROJECTED,
+            "mapping_quality": MappingQuality.APPROXIMATE,
+            "score_eligible": False,
+        },
+    )
+    output = tmp_path / "frontend"
+    publish_frontend_bundle(snapshot, run, output, page_size=2)
+
+    page = json.loads((output / "facts" / "00001.json").read_text())
+    cell = next(row for row in page["rows"] if row["fact_key"] == "fact-b")["sources"]["microcosm"]
+    assert (cell["status"], cell["mapping_quality"]) == ("evaluable_projected", "approximate")
+    statuses = json.loads((output / "fact-index.json").read_text())["facets"]["source_status"]
+    # fact-b is on page 1: indexed under its own status and the approximate filter.
+    assert statuses["microcosm"]["evaluable_projected"] == [1]
+    assert statuses["microcosm"]["approximate_mapping"] == [1]
+    # Exact cells and other sources are not.
+    assert "approximate_mapping" not in statuses["cps"]
+    summary = json.loads((output / "summary.json").read_text())
+    microcosm = next(row for row in summary["sources"] if row["source_id"] == "microcosm")
+    assert "approximate_mapping" not in microcosm["capability_statuses"]
 
 
 def test_frontend_bundle_applies_the_runs_explicit_us_scope(tmp_path: Path) -> None:

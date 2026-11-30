@@ -19,6 +19,11 @@ be reproduced from public inputs alone. The US run filters its immutable
 Chronicle snapshot to US facts and explicitly excludes unsupported territory
 geography IDs.
 
+Raw CPS ASEC 2026 (2025 income), source ID `census_cps_asec_2026`, is an
+optional US source: the run adds it only when `--cps-asec-aggregates` is given,
+and then fails closed unless the snapshot carries the FNS monthly SNAP facts
+for 2025. See [the integration overview](integrations/census-cps-asec.md).
+
 The Belgium registry contains these three immutable precomputed sources:
 
 - `microcosm_be_v04_axiom` — Microcosm-BE v0.4 × Axiom rules engine. Provenance:

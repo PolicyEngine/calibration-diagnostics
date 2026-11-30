@@ -542,7 +542,17 @@ export class CrossDatasetArtifactReader {
     if (query.period) add(index.facets.period[query.period]);
     if (query.geography) add(index.facets.geography[query.geography]);
     if (query.source && query.status) {
-      add(index.facets.source_status[query.source]?.[query.status]);
+      const statusPages = index.facets.source_status[query.source];
+      const pages = statusPages?.[query.status] ?? [];
+      // Older bundles index an approximate projected cell only under
+      // evaluable_projected, so the approximate filter also reads those pages;
+      // the row filter below drops exact projected cells, and the page list
+      // is deduplicated.
+      add(
+        query.status === "approximate_mapping"
+          ? [...pages, ...(statusPages?.evaluable_projected ?? [])]
+          : pages,
+      );
     }
     if (query.source && query.periodTreatment) {
       add(index.facets.source_period_treatment[query.source]?.[query.periodTreatment]);
@@ -586,7 +596,11 @@ export class CrossDatasetArtifactReader {
       const cell = query.source ? row.sources[query.source] : undefined;
       return (
         (!query.source || cell != null) &&
-        (!query.status || cell?.status === query.status) &&
+        (!query.status ||
+          cell?.status === query.status ||
+          // Approximate mappings with a period alignment keep the projected
+          // status; the approximate filter still returns them.
+          (query.status === "approximate_mapping" && cell?.mapping_quality === "approximate")) &&
         (!query.chronicleSource || row.ledger_source === query.chronicleSource) &&
         (!query.measure || row.measure === query.measure) &&
         (!query.period || row.observed_period === query.period) &&

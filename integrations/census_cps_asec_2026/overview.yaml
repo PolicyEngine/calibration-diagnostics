@@ -1,0 +1,91 @@
+# Deprecated upstream identifier: Chronicle fact keys in this integration keep
+# the current `ledger.*` namespace until Chronicle migrates its consumer export.
+#
+# The pin is the baseline every US integration shares, so the next Chronicle
+# update review can bring this source in. The ten verification facts are the
+# January 2025 FNS monthly SNAP benefit facts, which that baseline does not
+# carry: the fixture manifest's `facts_origin` block records where they come
+# from. A full run fails closed unless the snapshot carries all twelve 2025
+# months for the nation and all 51 states.
+schema_version: evaluation_harness.integration_overview.v1
+integration_id: census_cps_asec_2026
+chronicle_snapshot_id: chronicle-7917ea815df710fb20db076b
+verification_facts_file: chronicle_snapshot_fixture/facts.jsonl
+alignment_policy:
+  compiler: cps_asec_period_alignments
+  income_year: 2025
+source:
+  source_id: census_cps_asec_2026
+  source_type: aggregate_dataset
+  dataset_version: census-cps-asec-2026-public-use-csv@2026-07-27
+  model_version: null
+  jurisdictions: [US]
+  population_period: calendar_year:2025
+  policy_period: null
+  native_fact_periods: [calendar_year:2025]
+  advanced_fact_periods: []
+  geographies: [country, state]
+  entities: [person, household]
+  weights:
+    person: MARSUPWT
+    household: HSUP_WGT
+  geography_methods:
+    country: asec_state_or_country
+    state: asec_state_or_country
+  # GESTFIPS carries the 50 states and DC only. Listing each state ID makes the
+  # planner refuse a territory fact instead of executing it against zero rows.
+  geography_id_prefixes:
+    country: [0100000US]
+    state:
+      - 0400000US01
+      - 0400000US02
+      - 0400000US04
+      - 0400000US05
+      - 0400000US06
+      - 0400000US08
+      - 0400000US09
+      - 0400000US10
+      - 0400000US11
+      - 0400000US12
+      - 0400000US13
+      - 0400000US15
+      - 0400000US16
+      - 0400000US17
+      - 0400000US18
+      - 0400000US19
+      - 0400000US20
+      - 0400000US21
+      - 0400000US22
+      - 0400000US23
+      - 0400000US24
+      - 0400000US25
+      - 0400000US26
+      - 0400000US27
+      - 0400000US28
+      - 0400000US29
+      - 0400000US30
+      - 0400000US31
+      - 0400000US32
+      - 0400000US33
+      - 0400000US34
+      - 0400000US35
+      - 0400000US36
+      - 0400000US37
+      - 0400000US38
+      - 0400000US39
+      - 0400000US40
+      - 0400000US41
+      - 0400000US42
+      - 0400000US44
+      - 0400000US45
+      - 0400000US46
+      - 0400000US47
+      - 0400000US48
+      - 0400000US49
+      - 0400000US50
+      - 0400000US51
+      - 0400000US53
+      - 0400000US54
+      - 0400000US55
+      - 0400000US56
+  available: true
