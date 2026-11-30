@@ -68,7 +68,6 @@ from evaluation_harness.microcosm_release_targets import (
 )
 from evaluation_harness.publisher import publish_run
 from evaluation_harness.planner import EvaluationSourceManifest
-from evaluation_harness.snapshot import EU27_JURISDICTIONS
 from evaluation_harness.yale_reconstruction_checkpoint import (
     ESTIMATE_BASIS as YALE_ESTIMATE_BASIS,
     load_yale_reconstruction_checkpoint,
@@ -124,10 +123,12 @@ SOURCE_PLAN_REGISTRY = {
     ),
     "BE": BE_SOURCE_IDS,
 }
-# Every other EU member state has no Microcosm build.  Its plan is exactly the
-# standalone checkpoints given on the command line, compared without a
-# calibration sample.
-STANDALONE_JURISDICTIONS = frozenset(EU27_JURISDICTIONS - {"BE"})
+# The EU countries with EUROMOD checkpoints and no Microcosm build: the
+# countries integrations/euromod_jrc_2026/reports.yaml lists, other than
+# Belgium (tests/test_eu_standalone_run.py keeps the two lists equal).  Each
+# plan is exactly the standalone checkpoints given on the command line,
+# compared without a calibration sample.
+STANDALONE_JURISDICTIONS = frozenset({"ES", "FR", "IE", "LT", "NL"})
 EVALUATION_JURISDICTION_CHOICES = tuple(
     sorted(set(SOURCE_PLAN_REGISTRY) | STANDALONE_JURISDICTIONS)
 )

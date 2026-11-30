@@ -62,6 +62,7 @@ import jrc_euromod_annex as annex  # noqa: E402
 
 from evaluation_harness.adapters.precomputed_checkpoint import (  # noqa: E402
     CHECKPOINT_SCHEMA,
+    COMPARISON_FLAG_FIELDS,
     validate_comparison,
 )
 from evaluation_harness.contracts import FactContract  # noqa: E402
@@ -80,6 +81,9 @@ MILLION_CURRENCY = "million national currency per year"
 NOT_PRINTED = "not_printed"
 BENCHMARK_SOURCE = "eurostat"
 BENCHMARK_UNIT = "eur"
+# Every checkpoint this script writes reproduces totals from a published
+# report; its presentation says so (the adapter's PRESENTATION_KINDS).
+PRESENTATION_KIND = "published_totals"
 MILLION = Decimal(1_000_000)
 # The adapter accepts printed numbers in exactly this form.
 _PRINTED = re.compile(r"^-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$")
@@ -111,8 +115,11 @@ GATE_COLUMNS = (
     "benchmark_over_external",
     "chronicle_record_ids",
     "gap_tags",
-    "external_survey_based",
-    "external_scope_beyond_private_households",
+    "external_survey_based_stated",
+    "external_scope_beyond_private_households_stated",
+    "input_basis",
+    "system_year",
+    "silc_income_year",
 )
 
 # Gate statuses, in the order they are checked.
@@ -126,6 +133,17 @@ EXTERNAL_SOURCE_MISMATCH = "excluded_external_source_mismatch"
 CONCEPT_GAP = "excluded_concept_gap"
 UNVERIFIED_TOTAL = "excluded_total_flag_unverified"
 TAG_KEY_FIELDS = ("table", "row", "variable")
+# Each tags.yaml entry: its key, then the report's cells and the tagger's
+# reading of them.  ``note`` is optional.
+TAG_ENTRY_FIELDS = (
+    *TAG_KEY_FIELDS,
+    "gap_tags",
+    "pdf_page",
+    "source",
+    "comments",
+    *COMPARISON_FLAG_FIELDS,
+)
+TAG_ENTRY_OPTIONAL_FIELDS = ("note",)
 
 
 @dataclass(frozen=True)
@@ -390,30 +408,33 @@ def country_tags(
 
     entries = tags["countries"].get(code, [])
     by_key: dict[tuple[str, int, str], dict[str, Any]] = {}
-    for entry in entries:
+    for position, entry in enumerate(entries, start=1):
+        if not isinstance(entry, dict):
+            raise ValueError(f"{code} tags.yaml entry {position} must be a mapping")
+        missing = [field for field in TAG_ENTRY_FIELDS if field not in entry]
+        unknown = sorted(
+            set(entry) - set(TAG_ENTRY_FIELDS) - set(TAG_ENTRY_OPTIONAL_FIELDS)
+        )
+        if missing or unknown:
+            raise ValueError(
+                f"{code} tags.yaml entry {position} fields do not match the "
+                f"contract; missing={missing}, unknown={unknown}"
+            )
         key = _tag_key(entry)
         if key in by_key:
             raise ValueError(f"{code} tags.yaml lists {key} twice")
+        evidence = {
+            "pdf_page": entry["pdf_page"],
+            "source": entry["source"],
+            "comments": entry["comments"],
+        }
+        if "note" in entry:
+            evidence["note"] = entry["note"]
         comparison = {
             "gap_tags": entry["gap_tags"],
-            "tag_evidence": {
-                "pdf_page": entry["pdf_page"],
-                "source": entry["source"],
-                "comments": entry["comments"],
-            },
-            "external_survey_based": entry["external_survey_based"],
-            "external_scope_beyond_private_households": entry[
-                "external_scope_beyond_private_households"
-            ],
+            "tag_evidence": evidence,
+            **{field: entry[field] for field in COMPARISON_FLAG_FIELDS},
         }
-        unknown = sorted(
-            set(entry)
-            - set(TAG_KEY_FIELDS)
-            - {"gap_tags", "pdf_page", "source", "comments"}
-            - {"external_survey_based", "external_scope_beyond_private_households"}
-        )
-        if unknown:
-            raise ValueError(f"{code} tags.yaml {key} has unknown fields {unknown}")
         by_key[key] = validate_comparison(
             comparison, context=f"{code} tags.yaml {key}"
         )
@@ -462,6 +483,36 @@ def _provenance(
     )
 
 
+def silc_income_years(code: str, report: dict[str, Any]) -> list[int]:
+    """Return the EU-SILC income reference years the report lists for its input.
+
+    reports.yaml records them as ``silc_income_years``, read from the same
+    report text as ``input_period``; each must appear there.  Spain's report
+    lists two EU-SILC waves and does not say which feeds Annex 3, so it has
+    two.
+    """
+
+    years = report.get("silc_income_years")
+    if (
+        not isinstance(years, list)
+        or not years
+        or any(not isinstance(year, int) or isinstance(year, bool) for year in years)
+        or years != sorted(set(years))
+    ):
+        raise ValueError(
+            f"{code} reports.yaml silc_income_years must be a sorted list of "
+            "distinct years"
+        )
+    input_period = " ".join(report["input_period"].split())
+    for year in years:
+        if str(year) not in input_period:
+            raise ValueError(
+                f"{code} reports.yaml silc_income_years lists {year}, which its "
+                "input_period does not name"
+            )
+    return years
+
+
 def _report_text(reports: dict[str, Any], report: dict[str, Any], field: str) -> str:
     """Fill a reports.yaml text template with the report's own fields."""
 
@@ -493,6 +544,16 @@ def build_country(
     by_row: dict[tuple[str, int], list[Cell]] = defaultdict(list)
     for cell in cells:
         by_row[(cell.table, cell.table_row)].append(cell)
+    extracted_variables = {cell.variable for cell in cells}
+    for candidate in candidates:
+        repeats = candidate.get("external_source_repeats")
+        if repeats is not None and repeats not in extracted_variables:
+            raise ValueError(
+                f"{code} {candidate}: external_source_repeats names "
+                f"{repeats!r}, which no extracted {code} cell has"
+            )
+    input_basis = " ".join(reports["input_basis"].split())
+    income_years = " or ".join(str(year) for year in silc_income_years(code, report))
 
     rows: list[dict[str, Any]] = []
     gate: list[dict[str, Any]] = []
@@ -557,12 +618,13 @@ def build_country(
                     ),
                     "chronicle_record_ids": " ".join(record_ids),
                     "gap_tags": " ".join(comparison["gap_tags"]),
-                    "external_survey_based": _flag(
-                        comparison["external_survey_based"]
-                    ),
-                    "external_scope_beyond_private_households": _flag(
-                        comparison["external_scope_beyond_private_households"]
-                    ),
+                    **{
+                        field: _flag(comparison[field])
+                        for field in COMPARISON_FLAG_FIELDS
+                    },
+                    "input_basis": input_basis,
+                    "system_year": cell.year,
+                    "silc_income_year": income_years,
                 }
             )
             if status != COMPARED:
@@ -598,7 +660,6 @@ def build_country(
             )
     years = reports["system_years"]
     system_years = f"{years[0]}–{years[-1]}"
-    input_basis = " ".join(reports["input_basis"].split())
     checkpoint = {
         "schema_version": CHECKPOINT_SCHEMA,
         "source_id": f"euromod_{code.lower()}2026_jrc_silc",
@@ -609,6 +670,7 @@ def build_country(
         "population_year": report["population_year"],
         "provenance": _provenance(reports, report, rows),
         "presentation": {
+            "kind": PRESENTATION_KIND,
             "input_basis": input_basis,
             "system_year": f"{system_years} (one row per tax-benefit system year)",
             "input_period": " ".join(report["input_period"].split()),

@@ -9,8 +9,9 @@ artifacts; an HTTP request never imports or runs a microsimulation model. Every
 bundle records its explicit `jurisdictions` list, and the runner selects that
 jurisdiction's source-plan registry before loading any source adapter. The
 default remains `US`. A `--jurisdictions BE` run selects only the Belgium
-registry, so it does not authenticate or execute any US source. Any other EU
-member state runs only the standalone checkpoints given for it (see
+registry, so it does not authenticate or execute any US source. Every other
+country that `integrations/euromod_jrc_2026/reports.yaml` lists runs only the
+standalone checkpoints given for it (see
 [Standalone EUROMOD sources](#standalone-euromod-sources)).
 
 The US registry contains Microcosm + PolicyEngine-US, Public CPS +
@@ -35,7 +36,7 @@ immutable precomputed sources:
   – Belgium 2022–2025, Annex 3) and the tables its rows use, the EU-SILC input,
   a sentence that rows the report flags Simulated = N are carried from that
   input rather than simulated, and that each total is compared with the
-  Eurostat administrative total for the same concept and year. It replaces
+  Eurostat administrative total for the same concept and year. It follows
   `euromod_be2025_jrc_silc` (JRC country report 2025), whose rows were compared
   with the report's External column. See
   [JRC EUROMOD country reports 2026](#jrc-euromod-country-reports-2026).
@@ -89,8 +90,10 @@ uv run python scripts/run_full_chronicle_evaluation.py \
   --output /path/to/evaluation-run
 ```
 
-For every EU member-state code except `BE` (Greece is `EL`), the plan is
-exactly the checkpoints given. No Microcosm release is read, and
+For each country `integrations/euromod_jrc_2026/reports.yaml` lists other than
+`BE` (the runner's `STANDALONE_JURISDICTIONS`; a test keeps the two equal), the
+plan is exactly the checkpoints given. The runner refuses any other EU member
+state as an unregistered jurisdiction. No Microcosm release is read, and
 `--microcosm-release-dir` is refused. Each
 checkpoint must declare the run's jurisdiction and a source ID that names
 neither `microcosm` nor `populace`. Every row is `out_of_sample`. The run
@@ -125,9 +128,13 @@ uv run python scripts/run_full_chronicle_evaluation.py \
 ES, FR, IE, LT and NL:
 
 - `reports.yaml`: each country report's URL, SHA-256, input dataset, input
-  period and national team. EUROMOD J2.0+ prints the 2022 to 2025 tax-benefit
-  systems. It also holds the input basis, the credit and the acknowledgement
-  text the builder writes into every checkpoint's `presentation`.
+  period, the EU-SILC income reference years that input period names
+  (`silc_income_years`; the builder checks each one appears in it, and Spain's
+  report lists two EU-SILC waves without saying which feeds Annex 3, so it has
+  2022 and 2023) and national team. EUROMOD J2.0+ prints the 2022 to 2025
+  tax-benefit systems. It also holds the input basis, the credit and the
+  acknowledgement text the builder writes into every checkpoint's
+  `presentation`.
 - `cells/<cc>.csv`: every EUROMOD cell the report prints in Annex 3 tables
   A3.1 to A3.6 (3,522 cells in all), with the row's Simulated flag, its PDF
   page, and the report's External value for the same row and year. Income-list
@@ -138,9 +145,12 @@ ES, FR, IE, LT and NL:
   contributions, ESSPROS periodic cash benefits), and the concept-gate
   tolerance.
 - `tags.yaml`: for each mapping candidate (table, row and variable), its gap
-  tags, the report's Source and Comments cells for that row verbatim with the
-  PDF page, and two flags on the report's External figure. The builder refuses
-  a `tags.yaml` that lists different candidates from `mappings.yaml`.
+  tags (an empty list when the report's cells state no gap type), the report's
+  Source and Comments cells for that row verbatim with the PDF page, two flags
+  recording what those cells state about the report's External figure, and
+  optionally the tagger's one-line `note` on the cells. The builder refuses a
+  `tags.yaml` that lists different candidates from `mappings.yaml`, or an entry
+  with a missing or unknown field.
 - `checkpoints/`: the built checkpoints and `gate_report.csv`.
 
 Rebuild them with:
@@ -165,22 +175,32 @@ that the Eurostat category describes the same concept. It never becomes a
 benchmark. A candidate whose Source cell repeats another row's Source
 (`external_source_repeats` in `mappings.yaml`, for example Lithuania's
 `bsa00_s`, whose printed Source is the housing-allowance row's, `bho`) has an
-External value that does not confirm its concept, so it stays uncompared.
+External value that does not confirm its concept, so it stays uncompared. The
+builder refuses an `external_source_repeats` that names no variable among the
+same country's extracted cells.
 `gate_report.csv` lists every candidate cell with its status, in the order the
 gate checks them (`excluded_no_external_value`, `excluded_no_eurostat_fact`,
 `excluded_external_source_mismatch`, `excluded_concept_gap`,
 `excluded_total_flag_unverified`, otherwise `compared`), its ratio, its
-`gap_tags` (separated by spaces) and the two External flags as `true` or `false`.
-Report rows flagged N become `input_carried`; rows flagged Y, and totals whose
-components are all Y, become `engine_simulated`.
+`gap_tags` (separated by spaces; empty when the report's cells state no gap
+type), the two `*_stated` External flags as `true` or `false`, and three
+columns that label each EUROMOD figure: `input_basis` (the input-basis sentence
+below), `system_year` (the row's tax-benefit system year, equal to `year`) and
+`silc_income_year` (the EU-SILC income reference year from `reports.yaml`,
+`2022 or 2023` for Spain). Report rows flagged N become `input_carried`; rows
+flagged Y, and totals whose components are all Y, become `engine_simulated`.
 
-Every built checkpoint's `presentation` carries `input_basis` ("EUROMOD totals
-simulated on uprated EU-SILC survey input, not administrative statistics."),
-`system_year`, `input_period`, a `credit` that names the JRC and the country's
-EUROMOD national team under CC BY 4.0, says "Reproduced from the report; we did
-not run EUROMOD." and lists the changes made, and an `acknowledgement` of
-EUROMOD adapted from the JRC's own. The credit cites no DOI: of the 2026
-reports only Luxembourg's has one.
+Every built checkpoint's `presentation` carries `kind` (`published_totals`),
+`input_basis` ("EUROMOD totals simulated on uprated EU-SILC survey input, not
+administrative statistics."), `system_year`, `input_period`, a `credit` that
+names the JRC and the country's EUROMOD national team under CC BY 4.0, says
+"Reproduced from the report; we did not run EUROMOD." and lists the changes
+made, and an `acknowledgement` of EUROMOD adapted from the JRC's own. The
+acknowledgement speaks only of the reproduced figures ("The EUROMOD-on-EU-SILC
+figures here are reproduced from the published EUROMOD Country Reports (...);
+we did not run EUROMOD to produce them."), because the Belgium page also shows
+figures produced by running EUROMOD on Microcosm-BE. The credit cites no DOI:
+of the 2026 reports only Luxembourg's has one.
 
 ### Checkpoint fields
 
@@ -189,14 +209,18 @@ Four optional fields describe where a standalone source's numbers come from
 and how each compared gap may arise. A checkpoint without them loads exactly as
 before.
 
-- `presentation` (top level): an object with any of `input_basis`,
+- `presentation` (top level): an object with any of `kind`, `input_basis`,
   `system_year`, `input_period`, `credit` and `acknowledgement`, each a
-  non-empty string, for example `{"input_basis": "EUROMOD totals simulated on
-  uprated EU-SILC survey input, not administrative statistics.",
-  "system_year": "2026", "input_period": "EU-SILC 2023, income reference year
-  2022"}`. `credit` is the source's attribution and licence line, shown with
-  its figures; `acknowledgement` is shown once wherever the source appears.
-  Other keys and an empty object are refused.
+  non-empty string, for example `{"kind": "published_totals", "input_basis":
+  "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative
+  statistics.", "system_year": "2026", "input_period": "EU-SILC 2023, income
+  reference year 2022"}`. `kind` declares what the source's figures are, from a
+  fixed vocabulary: `published_totals` (totals reproduced from a published
+  report, such as a JRC country report's Annex 3, not produced by our own run)
+  is its only value so far, and any other value is refused. `credit` is the
+  source's attribution and licence line, shown with its figures;
+  `acknowledgement` is shown once wherever the source appears. Other keys and
+  an empty object are refused.
 - `benchmark_sources` (top level): a non-empty list of Chronicle source-name
   roots, for example `["eurostat"]`. When present, every resolved benchmark
   fact, including those on unsupported rows, must come from a listed root and
@@ -226,24 +250,31 @@ before.
   must equal the row's `estimate` exactly.
 
 - `comparison` (per row): the row's gap tags, the report text behind them
-  and two flags on the report's External figure, with all of these fields and
-  no others:
+  and two flags recording what that text states about the report's External
+  figure, with all of these fields and no others:
 
   | Field | Type |
   | --- | --- |
-  | `gap_tags` | non-empty list of distinct tags from `definitional`, `coverage`, `unsourced_external` and `unclassified` |
-  | `tag_evidence` | object with exactly `pdf_page` (integer, at least 1), `source` and `comments` (strings of at most 600 characters: the report's Source and Comments cells for the row, verbatim) |
-  | `external_survey_based` | `true` or `false`: the External figure comes from a survey |
-  | `external_scope_beyond_private_households` | `true` or `false`: the External figure covers more than private households |
+  | `gap_tags` | list, possibly empty, of distinct tags from `definitional`, `coverage` and `unsourced_external` |
+  | `tag_evidence` | object with `pdf_page` (integer, at least 1), `source` and `comments` (strings of at most 600 characters: the report's Source and Comments cells for the row, verbatim), and optionally `note` (one line of at most 200 characters: the tagger's reading of those cells, for example "The comment is about payer numbers, not amounts.") |
+  | `external_survey_based_stated` | `true` or `false`: whether the report's Source or Comments cells state that the External figure comes from a survey |
+  | `external_scope_beyond_private_households_stated` | `true` or `false`: whether those cells state that the External figure covers more than private households |
 
-  `definitional` and `coverage` apply only when the report's Source or
-  Comments text itself names an inclusion, exclusion, restriction or other
-  scope for the External figure (`definitional` for what it counts,
-  `coverage` for whom or where), so either tag needs report text in `source`
-  or `comments`. `unsourced_external` appears exactly when the report's Source
-  cell is blank or `-`. `unclassified` means the report names no such reason,
-  and it stands alone. The tags describe the report's own comparison; the
+  The three tags are the only ones. `definitional` and `coverage` apply only
+  when the report's Source or Comments text itself names an inclusion,
+  exclusion, restriction or other scope for the External figure
+  (`definitional` for what it counts, `coverage` for whom or where), so either
+  tag needs report text in `source` or `comments`. `unsourced_external`
+  appears exactly when the report's Source cell is blank or `-`. An empty list
+  means the report's cells state no gap type for the row; no fourth value
+  stands for that. The tags describe the report's own comparison; the
   Eurostat fact remains the row's only benchmark.
+
+  A `*_stated` flag is `false` when the report's cells do not say so. It never
+  means the External figure was checked and found to be administrative or
+  limited to private households: an administrative agency total, such as a
+  pension total, may count recipients outside private households even where
+  the report says nothing about it.
 
 For a cell the report prints with Simulated = Y, use `estimate_basis`
 `engine_simulated`; for Simulated = N, the uprated EU-SILC input value, use
@@ -252,27 +283,51 @@ For a cell the report prints with Simulated = Y, use `estimate_basis`
 ### Bundle fields
 
 Each `summary.json` source carries its checkpoint's `presentation` (with
-`credit` and `acknowledgement` when the checkpoint has them) and, only
+`kind`, `credit` and `acknowledgement` when the checkpoint has them) and, only
 alongside `presentation`, its `provenance`. The publisher still checks any
 recorded provenance, but leaves it out of a source whose checkpoint has no
 `presentation`: run summaries recorded provenance for every checkpoint before
 `presentation` existed, and the published Belgium run records the Microcosm-BE
-text for its EUROMOD source. The source's label comes from the checkpoint label
+text for its EUROMOD source. For a source that is not a Microcosm build and
+whose checkpoint has `presentation`, the publisher refuses provenance that does
+not open with `presentation.input_basis` or that mentions Microcosm, so such a
+source never borrows a Microcosm build's text. The source's label comes from the checkpoint label
 in the run summary unless a label is passed to the publisher; for a checkpoint
 without `presentation`, a built-in label wins over the checkpoint's own, so
 Belgium bundles keep "Microcosm-BE v0.4 × Axiom rules engine" where the
 Belgium checkpoint builder writes "v04".
 
+A source whose checkpoint has `presentation` (each of its figures compared one
+by one, never summarised) publishes `score.display_score` and `score.loss` as
+`null` in `summary.json`; the counts (`covered`, `scored`,
+`relative_error_count`) stay. Its cell in every `groups.json` group has no
+`display_score` or `loss` key. Sources whose checkpoints have no
+`presentation`, including every source of the US bundle and of the published
+Belgium run, keep both.
+
 A cell whose estimate comes from a row with an `estimate_source` carries that
 object unchanged as `estimate_source` (unsupported rows have no estimate, so
-their cells carry only the row note). A cell whose row has a `comparison`
-carries its four fields directly on the cell: `gap_tags`, `tag_evidence`,
-`external_survey_based` and `external_scope_beyond_private_households` (false
-flags are kept). The publisher reads them from the run summary's
-`row_annotations`, refuses an annotation for a fact that is not in the bundle,
-and checks each one against the `comparison` contract above. A bundle with no
-Microcosm source has no `populace_calibration_sample` or
-`geography_populace_calibration_sample` groups.
+their cells carry only the row note). Every cell with an estimate from a source
+whose checkpoint has `presentation` also states, so that one fact read on its
+own says what its figure is and whose it is:
+
+| Field | Type |
+| --- | --- |
+| `input_basis` | the source's `presentation.input_basis`, verbatim |
+| `credit` | the source's `presentation.credit`, verbatim, when it has one |
+| `policy_period` | the row's tax-benefit system year as a canonical period, for example `calendar_year:2023` (a checkpoint row's period is its facts' period, and a checkpoint source states no policy period of its own) |
+
+A cell whose row has a `comparison` carries its four fields directly on the
+cell: `gap_tags`, `tag_evidence` (with `note` when the tagger wrote one),
+`external_survey_based_stated` and
+`external_scope_beyond_private_households_stated`. False flags are kept, and so
+is an empty `gap_tags` list: it says the report states no gap type for the row,
+where a cell without `gap_tags` has no comparison at all. The publisher reads
+them from the run summary's `row_annotations`, refuses an annotation for a fact
+that is not in the bundle, and checks each one against the `comparison`
+contract above. A bundle with no Microcosm source has no
+`populace_calibration_sample` or `geography_populace_calibration_sample`
+groups.
 
 Rows and summaries without these optional fields are serialized as before, so
 existing US, UK and Belgium runs keep their estimate bytes and run IDs, and the
@@ -327,7 +382,7 @@ alone. The dataset layout is:
 ```
 
 `<cc>` is the dashboard country code: the lower-case jurisdiction (`us`, `uk`,
-`be`, `fr`, `el`, ...), with `GB`-coded bundles published under `uk`. The
+`be`, `es`, `fr`, ...), with `GB`-coded bundles published under `uk`. The
 command:
 
 1. verifies the bundle locally: `schema_version` must be
@@ -380,8 +435,8 @@ working; every other country uses its upper-case country-code suffix:
 | Other EU member state `<CC>` | `CROSS_DATASET_ARTIFACT_DIR_<CC>` | `CROSS_DATASET_ARTIFACT_BASE_URL_<CC>` | `CROSS_DATASET_EXPECTED_RUN_ID_<CC>` |
 
 A country's page also needs the country's dashboard registration with the
-`cross_dataset` capability. A standalone bundle's jurisdiction is the Eurostat
-code, so a Greek bundle declares `EL`.
+`cross_dataset` capability. A standalone bundle's jurisdiction is the country's
+Eurostat geo code.
 
 Setting both the directory and URL for the same country is invalid. Configuring
 different countries at the same time is valid. If neither location is set for
@@ -453,7 +508,9 @@ each fact contributes at most 100% error, facts are not first averaged into
 families, and lower is better. Zero-valued benchmarks remain evaluated but do
 not enter this relative-error mean; `relative_error_count` is the exact
 denominator shown by the page. The legacy inverse `display_score` remains in
-the artifact for compatibility but is not presented as a score out of 100.
+the artifact for compatibility but is not presented as a score out of 100. A
+source whose checkpoint has `presentation` carries neither measure (both are
+`null`; see [Bundle fields](#bundle-fields)).
 
 The performance bars are computed while publishing the immutable artifact,
 not inferred from the aggregate error in the browser. Every fact is assigned

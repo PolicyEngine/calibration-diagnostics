@@ -12,15 +12,17 @@ Four optional fields let a checkpoint state where its numbers come from:
 
 * ``presentation`` (top level) carries fixed display text for the source:
   ``input_basis``, ``system_year``, ``input_period``, ``credit`` and
-  ``acknowledgement``.
+  ``acknowledgement``, and ``kind``, which declares what the source's
+  figures are (``published_totals``: totals reproduced from a published
+  report, not produced by our own run).
 * ``estimate_source`` (per row) names the published report cell behind the
   estimate.  The printed value times its printed unit must equal the
   estimate exactly, and the cell's ``simulated`` flag must agree with the
   row's estimate basis.
 * ``comparison`` (per row) tags the gap between the estimate and its
   benchmark from the report's own Source and Comments cells for the row, and
-  flags a report comparator that is survey-based or covers more than private
-  households.
+  records whether those cells state that the report's comparator is
+  survey-based or covers more than private households.
 * ``benchmark_sources`` (top level) lists the Chronicle source roots the
   checkpoint may be compared with.  When present, every benchmark fact must
   come from one of them and be an administrative fact.
@@ -73,12 +75,17 @@ _UNIT_ALIASES = {
 }
 
 PRESENTATION_FIELDS = (
+    "kind",
     "input_basis",
     "system_year",
     "input_period",
     "credit",
     "acknowledgement",
 )
+# What a source's figures are, when its presentation declares it:
+# - published_totals: totals reproduced from a published report (for example
+#   a JRC EUROMOD country report's Annex 3), not produced by our own run.
+PRESENTATION_KINDS = ("published_totals",)
 ESTIMATE_SOURCE_FIELDS = (
     "report_url",
     "report_sha256",
@@ -105,24 +112,30 @@ BENCHMARK_PROVENANCE_CLASS = "administrative"
 _PRINTED_NUMBER = re.compile(r"^-?(?:\d{1,3}(?:,\d{3})+|\d+)(?:\.\d+)?$")
 _SHA256_HEX = re.compile(r"^[a-f0-9]{64}$")
 
-COMPARISON_FIELDS = (
-    "gap_tags",
-    "tag_evidence",
-    "external_survey_based",
-    "external_scope_beyond_private_households",
+# The two ``*_stated`` flags record what the report's own Source and Comments
+# cells for the row state: true when they say so, false when they do not say
+# so.  False never means the comparator was checked and found otherwise.
+COMPARISON_FLAG_FIELDS = (
+    "external_survey_based_stated",
+    "external_scope_beyond_private_households_stated",
 )
+COMPARISON_FIELDS = ("gap_tags", "tag_evidence", *COMPARISON_FLAG_FIELDS)
 # Why an estimate and its benchmark may differ, as the report's own Source and
-# Comments cells for the row state it:
+# Comments cells for the row state it.  These three are the only tags:
 # - definitional: the cells name an inclusion, exclusion or restriction of the
 #   concept (for example "incometax + dividend tax");
 # - coverage: the cells name a population or territory limit (for example
 #   "Figures Metropole");
-# - unsourced_external: the report prints no source for its comparator;
-# - unclassified: the cells state none of these.  It stands alone.
-GAP_TAGS = ("definitional", "coverage", "unsourced_external", "unclassified")
-UNCLASSIFIED_GAP_TAG = "unclassified"
+# - unsourced_external: the report prints no source for its comparator.
+# A row whose cells state none of these has an empty gap_tags list: the report
+# states no gap type for it.
+GAP_TAGS = ("definitional", "coverage", "unsourced_external")
 TAG_EVIDENCE_FIELDS = ("pdf_page", "source", "comments")
+# The tagger's one-line reading of the cells (for example that a Comments
+# cell is about payer numbers, not amounts).  Optional.
+TAG_EVIDENCE_OPTIONAL_FIELDS = ("note",)
 TAG_EVIDENCE_MAX_LENGTH = 600
+TAG_EVIDENCE_NOTE_MAX_LENGTH = 200
 # A report cell that names no source: blank (income-list totals print no
 # cell) or a dash.
 _UNSOURCED_REPORT_CELLS = frozenset({"", "-"})
@@ -247,7 +260,15 @@ def _positive_int(value: Any) -> bool:
 def _presentation(payload: Mapping[str, Any]) -> dict[str, str] | None:
     if "presentation" not in payload:
         return None
-    value = payload["presentation"]
+    return validate_presentation(payload["presentation"])
+
+
+def validate_presentation(value: Any) -> dict[str, str]:
+    """Validate a checkpoint's display text; return it in field order.
+
+    The checkpoint adapter and the frontend bundle publisher share this rule.
+    """
+
     if not isinstance(value, dict) or not value:
         raise ValueError(
             "precomputed checkpoint presentation must be a non-empty object"
@@ -263,6 +284,11 @@ def _presentation(payload: Mapping[str, Any]) -> dict[str, str] | None:
                 f"precomputed checkpoint presentation {field} must be a "
                 "non-empty string"
             )
+    if "kind" in value and value["kind"] not in PRESENTATION_KINDS:
+        raise ValueError(
+            f"precomputed checkpoint presentation kind {value['kind']!r} is "
+            f"unknown; known kinds are {list(PRESENTATION_KINDS)}"
+        )
     return {field: value[field] for field in PRESENTATION_FIELDS if field in value}
 
 
@@ -402,12 +428,9 @@ def validate_comparison(value: Any, *, context: str) -> dict[str, Any]:
             f"missing={missing}, unknown={unknown}"
         )
     tags = value["gap_tags"]
-    if (
-        not isinstance(tags, list)
-        or not tags
-        or any(not isinstance(tag, str) for tag in tags)
-    ):
-        raise ValueError(f"{context} gap_tags must be a non-empty list of tags")
+    # An empty list is a finding: the report's cells state no gap type.
+    if not isinstance(tags, list) or any(not isinstance(tag, str) for tag in tags):
+        raise ValueError(f"{context} gap_tags must be a list of tags")
     if len(tags) != len(set(tags)):
         raise ValueError(f"{context} gap_tags has duplicate tags")
     unknown_tags = sorted(set(tags) - set(GAP_TAGS))
@@ -416,16 +439,14 @@ def validate_comparison(value: Any, *, context: str) -> dict[str, Any]:
             f"{context} gap_tags has unknown tags {unknown_tags}; "
             f"known tags are {list(GAP_TAGS)}"
         )
-    if UNCLASSIFIED_GAP_TAG in tags and len(tags) > 1:
-        raise ValueError(
-            f"{context} gap_tags lists {UNCLASSIFIED_GAP_TAG!r} with other tags"
-        )
 
     evidence = value["tag_evidence"]
     if not isinstance(evidence, dict):
         raise ValueError(f"{context} tag_evidence must be an object")
     missing = [field for field in TAG_EVIDENCE_FIELDS if field not in evidence]
-    unknown = sorted(set(evidence) - set(TAG_EVIDENCE_FIELDS))
+    unknown = sorted(
+        set(evidence) - set(TAG_EVIDENCE_FIELDS) - set(TAG_EVIDENCE_OPTIONAL_FIELDS)
+    )
     if missing or unknown:
         raise ValueError(
             f"{context} tag_evidence fields do not match the contract; "
@@ -444,6 +465,17 @@ def validate_comparison(value: Any, *, context: str) -> dict[str, Any]:
                 f"{context} tag_evidence {field} is longer than "
                 f"{TAG_EVIDENCE_MAX_LENGTH} characters"
             )
+    if "note" in evidence:
+        note = evidence["note"]
+        if not isinstance(note, str) or not note.strip() or "\n" in note:
+            raise ValueError(
+                f"{context} tag_evidence note must be a non-empty single line"
+            )
+        if len(note) > TAG_EVIDENCE_NOTE_MAX_LENGTH:
+            raise ValueError(
+                f"{context} tag_evidence note is longer than "
+                f"{TAG_EVIDENCE_NOTE_MAX_LENGTH} characters"
+            )
     unsourced = evidence["source"].strip() in _UNSOURCED_REPORT_CELLS
     if unsourced != ("unsourced_external" in tags):
         raise ValueError(
@@ -458,19 +490,17 @@ def validate_comparison(value: Any, *, context: str) -> dict[str, Any]:
             f"{context} a definitional or coverage tag needs report text in "
             "tag_evidence"
         )
-    for field in (
-        "external_survey_based",
-        "external_scope_beyond_private_households",
-    ):
+    for field in COMPARISON_FLAG_FIELDS:
         if not isinstance(value[field], bool):
             raise ValueError(f"{context} {field} must be true or false")
     return {
         "gap_tags": list(tags),
-        "tag_evidence": {field: evidence[field] for field in TAG_EVIDENCE_FIELDS},
-        "external_survey_based": value["external_survey_based"],
-        "external_scope_beyond_private_households": value[
-            "external_scope_beyond_private_households"
-        ],
+        "tag_evidence": {
+            field: evidence[field]
+            for field in (*TAG_EVIDENCE_FIELDS, *TAG_EVIDENCE_OPTIONAL_FIELDS)
+            if field in evidence
+        },
+        **{field: value[field] for field in COMPARISON_FLAG_FIELDS},
     }
 
 

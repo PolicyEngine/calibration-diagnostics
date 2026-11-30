@@ -353,17 +353,26 @@ def write_be_inputs(tmp_path: Path) -> tuple[Path, Path, list[Path]]:
     return snapshot, release, microcosm
 
 
+STANDALONE_INPUT_BASIS = (
+    "EUROMOD totals simulated on uprated EU-SILC survey input, not "
+    "administrative statistics."
+)
+
+
 def standalone_payload(source_id: str, rows: list[dict]) -> dict:
     payload = checkpoint_payload("euromod_be2025_jrc_silc", supported_second_row=True)
     payload.update(
         {
             "source_id": source_id,
             "label": f"{source_id} label",
-            "provenance": (
-                "EUROMOD totals simulated on uprated EU-SILC survey input, not "
-                "administrative statistics."
-            ),
-            "presentation": {"system_year": "2025"},
+            # A source other than a Microcosm build opens its provenance with
+            # its presentation input_basis (the bundle publisher refuses
+            # anything else).
+            "provenance": STANDALONE_INPUT_BASIS,
+            "presentation": {
+                "input_basis": STANDALONE_INPUT_BASIS,
+                "system_year": "2025",
+            },
             "rows": rows,
         }
     )
@@ -437,7 +446,8 @@ def test_be_runs_standalone_checkpoints_on_their_own_surface_out_of_sample(
         "out_of_sample": 1
     }
     assert recorded["euromod_be2025_jrc_silc"]["presentation"] == {
-        "system_year": "2025"
+        "input_basis": STANDALONE_INPUT_BASIS,
+        "system_year": "2025",
     }
     assert "presentation" not in recorded["microcosm_be_v04_axiom"]
     summary = json.loads((bundle / "summary.json").read_text())

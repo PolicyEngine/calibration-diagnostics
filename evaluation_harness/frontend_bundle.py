@@ -9,7 +9,10 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Iterable
 
-from .adapters.precomputed_checkpoint import validate_comparison
+from .adapters.precomputed_checkpoint import (
+    validate_comparison,
+    validate_presentation,
+)
 from .contracts import CalibrationExposure, PeriodTreatment
 from .full_run import (
     exclude_facts_with_geography_ids,
@@ -197,6 +200,7 @@ def _source_cell(
     score: dict[str, Any] | None,
     alignment: dict[str, Any] | None,
     comparison: dict[str, Any] | None = None,
+    figure_labels: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     cell: dict[str, Any] = {
         "status": capability["status"],
@@ -235,15 +239,29 @@ def _source_cell(
         )
     if alignment is not None:
         cell["alignment"] = alignment
-    # A checkpoint row's gap tags, their report evidence and comparator flags
-    # (see _row_annotations).  Cells without one keep their bytes.
-    if comparison is not None:
-        cell.update(comparison)
-    return {
+    published = {
         key: value
         for key, value in cell.items()
         if value is not None and value != [] and value != {}
     }
+    # A figure from a source whose checkpoint carries presentation states its
+    # own input basis, credit and system year (see _figure_labels).  Cells of
+    # other sources, and cells without a figure, keep their bytes.
+    if figure_labels is not None and result is not None:
+        published.update(
+            {
+                key: value
+                for key, value in figure_labels.items()
+                if key != "policy_period" or "policy_period" not in published
+            }
+        )
+    # A checkpoint row's gap tags, their report evidence and comparator flags
+    # (see _row_annotations), merged after the empty-value filter: an empty
+    # gap_tags list says the report states no gap type, so it stays.  Cells
+    # without one keep their bytes.
+    if comparison is not None:
+        published.update(comparison)
+    return published
 
 
 def _fact_row(
@@ -254,6 +272,7 @@ def _fact_row(
     scores: dict[tuple[str, str], dict[str, Any]],
     alignments: dict[str, dict[str, Any]],
     annotations: dict[tuple[str, str], dict[str, Any]] | None = None,
+    figure_labels: dict[str, dict[str, str]] | None = None,
 ) -> dict[str, Any]:
     cells: dict[str, Any] = {}
     for source_id in source_ids:
@@ -261,12 +280,21 @@ def _fact_row(
         result = results.get((source_id, fact.fact_key))
         score = scores.get((source_id, fact.fact_key))
         alignment = alignments.get(capability.get("alignment_id") or "")
+        labels = (figure_labels or {}).get(source_id)
         cells[source_id] = _source_cell(
             capability,
             result,
             score,
             alignment,
             (annotations or {}).get((source_id, fact.fact_key)),
+            (
+                # A checkpoint row's period is its facts' period (the adapter
+                # refuses any other), and each row of a presentation-bearing
+                # checkpoint describes one policy system year.
+                {**labels, "policy_period": fact.period.canonical}
+                if labels is not None
+                else None
+            ),
         )
     source_metadata = fact.source_metadata
     lineage = fact.lineage
@@ -673,17 +701,13 @@ def _source_presentation(
     fields: dict[str, Any] = {}
     presentation = checkpoint.get("presentation")
     if presentation is not None:
-        if (
-            not isinstance(presentation, dict)
-            or not presentation
-            or any(
-                not isinstance(text, str) or not text.strip()
-                for text in presentation.values()
-            )
-        ):
+        try:
+            presentation = validate_presentation(presentation)
+        except ValueError as error:
             raise ValueError(
-                f"source {source_id} has a malformed checkpoint presentation"
-            )
+                f"source {source_id} has a malformed checkpoint presentation: "
+                f"{error}"
+            ) from error
         fields["presentation"] = presentation
     provenance = checkpoint.get("provenance")
     if provenance is not None:
@@ -695,8 +719,58 @@ def _source_presentation(
         # for its EUROMOD source too), so their bundles leave it out and keep
         # their bytes.
         if presentation is not None:
+            # A source other than a Microcosm build describes itself: its
+            # provenance opens with its own input basis and never borrows a
+            # Microcosm build's text.
+            input_basis = presentation.get("input_basis")
+            if not is_microcosm_source_id(source_id) and (
+                input_basis is None
+                or not provenance.startswith(input_basis)
+                or "microcosm" in provenance.lower()
+            ):
+                raise ValueError(
+                    f"source {source_id} provenance must start with its "
+                    "presentation input_basis and must not describe a "
+                    "Microcosm build"
+                )
             fields["provenance"] = provenance
     return fields
+
+
+def _withholds_summary_measure(checkpoint: dict[str, Any]) -> bool:
+    """Whether a source's bundle leaves out its summary measure.
+
+    A source whose checkpoint carries presentation (reproduced report totals,
+    each compared one by one) gets no display score or mean gap in
+    summary.json or groups.json.  Keyed on presentation so runs whose
+    checkpoints predate it (the US bundle, the published Belgium run) keep
+    their bytes.
+    """
+
+    return checkpoint.get("presentation") is not None
+
+
+def _figure_labels(
+    checkpoint_summaries: dict[str, dict[str, Any]], source_ids: Iterable[str]
+) -> dict[str, dict[str, str]]:
+    """Return, per presentation-bearing source, the labels each figure carries.
+
+    Every cell with a figure from such a source repeats the source's input
+    basis and credit, so a figure read on its own (one fact from the API)
+    still says what it is and whose it is.
+    """
+
+    labels: dict[str, dict[str, str]] = {}
+    for source_id in source_ids:
+        presentation = checkpoint_summaries.get(source_id, {}).get("presentation")
+        if presentation is None:
+            continue
+        labels[source_id] = {
+            field: presentation[field]
+            for field in ("input_basis", "credit")
+            if field in presentation
+        }
+    return labels
 
 
 def _row_annotations(
@@ -805,6 +879,12 @@ def publish_frontend_bundle(
         source_ids,
         {fact.fact_key for fact in facts},
     )
+    figure_labels = _figure_labels(checkpoint_summaries, source_ids)
+    withheld_source_ids = {
+        source_id
+        for source_id in source_ids
+        if _withholds_summary_measure(checkpoint_summaries.get(source_id, {}))
+    }
     source_summaries: list[dict[str, Any]] = []
     for source_id in source_ids:
         source_capabilities = [
@@ -824,7 +904,11 @@ def publish_frontend_bundle(
                 "model_version": model_version,
                 "capability_count": value["capability_count"],
                 "result_count": value["result_count"],
-                "score": value["score"],
+                "score": (
+                    {**value["score"], "display_score": None, "loss": None}
+                    if source_id in withheld_source_ids
+                    else value["score"]
+                ),
                 "performance_buckets": _performance_buckets(
                     [row for row in scores_values if row["source_id"] == source_id],
                     {row["fact_key"] for row in source_capabilities},
@@ -851,10 +935,12 @@ def publish_frontend_bundle(
     }
     summary_partition = _write_partition(output / "summary.json", summary_document)
 
-    groups_document = {
-        **common,
-        "groups": _build_groups(facts, source_ids, capabilities, scores_values),
-    }
+    groups = _build_groups(facts, source_ids, capabilities, scores_values)
+    for group in groups:
+        for source_id in withheld_source_ids:
+            group["sources"][source_id].pop("display_score")
+            group["sources"][source_id].pop("loss")
+    groups_document = {**common, "groups": groups}
     groups_partition = _write_partition(output / "groups.json", groups_document)
 
     rows = [
@@ -866,6 +952,7 @@ def publish_frontend_bundle(
             score_by_cell,
             alignment_by_id,
             row_annotations,
+            figure_labels,
         )
         for fact in sorted(facts, key=lambda item: item.fact_key)
     ]

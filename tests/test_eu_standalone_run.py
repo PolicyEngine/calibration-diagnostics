@@ -2,7 +2,8 @@
 
 Each test compiles a Chronicle snapshot from current (v5) consumer rows, so
 the EU27 jurisdiction rule, the standalone runner, the checkpoint fields and
-the frontend bundle are exercised together.
+the frontend bundle are exercised together.  The fixtures use only the six
+countries this integration carries (BE, ES, FR, IE, LT and NL).
 """
 
 import hashlib
@@ -15,13 +16,20 @@ from evaluation_harness.adapters.precomputed_checkpoint import CHECKPOINT_SCHEMA
 from evaluation_harness.frontend_bundle import verify_frontend_bundle
 from evaluation_harness.snapshot import compile_snapshot
 from scripts import run_full_chronicle_evaluation
+from scripts import build_euromod_jrc_checkpoints as builder
 from scripts.run_full_chronicle_evaluation import (
     EVALUATION_JURISDICTION_CHOICES,
+    SOURCE_PLAN_REGISTRY,
+    STANDALONE_JURISDICTIONS,
     run,
 )
 
 
 REPORT_SHA256 = "d" * 64
+INPUT_BASIS = (
+    "EUROMOD totals simulated on uprated EU-SILC survey input, not "
+    "administrative statistics."
+)
 
 
 def consumer_row(
@@ -76,8 +84,8 @@ def write_snapshot(tmp_path: Path) -> Path:
         consumer_row(1, geo="FR", record_id="eurostat.fr.d51", value=74963000000),
         consumer_row(2, geo="FR", record_id="eurostat.fr.d62", value=8000000000),
         consumer_row(3, geo="FR", record_id="eurostat.fr.people", value=500000, unit="count"),
-        consumer_row(4, geo="EL", record_id="eurostat.el.d51", value=12000000000),
-        consumer_row(5, geo="DE", record_id="eurostat.de.d51", value=300000000000),
+        consumer_row(4, geo="LT", record_id="eurostat.lt.d51", value=12000000000),
+        consumer_row(5, geo="NL", record_id="eurostat.nl.d51", value=300000000000),
         consumer_row(6, geo="EU27_2020", record_id="eurostat.eu.d51", value=1),
     ]
     bundle = tmp_path / "chronicle-bundle"
@@ -122,15 +130,14 @@ def fr_checkpoint() -> dict:
         "dataset": "EU-SILC 2023 (uprated)",
         "jurisdiction": "FR",
         "population_year": 2023,
+        # A source other than a Microcosm build opens its provenance with its
+        # own input basis (the bundle publisher refuses anything else).
         "provenance": (
-            "EUROMOD totals simulated on uprated EU-SILC survey input, not "
-            "administrative statistics (JRC EUROMOD Country Report 2026, Annex 3)."
+            f"{INPUT_BASIS} JRC EUROMOD Country Report 2026, Annex 3."
         ),
         "presentation": {
-            "input_basis": (
-                "EUROMOD totals simulated on uprated EU-SILC survey input, not "
-                "administrative statistics."
-            ),
+            "kind": "published_totals",
+            "input_basis": INPUT_BASIS,
             "system_year": "2026",
             "input_period": "EU-SILC 2023, income reference year 2022",
         },
@@ -173,28 +180,30 @@ def fr_checkpoint() -> dict:
     }
 
 
-def el_checkpoint() -> dict:
+def lt_checkpoint() -> dict:
+    # A 2025-report source ID, so the fixture never shares an ID with the
+    # committed euromod_lt2026_jrc_silc checkpoint.
     payload = fr_checkpoint()
     payload.update(
         {
-            "source_id": "euromod_el2026_jrc_silc",
-            "label": "EUROMOD EL_2026 on EU-SILC (JRC country report 2026)",
-            "engine": "EUROMOD EL_2026",
-            "jurisdiction": "EL",
+            "source_id": "euromod_lt2025_jrc_silc",
+            "label": "EUROMOD LT_2025 on EU-SILC (JRC country report 2025)",
+            "engine": "EUROMOD LT_2025",
+            "jurisdiction": "LT",
             "rows": [
                 {
                     "row_key": "a3_4_tin_s_2023",
                     "role": "validation",
                     "concept": "personal income tax",
                     "period": 2023,
-                    "chronicle_record_ids": ["eurostat.el.d51"],
+                    "chronicle_record_ids": ["eurostat.lt.d51"],
                     "benchmark_value": 12000000000,
                     "estimate": 11000000000,
                     "estimate_basis": "engine_simulated",
                     "unit": "eur",
                     "note": "JRC country report table A3.4",
                     "estimate_source": estimate_source(
-                        report_url="https://euromod-web.jrc.ec.europa.eu/Y16_CR_EL.pdf",
+                        report_url="https://euromod-web.jrc.ec.europa.eu/Y15_CR_LT.pdf",
                         printed_value="11,000",
                     ),
                 }
@@ -219,12 +228,19 @@ def fact_rows(bundle: Path) -> dict[str, dict]:
     return rows
 
 
-def test_every_eu_member_state_is_a_runner_choice() -> None:
-    assert {"US", "BE", "FR", "IE", "LT", "NL", "ES", "EL"} <= set(
+def test_standalone_jurisdictions_are_the_integrations_countries_but_belgium() -> None:
+    # The runner accepts exactly the countries with JRC EUROMOD checkpoints:
+    # Belgium through its Microcosm registry, the other five standalone.
+    reports = builder.load_yaml(builder.REPORTS_PATH)
+    assert STANDALONE_JURISDICTIONS == set(reports["countries"]) - {"BE"}
+    assert set(EVALUATION_JURISDICTION_CHOICES) == (
+        set(SOURCE_PLAN_REGISTRY) | STANDALONE_JURISDICTIONS
+    )
+    assert {"BE", "ES", "FR", "IE", "LT", "NL"} <= set(
         EVALUATION_JURISDICTION_CHOICES
     )
-    assert "GR" not in EVALUATION_JURISDICTION_CHOICES
-    assert "EU27_2020" not in EVALUATION_JURISDICTION_CHOICES
+    for code in ("EL", "GR", "DE", "EU27_2020"):
+        assert code not in EVALUATION_JURISDICTION_CHOICES
 
 
 def test_fr_standalone_run_publishes_a_verified_bundle(tmp_path: Path) -> None:
@@ -280,26 +296,36 @@ def test_fr_standalone_run_publishes_a_verified_bundle(tmp_path: Path) -> None:
     assert tax["estimate_basis"] == "engine_simulated"
     assert tax["calibration_exposure"] == "out_of_sample"
     assert tax["benchmark_value"] == "74963000000"
+    # Each figure states its input basis and the row's system year.
+    assert tax["input_basis"] == INPUT_BASIS
+    assert tax["policy_period"] == "calendar_year:2023"
+    # Two compared facts: no display score or mean gap in the data.
+    assert source["score"]["display_score"] is None
+    assert source["score"]["loss"] is None
+    for group in groups:
+        assert "display_score" not in group["sources"]["euromod_fr2026_jrc_silc"]
+        assert "loss" not in group["sources"]["euromod_fr2026_jrc_silc"]
     benefit = rows["eurostat.fr.d62"]["sources"]["euromod_fr2026_jrc_silc"]
     assert benefit["estimate_basis"] == "input_carried"
     assert benefit["estimate_source"]["simulated"] == "N"
     people = rows["eurostat.fr.people"]["sources"]["euromod_fr2026_jrc_silc"]
     assert "estimate_source" not in people
+    assert "input_basis" not in people
     assert people["execution_method"] == "none"
 
 
-def test_el_standalone_run_through_the_command_line(
+def test_lt_standalone_run_through_the_command_line(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch, capsys: pytest.CaptureFixture
 ) -> None:
     snapshot = write_snapshot(tmp_path)
-    checkpoint = write_checkpoint(tmp_path / "el.json", el_checkpoint())
-    output = tmp_path / "run-el"
+    checkpoint = write_checkpoint(tmp_path / "lt.json", lt_checkpoint())
+    output = tmp_path / "run-lt"
     monkeypatch.setattr(
         "sys.argv",
         [
             "run_full_chronicle_evaluation.py",
             "--jurisdiction",
-            "EL",
+            "LT",
             "--snapshot",
             str(snapshot),
             "--checkpoint",
@@ -313,17 +339,21 @@ def test_el_standalone_run_through_the_command_line(
 
     bundle = output / "frontend"
     manifest = verify_frontend_bundle(bundle)
-    # Eurostat writes Greece as EL, and so does the bundle.
-    assert manifest["jurisdictions"] == ["EL"]
-    assert manifest["source_ids"] == ["euromod_el2026_jrc_silc"]
+    assert manifest["jurisdictions"] == ["LT"]
+    assert manifest["source_ids"] == ["euromod_lt2025_jrc_silc"]
     (source,) = json.loads((bundle / "summary.json").read_text())["sources"]
-    assert source["label"] == el_checkpoint()["label"]
+    assert source["label"] == lt_checkpoint()["label"]
+    # A checkpoint without presentation: no display text, no provenance, no
+    # per-figure labels, and its summary measure stays.
     assert "presentation" not in source
+    assert "provenance" not in source
+    assert source["score"]["display_score"] is not None
     rows = fact_rows(bundle)
-    assert set(rows) == {"eurostat.el.d51"}
-    cell = rows["eurostat.el.d51"]["sources"]["euromod_el2026_jrc_silc"]
+    assert set(rows) == {"eurostat.lt.d51"}
+    cell = rows["eurostat.lt.d51"]["sources"]["euromod_lt2025_jrc_silc"]
     assert cell["estimate"] == "11000000000"
     assert cell["estimate_source"]["printed_value"] == "11,000"
+    assert "input_basis" not in cell
 
 
 def test_standalone_run_takes_several_checkpoints_on_different_surfaces(
@@ -362,7 +392,7 @@ def test_standalone_run_takes_several_checkpoints_on_different_surfaces(
     [
         ({"source_id": "microcosm_fr_v01_euromod"}, "must not name Microcosm"),
         ({"source_id": "populace_fr"}, "must not name Microcosm"),
-        ({"jurisdiction": "EL"}, "declares EL"),
+        ({"jurisdiction": "LT"}, "declares LT"),
         ({"benchmark_sources": None}, "must declare benchmark_sources"),
     ],
 )
@@ -374,7 +404,7 @@ def test_standalone_run_refuses_mislabelled_checkpoints(
     payload.update(change)
     # A None value stands for leaving the field out.
     payload = {key: value for key, value in payload.items() if value is not None}
-    if change.get("jurisdiction") == "EL":
+    if change.get("jurisdiction") == "LT":
         # Keep the rows resolvable so the jurisdiction check is what fails.
         payload["rows"] = []
     with pytest.raises(ValueError, match=match):
@@ -415,15 +445,19 @@ def test_standalone_run_refuses_duplicate_sources_and_missing_checkpoints(
             precomputed_checkpoints=[first],
             microcosm_release_dir=tmp_path,
         )
-    with pytest.raises(ValueError, match="unregistered evaluation jurisdictions"):
-        run(
-            snapshot,
-            None,
-            None,
-            tmp_path / "run-d",
-            jurisdictions=["GR"],
-            precomputed_checkpoints=[first],
-        )
+    # EU member states outside the six this integration carries are refused.
+    for index, code in enumerate(("GR", "EL", "DE")):
+        with pytest.raises(
+            ValueError, match="unregistered evaluation jurisdictions"
+        ):
+            run(
+                snapshot,
+                None,
+                None,
+                tmp_path / f"run-d{index}",
+                jurisdictions=[code],
+                precomputed_checkpoints=[first],
+            )
 
 
 def test_standalone_run_refuses_survey_benchmarks(tmp_path: Path) -> None:

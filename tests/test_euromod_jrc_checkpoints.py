@@ -9,8 +9,9 @@ Invariants:
   tolerance of it;
 - an estimate is the printed EUROMOD value times one million, a benchmark is
   the exact sum of its Chronicle facts, and Simulated N <=> input_carried;
-- every compared row carries its candidate's comparison object, and every
-  checkpoint the exact input-basis label and the JRC credit;
+- every compared row carries its candidate's comparison object (gap tags from
+  definitional, coverage and unsourced_external only, possibly none), and every
+  checkpoint the exact input-basis label, its kind and the JRC credit;
 - committed checkpoints agree with the committed cells, mappings and tags.
 """
 
@@ -139,16 +140,49 @@ def test_tags_list_exactly_the_mapping_candidates() -> None:
             for candidate in candidates
         }
         for comparison in comparisons.values():
-            counts.update(comparison["gap_tags"])
-            # No Source or Comments cell in these six reports names a survey
-            # or a scope beyond private households.
-            assert comparison["external_survey_based"] is False
-            assert comparison["external_scope_beyond_private_households"] is False
+            counts.update(comparison["gap_tags"] or ["<none stated>"])
+            # No Source or Comments cell in these six reports states that the
+            # External is survey-based or covers more than private households.
+            assert comparison["external_survey_based_stated"] is False
+            assert (
+                comparison["external_scope_beyond_private_households_stated"]
+                is False
+            )
+    # 39 candidates' cells state no gap type: their list is empty.
     assert counts == {
-        "unclassified": 39,
+        "<none stated>": 39,
         "unsourced_external": 10,
         "definitional": 6,
         "coverage": 3,
+    }
+
+
+def test_tag_notes_carry_the_taggers_reading_of_the_cells() -> None:
+    mapping_payload = mappings()
+    tag_payload = tags()
+    notes = {}
+    for code, candidates in mapping_payload["countries"].items():
+        for key, comparison in builder.country_tags(
+            code, tag_payload, candidates
+        ).items():
+            if "note" in comparison["tag_evidence"]:
+                notes[(code, key[2])] = comparison["tag_evidence"]["note"]
+    payer = "The comment is about payer numbers, not amounts."
+    assert notes == {
+        ("BE", "bsa_s"): (
+            "The comment is a rule for carrying values across years, not a scope."
+        ),
+        ("ES", "tin_s"): (
+            '"cuota liquida" names the measure; the cells state no contrast.'
+        ),
+        ("IE", "tscee00_s"): payer,
+        ("IE", "tscse00_s"): payer,
+        ("IE", "tscer_s"): payer,
+        ("LT", "bsa00_s"): (
+            "Read literally, the Source names a different benefit: it repeats "
+            "the housing-allowance row's Source."
+        ),
+        ("NL", "bsa00_s"): "The comment is about recipient numbers, not amounts.",
     }
 
 
@@ -260,6 +294,7 @@ FIXTURE_REPORTS = {
             "population_year": 2024,
             "input_dataset": "EU-SILC 2024 (FR_2024_c1)",
             "input_period": "EU-SILC 2024 (FR_2024_c1), income reference year 2023",
+            "silc_income_years": [2023],
         }
     },
 }
@@ -274,13 +309,14 @@ def tag(table: str, row: int, variable: str, gap_tags: list[str], source: str, c
         "pdf_page": 170,
         "source": source,
         "comments": comments,
-        "external_survey_based": False,
-        "external_scope_beyond_private_households": False,
+        "external_survey_based_stated": False,
+        "external_scope_beyond_private_households_stated": False,
     }
 
 
 FIXTURE_TAGS = [
-    tag("A3.4", 1, "tin_s", ["unclassified"], "Tax authority"),
+    # A sourced External whose cells state no gap type.
+    {**tag("A3.4", 1, "tin_s", [], "Tax authority"), "note": "No scope stated."},
     tag("A3.4", 10, "ils_sicee", ["unsourced_external"], "", ""),
     tag("A3.4", 20, "ils_sicer", ["unsourced_external"], "", ""),
     tag("A3.6", 48, "il_ext_poapsu", ["definitional"], "NBB", "old age + survivors"),
@@ -304,16 +340,19 @@ def fixture_tags(candidates: list[dict]) -> dict:
 
 
 def expected_comparison(entry: dict) -> dict:
+    evidence = {
+        "pdf_page": entry["pdf_page"],
+        "source": entry["source"],
+        "comments": entry["comments"],
+    }
+    if "note" in entry:
+        evidence["note"] = entry["note"]
     return {
         "gap_tags": entry["gap_tags"],
-        "tag_evidence": {
-            "pdf_page": entry["pdf_page"],
-            "source": entry["source"],
-            "comments": entry["comments"],
-        },
-        "external_survey_based": entry["external_survey_based"],
-        "external_scope_beyond_private_households": entry[
-            "external_scope_beyond_private_households"
+        "tag_evidence": evidence,
+        "external_survey_based_stated": entry["external_survey_based_stated"],
+        "external_scope_beyond_private_households_stated": entry[
+            "external_scope_beyond_private_households_stated"
         ],
     }
 
@@ -332,6 +371,8 @@ def fixture_inputs():
         cell("A3.6", 48, "il_ext_poapsu", 2024, "710", "650", simulated="N"),
         # Within tolerance (92 / 90), but its Source is another row's.
         cell("A3.6", 10, "bsa00_s", 2023, "95", "90"),
+        # The row whose Source bsa00_s repeats; not a candidate.
+        cell("A3.6", 9, "bho", 2023, "40", ""),
     ]
     facts = [
         fact("gov_10a_taxag", "na_item", "D51A_C1", 2023, 1_050_000_000),
@@ -408,8 +449,15 @@ def test_every_candidate_cell_carries_its_tags() -> None:
     for row in gate:
         entry = entries[(row["table"], row["table_row"], row["variable"])]
         assert row["gap_tags"] == " ".join(entry["gap_tags"])
-        assert row["external_survey_based"] == "false"
-        assert row["external_scope_beyond_private_households"] == "false"
+        assert row["external_survey_based_stated"] == "false"
+        assert row["external_scope_beyond_private_households_stated"] == "false"
+        # Every gate row states the input basis, its system year and the SILC
+        # income year from reports.yaml.
+        assert row["input_basis"] == INPUT_BASIS
+        assert row["system_year"] == row["year"]
+        assert row["silc_income_year"] == "2023"
+    tin = next(row for row in gate if row["variable"] == "tin_s")
+    assert tin["gap_tags"] == ""
     for row in checkpoint["rows"]:
         source = row["estimate_source"]
         entry = entries[(source["table"], source["table_row"], source["variable"])]
@@ -419,6 +467,8 @@ def test_every_candidate_cell_carries_its_tags() -> None:
 def test_checkpoint_labels_its_input_basis_and_credits_the_jrc() -> None:
     checkpoint, _gate, _facts = build_fixture()
     presentation = checkpoint["presentation"]
+    assert presentation["kind"] == "published_totals"
+    assert list(presentation)[0] == "kind"
     assert presentation["input_basis"] == INPUT_BASIS
     assert presentation["credit"] == (
         "EUROMOD J2.0+ figures published by the JRC and the French EUROMOD "
@@ -478,10 +528,12 @@ def test_tags_must_list_exactly_the_mapping_candidates() -> None:
     ("override", "match"),
     [
         ({"gap_tags": ["scope"]}, "unknown tags"),
-        ({"gap_tags": ["unclassified", "coverage"]}, "with other tags"),
+        ({"gap_tags": ["unclassified"]}, "unknown tags"),
         ({"source": "-"}, "unsourced_external"),
-        ({"external_survey_based": "no"}, "true or false"),
-        ({"note": "free text"}, "unknown fields"),
+        ({"external_survey_based_stated": "no"}, "true or false"),
+        ({"note": "two\nlines"}, "non-empty single line"),
+        ({"reading": "free text"}, "do not match the contract"),
+        ({"external_survey_based": False}, "unknown=\\['external_survey_based'\\]"),
     ],
 )
 def test_tags_must_pass_the_comparison_contract(override: dict, match: str) -> None:
@@ -501,6 +553,79 @@ def test_tags_must_pass_the_comparison_contract(override: dict, match: str) -> N
             inputs={},
             tags=tag_payload,
         )
+
+
+@pytest.mark.parametrize("field", ["comments", "gap_tags", "pdf_page", "variable"])
+def test_a_tag_entry_missing_a_field_names_the_contract(field: str) -> None:
+    candidates = FIXTURE_MAPPINGS["countries"]["FR"][:1]
+    tag_payload = fixture_tags(candidates)
+    # A copy: fixture_tags returns the shared FIXTURE_TAGS entries.
+    entry = dict(tag_payload["countries"]["FR"][0])
+    del entry[field]
+    tag_payload["countries"]["FR"] = [entry]
+    with pytest.raises(
+        ValueError, match=f"do not match the contract; missing=\\['{field}'\\]"
+    ):
+        builder.country_tags("FR", tag_payload, candidates)
+
+
+def test_external_source_repeats_must_name_an_extracted_row() -> None:
+    cells, facts = fixture_inputs()
+    candidates = [
+        {**candidate, "external_source_repeats": "bhoo"}
+        if candidate["variable"] == "bsa00_s"
+        else candidate
+        for candidate in FIXTURE_MAPPINGS["countries"]["FR"]
+    ]
+    mapping = {**FIXTURE_MAPPINGS, "countries": {"FR": candidates}}
+    with pytest.raises(ValueError, match="'bhoo', which no extracted FR cell has"):
+        build_country(
+            "FR",
+            FIXTURE_REPORTS,
+            mapping,
+            cells,
+            index_facts(facts),
+            snapshot_id="s",
+            inputs={},
+            tags=fixture_tags(candidates),
+        )
+
+
+@pytest.mark.parametrize(
+    ("years", "match"),
+    [
+        (None, "sorted list of distinct years"),
+        ([], "sorted list of distinct years"),
+        ([2023, 2022], "sorted list of distinct years"),
+        (["2023"], "sorted list of distinct years"),
+        ([2021], "lists 2021, which its input_period does not name"),
+    ],
+)
+def test_silc_income_years_must_come_from_the_input_period(
+    years: object, match: str
+) -> None:
+    report = dict(FIXTURE_REPORTS["countries"]["FR"])
+    if years is None:
+        del report["silc_income_years"]
+    else:
+        report["silc_income_years"] = years
+    with pytest.raises(ValueError, match=match):
+        builder.silc_income_years("FR", report)
+
+
+def test_acknowledgement_speaks_only_of_the_reproduced_figures() -> None:
+    # The Belgium page also shows Microcosm-BE x EUROMOD, a source we produced
+    # by running EUROMOD, so the page-level acknowledgement must not say we
+    # never ran it.
+    payload = reports()
+    text = builder._report_text(payload, payload["countries"]["BE"], "acknowledgement")
+    assert text.startswith(
+        "The EUROMOD-on-EU-SILC figures here are reproduced from the published "
+        "EUROMOD Country Reports (EUROMOD J2.0+, tax-benefit systems "
+        "2022–2025); we did not run EUROMOD to produce them."
+    )
+    assert not re.search(r"we did not run EUROMOD\.", text)
+    assert "The reproduced figures are the JRC's and the national teams'" in text
 
 
 def test_checkpoint_rows_carry_exact_values_basis_and_report_cell() -> None:
@@ -619,6 +744,17 @@ def test_committed_checkpoints_agree_with_cells_mappings_tags_and_gate() -> None
         for row in gate
         if row["status"] == COMPARED
     }
+    for row in gate:
+        assert row["input_basis"] == INPUT_BASIS
+        assert row["system_year"] == row["year"]
+        assert row["silc_income_year"] == (
+            "2022 or 2023" if row["country"] == "ES" else "2023"
+        )
+        assert set(row["gap_tags"].split()) <= {
+            "definitional",
+            "coverage",
+            "unsourced_external",
+        }
     seen = set()
     for path in paths:
         checkpoint = json.loads(path.read_text())
@@ -642,8 +778,15 @@ def test_committed_checkpoints_agree_with_cells_mappings_tags_and_gate() -> None
         assert "Reproduced from the report; we did not run EUROMOD." in (
             presentation["credit"]
         )
-        assert "we did not run EUROMOD" in presentation["acknowledgement"]
+        assert presentation["acknowledgement"].startswith(
+            "The EUROMOD-on-EU-SILC figures here are reproduced from"
+        )
+        assert "we did not run EUROMOD to produce them." in (
+            presentation["acknowledgement"]
+        )
+        assert presentation["kind"] == "published_totals"
         assert checkpoint["provenance"].startswith(INPUT_BASIS + " ")
+        assert "microcosm" not in checkpoint["provenance"].lower()
         cells = {
             (cell.table, cell.table_row, cell.year): cell
             for cell in read_cells(builder.CELLS_DIR / f"{code.lower()}.csv")
@@ -703,6 +846,9 @@ def test_committed_gate_report_keeps_the_cross_country_decisions() -> None:
         ]
         assert rows and all(row["status"] != COMPARED for row in rows)
     assert by_cell[("ES", "ils_sicse", 2022)]["gap_tags"] == "unsourced_external"
+    # A compared row whose cells state no gap type has no tag at all.
+    assert by_cell[("BE", "tin_s", 2022)]["status"] == COMPARED
+    assert by_cell[("BE", "tin_s", 2022)]["gap_tags"] == ""
 
 
 def test_committed_text_uses_neutral_wording() -> None:

@@ -645,6 +645,16 @@ def test_us_fixture_run_and_bundle_bytes_are_unchanged(tmp_path: Path) -> None:
 
 
 STANDALONE_SOURCE = "euromod_fr2026_jrc_silc"
+# The owner's input-basis sentence, which every EUROMOD-on-EU-SILC figure
+# carries and with which such a source's provenance opens.
+INPUT_BASIS = (
+    "EUROMOD totals simulated on uprated EU-SILC survey input, not "
+    "administrative statistics."
+)
+STANDALONE_PROVENANCE = (
+    f"{INPUT_BASIS} Published in the JRC EUROMOD Country Report - France "
+    "2022-2025 (2026), Annex 3."
+)
 ESTIMATE_SOURCE = {
     "report_url": "https://example.test/Y16_CR_FR.pdf",
     "report_sha256": "c" * 64,
@@ -693,10 +703,12 @@ def standalone_inputs(
             }
         )
     )
+    # As the runner builds a checkpoint source: no policy period of its own.
     first, second = (
         replace(
             supported(row, STANDALONE_SOURCE),
             calibration_exposure=CalibrationExposure.OUT_OF_SAMPLE,
+            policy_period=None,
         )
         for row in facts[:2]
     )
@@ -735,9 +747,9 @@ def standalone_inputs(
         if checkpoint_summary is not None
         else {
             "label": "EUROMOD FR_2026 on EU-SILC (JRC country report 2026)",
-            "provenance": "EUROMOD totals simulated on uprated EU-SILC input.",
+            "provenance": STANDALONE_PROVENANCE,
             "presentation": {
-                "input_basis": "EUROMOD totals on uprated EU-SILC input.",
+                "input_basis": INPUT_BASIS,
                 "system_year": "2026",
                 "input_period": "EU-SILC 2023, income reference year 2022",
             },
@@ -770,11 +782,9 @@ def test_frontend_bundle_without_microcosm_has_no_sample_groups(
     assert source_summary["label"] == (
         "EUROMOD FR_2026 on EU-SILC (JRC country report 2026)"
     )
-    assert source_summary["provenance"] == (
-        "EUROMOD totals simulated on uprated EU-SILC input."
-    )
+    assert source_summary["provenance"] == STANDALONE_PROVENANCE
     assert source_summary["presentation"] == {
-        "input_basis": "EUROMOD totals on uprated EU-SILC input.",
+        "input_basis": INPUT_BASIS,
         "system_year": "2026",
         "input_period": "EU-SILC 2023, income reference year 2022",
     }
@@ -882,17 +892,25 @@ def test_publish_script_keeps_checkpoint_labels_from_the_run_summary(
 COMPARISON = {
     "gap_tags": ["unsourced_external"],
     "tag_evidence": {"pdf_page": 174, "source": "", "comments": ""},
-    "external_survey_based": False,
-    "external_scope_beyond_private_households": False,
+    "external_survey_based_stated": False,
+    "external_scope_beyond_private_households_stated": False,
 }
+COMPARISON_FIELDS = {
+    "gap_tags",
+    "tag_evidence",
+    "external_survey_based_stated",
+    "external_scope_beyond_private_households_stated",
+}
+FIGURE_LABEL_FIELDS = {"input_basis", "credit", "policy_period"}
 
 
 def standalone_summary(**extra: Any) -> dict[str, Any]:
     return {
         "label": "EUROMOD FR_2026 on EU-SILC (JRC country report 2026)",
-        "provenance": "EUROMOD totals simulated on uprated EU-SILC input.",
+        "provenance": STANDALONE_PROVENANCE,
         "presentation": {
-            "input_basis": "EUROMOD totals on uprated EU-SILC input.",
+            "kind": "published_totals",
+            "input_basis": INPUT_BASIS,
             "system_year": "2026",
             "input_period": "EU-SILC 2023, income reference year 2022",
             "credit": (
@@ -927,17 +945,12 @@ def test_frontend_bundle_merges_row_annotations_into_their_cells(
     annotated = cells["fact-b"]
     assert annotated["gap_tags"] == ["unsourced_external"]
     assert annotated["tag_evidence"] == {"pdf_page": 174, "source": "", "comments": ""}
-    # False flags are kept: a cell says it was checked.
-    assert annotated["external_survey_based"] is False
-    assert annotated["external_scope_beyond_private_households"] is False
+    # False flags are kept: the report's cells do not state either.
+    assert annotated["external_survey_based_stated"] is False
+    assert annotated["external_scope_beyond_private_households_stated"] is False
     assert annotated["estimate_source"] == ESTIMATE_SOURCE
     for fact_key in ("fact-a", "fact-c"):
-        assert not {
-            "gap_tags",
-            "tag_evidence",
-            "external_survey_based",
-            "external_scope_beyond_private_households",
-        } & set(cells[fact_key])
+        assert not COMPARISON_FIELDS & set(cells[fact_key])
 
     summary = json.loads((output / "summary.json").read_text())
     (source_summary,) = summary["sources"]
@@ -995,6 +1008,126 @@ def test_frontend_bundle_leaves_out_provenance_without_presentation(
     )
 
 
+def group_cells(output: Path, source_id: str) -> list[dict[str, Any]]:
+    return [
+        group["sources"][source_id]
+        for group in json.loads((output / "groups.json").read_text())["groups"]
+    ]
+
+
+def test_presentation_source_publishes_no_summary_measure(tmp_path: Path) -> None:
+    # Two compared facts, far fewer than 30: the data itself, not just the
+    # page, carries no display score or mean gap for the source.
+    snapshot, run = standalone_inputs(
+        tmp_path, checkpoint_summary=standalone_summary()
+    )
+    output = tmp_path / "frontend"
+    manifest = publish_frontend_bundle(snapshot, run, output)
+    assert verify_frontend_bundle(output) == manifest
+
+    recorded = json.loads((run / "summary.json").read_text())["sources"][
+        STANDALONE_SOURCE
+    ]["score"]
+    assert recorded["display_score"] is not None
+    assert recorded["loss"] is not None
+    (source_summary,) = json.loads((output / "summary.json").read_text())["sources"]
+    # The counts stay; the two summary measures are null.
+    assert source_summary["score"] == {
+        **recorded,
+        "display_score": None,
+        "loss": None,
+    }
+    assert source_summary["score"]["scored"] == 2
+    cells = group_cells(output, STANDALONE_SOURCE)
+    assert cells
+    for cell in cells:
+        assert "display_score" not in cell
+        assert "loss" not in cell
+        assert {"scored", "relative_error_count", "performance_buckets"} <= set(cell)
+
+
+def test_source_without_presentation_keeps_its_summary_measure(
+    tmp_path: Path,
+) -> None:
+    # Keyed on presentation: runs whose checkpoints predate it keep their bytes.
+    snapshot, run = standalone_inputs(tmp_path, checkpoint_summary={})
+    output = tmp_path / "frontend"
+    publish_frontend_bundle(snapshot, run, output)
+    (source_summary,) = json.loads((output / "summary.json").read_text())["sources"]
+    assert source_summary["score"]["display_score"] is not None
+    assert source_summary["score"]["loss"] is not None
+    assert all(
+        {"display_score", "loss"} <= set(cell)
+        for cell in group_cells(output, STANDALONE_SOURCE)
+    )
+    assert not any(
+        FIGURE_LABEL_FIELDS & set(cell) for cell in fact_cells(output).values()
+    )
+
+
+def test_presentation_source_figures_state_input_basis_credit_and_year(
+    tmp_path: Path,
+) -> None:
+    no_gap_type = {
+        "gap_tags": [],
+        "tag_evidence": {
+            "pdf_page": 120,
+            "source": "Tax authority",
+            "comments": "-",
+            "note": "The comment is about payer numbers, not amounts.",
+        },
+        "external_survey_based_stated": False,
+        "external_scope_beyond_private_households_stated": False,
+    }
+    snapshot, run = standalone_inputs(
+        tmp_path,
+        checkpoint_summary=standalone_summary(row_annotations={"fact-b": no_gap_type}),
+    )
+    output = tmp_path / "frontend"
+    manifest = publish_frontend_bundle(snapshot, run, output)
+    assert verify_frontend_bundle(output) == manifest
+
+    credit = standalone_summary()["presentation"]["credit"]
+    cells = fact_cells(output)
+    # Each figure, read on its own (one fact from the API), says what it is,
+    # whose it is and which system year it describes.
+    for fact_key in ("fact-a", "fact-b"):
+        assert cells[fact_key]["input_basis"] == INPUT_BASIS
+        assert cells[fact_key]["credit"] == credit
+        assert cells[fact_key]["policy_period"] == "calendar_year:2023"
+    # A cell with no figure gains nothing.
+    assert "estimate" not in cells["fact-c"]
+    assert not FIGURE_LABEL_FIELDS & set(cells["fact-c"])
+    # A compared row whose report cells state no gap type keeps an explicit
+    # empty list, and the tagger's note reaches the cell.
+    assert cells["fact-b"]["gap_tags"] == []
+    assert cells["fact-b"]["tag_evidence"]["note"] == (
+        "The comment is about payer numbers, not amounts."
+    )
+    assert "gap_tags" not in cells["fact-a"]
+    # The source summary declares what its figures are.
+    (source_summary,) = json.loads((output / "summary.json").read_text())["sources"]
+    assert source_summary["presentation"]["kind"] == "published_totals"
+
+
+@pytest.mark.parametrize(
+    ("presentation", "match"),
+    [
+        ({"kind": "run_output", "input_basis": INPUT_BASIS}, "kind 'run_output'"),
+        ({"kind": "", "input_basis": INPUT_BASIS}, "non-empty string"),
+    ],
+)
+def test_frontend_bundle_refuses_an_unknown_presentation_kind(
+    tmp_path: Path, presentation: dict[str, str], match: str
+) -> None:
+    snapshot, run = standalone_inputs(
+        tmp_path,
+        checkpoint_summary={**standalone_summary(), "presentation": presentation},
+    )
+    with pytest.raises(ValueError, match=match):
+        publish_frontend_bundle(snapshot, run, tmp_path / "frontend")
+
+
 # The text the published Belgium run (evaluation-f28ca06a0b0d2baf13c87f2f)
 # records as provenance for all three of its checkpoints, the EUROMOD-on-EU-SILC
 # source included.
@@ -1016,7 +1149,16 @@ BE_CHECKPOINT_LABELS = {
     "euromod_be2025_jrc_silc": "EUROMOD BE_2025 on EU-SILC (JRC country report 2025)",
     "microcosm_be_v04_axiom": "Microcosm-BE v04 × Axiom rules engine",
     "microcosm_be_v04_euromod": "Microcosm-BE v04 × EUROMOD BE_2025",
+    # The label scripts/build_euromod_jrc_checkpoints.py writes.
+    "euromod_be2026_jrc_silc": "EUROMOD J2.0+ on EU-SILC (JRC country report 2026)",
 }
+# A new Belgium run: the Microcosm pair, which runs EUROMOD on Microcosm-BE,
+# and the totals reproduced from the 2026 JRC country report.
+BE_2026_SOURCE_IDS = (
+    "euromod_be2026_jrc_silc",
+    "microcosm_be_v04_axiom",
+    "microcosm_be_v04_euromod",
+)
 # A source summary's keys before checkpoints carried presentation.
 MAIN_SOURCE_SUMMARY_KEYS = {
     "source_id",
@@ -1063,8 +1205,18 @@ def be_fact(key: str, value: str) -> FactContract:
     )
 
 
-def be_main_shaped_inputs(tmp_path: Path) -> tuple[Path, Path]:
-    """A Belgium run as the runner on main recorded it."""
+def be_main_shaped_inputs(
+    tmp_path: Path,
+    *,
+    source_ids: tuple[str, ...] = BE_SOURCE_IDS,
+    checkpoint_extra: dict[str, dict[str, Any]] | None = None,
+) -> tuple[Path, Path]:
+    """A Belgium run as the runner on main recorded it.
+
+    ``source_ids`` and ``checkpoint_extra`` (fields added to, or replacing,
+    a source's checkpoint entry) shape a later Belgium run; the defaults are
+    the published run's shape.
+    """
 
     facts = (be_fact("fact-a", "10"), be_fact("fact-b", "20"), be_fact("fact-c", "40"))
     snapshot = tmp_path / "snapshot"
@@ -1085,7 +1237,7 @@ def be_main_shaped_inputs(tmp_path: Path) -> tuple[Path, Path]:
     )
     capabilities: list[CapabilityResult] = []
     results: list[EvaluationResult] = []
-    for source_id in BE_SOURCE_IDS:
+    for source_id in source_ids:
         microcosm = source_id.startswith("microcosm")
         first = replace(
             supported(facts[0], source_id),
@@ -1133,8 +1285,9 @@ def be_main_shaped_inputs(tmp_path: Path) -> tuple[Path, Path]:
             "calibration_exposure_counts": {},
             "unresolved_record_ids": {},
             "unresolved_rows": {},
+            **(checkpoint_extra or {}).get(source_id, {}),
         }
-        for source_id in BE_SOURCE_IDS
+        for source_id in source_ids
     }
     run = tmp_path / "run"
     publish_run(run, capabilities, results, scores=scores, summary=summary)
@@ -1230,3 +1383,156 @@ def test_checkpoint_summary_adds_keys_only_for_fields_a_checkpoint_has(
         "row_annotations",
     }
     assert recorded["row_annotations"] == {"fact-a": COMPARISON}
+
+
+def be2026_checkpoint_entry() -> dict[str, Any]:
+    """The display fields the EUROMOD JRC builder writes for Belgium."""
+
+    from scripts import build_euromod_jrc_checkpoints as builder
+
+    reports = builder.load_yaml(builder.REPORTS_PATH)
+    report = reports["countries"]["BE"]
+    return {
+        "provenance": (
+            f"{INPUT_BASIS} Published in the JRC EUROMOD Country Report - "
+            "Belgium 2022-2025 (2026), Annex 3."
+        ),
+        "presentation": {
+            "kind": "published_totals",
+            "input_basis": INPUT_BASIS,
+            "system_year": "2022–2025 (one row per tax-benefit system year)",
+            "input_period": " ".join(report["input_period"].split()),
+            "credit": builder._report_text(reports, report, "credit"),
+            "acknowledgement": builder._report_text(
+                reports, report, "acknowledgement"
+            ),
+        },
+    }
+
+
+def test_belgium_page_acknowledges_only_the_reproduced_figures(
+    tmp_path: Path,
+) -> None:
+    # The Belgium page shows figures we produced by running EUROMOD on
+    # Microcosm-BE beside figures reproduced from the JRC country report, so
+    # the page's acknowledgement must speak of the reproduced figures only.
+    snapshot, run = be_main_shaped_inputs(
+        tmp_path,
+        source_ids=BE_2026_SOURCE_IDS,
+        checkpoint_extra={"euromod_be2026_jrc_silc": be2026_checkpoint_entry()},
+    )
+    output = tmp_path / "frontend"
+    manifest = publish_frontend_bundle(snapshot, run, output)
+    assert verify_frontend_bundle(output) == manifest
+
+    summary = json.loads((output / "summary.json").read_text())
+    by_source = {row["source_id"]: row for row in summary["sources"]}
+    assert list(by_source) == list(BE_2026_SOURCE_IDS)
+    acknowledgements = [
+        row["presentation"]["acknowledgement"]
+        for row in summary["sources"]
+        if "acknowledgement" in row.get("presentation", {})
+    ]
+    (acknowledgement,) = acknowledgements
+    assert acknowledgement.startswith(
+        "The EUROMOD-on-EU-SILC figures here are reproduced from the published "
+        "EUROMOD Country Reports (EUROMOD J2.0+, tax-benefit systems "
+        "2022–2025); we did not run EUROMOD to produce them."
+    )
+    # No sentence denies that any EUROMOD run is on the page.
+    assert "we did not run EUROMOD." not in acknowledgement
+    assert "The reproduced figures are the JRC's and the national teams'" in (
+        acknowledgement
+    )
+
+    # The Microcosm × EUROMOD source is our own run: no presentation, no
+    # reproduced-figure labels, and its summary measure stays.
+    euromod_run = by_source["microcosm_be_v04_euromod"]
+    assert set(euromod_run) == MAIN_SOURCE_SUMMARY_KEYS
+    assert euromod_run["label"] == DEFAULT_SOURCE_LABELS["microcosm_be_v04_euromod"]
+    assert euromod_run["score"]["display_score"] is not None
+    reproduced = by_source["euromod_be2026_jrc_silc"]
+    assert reproduced["presentation"]["kind"] == "published_totals"
+    assert reproduced["score"]["display_score"] is None
+    assert reproduced["score"]["loss"] is None
+
+    rows = json.loads((output / "facts" / "00001.json").read_text())["rows"]
+    for row in rows:
+        for source_id in ("microcosm_be_v04_axiom", "microcosm_be_v04_euromod"):
+            assert not FIGURE_LABEL_FIELDS & set(row["sources"][source_id])
+    figures = [
+        row["sources"]["euromod_be2026_jrc_silc"]
+        for row in rows
+        if "estimate" in row["sources"]["euromod_be2026_jrc_silc"]
+    ]
+    assert len(figures) == 2
+    for cell in figures:
+        assert cell["input_basis"] == INPUT_BASIS
+        assert cell["credit"].startswith(
+            "EUROMOD J2.0+ figures published by the JRC and the Belgian EUROMOD "
+            "national team"
+        )
+        # This fixture's capabilities state a policy period, which the cell
+        # keeps; a checkpoint source's has none, and its cells take the row's
+        # period (test_presentation_source_figures_state_input_basis_credit_and_year).
+        assert "policy_period" in cell
+
+
+@pytest.mark.parametrize(
+    ("entry", "source_id"),
+    [
+        # The published Belgium run's EUROMOD source, had its checkpoint
+        # gained presentation: the Microcosm-BE text must not reach it.
+        (
+            {"presentation": {"input_basis": INPUT_BASIS}},
+            "euromod_be2025_jrc_silc",
+        ),
+        # Opens with the input basis but describes a Microcosm build.
+        (
+            {
+                "presentation": {"input_basis": INPUT_BASIS},
+                "provenance": f"{INPUT_BASIS} {MICROCOSM_BE_PROVENANCE}",
+            },
+            "euromod_be2025_jrc_silc",
+        ),
+        # Presentation with no input basis to open the provenance.
+        (
+            {
+                "presentation": {"system_year": "2025"},
+                "provenance": INPUT_BASIS,
+            },
+            "euromod_be2025_jrc_silc",
+        ),
+    ],
+)
+def test_non_microcosm_provenance_must_open_with_its_input_basis(
+    tmp_path: Path, entry: dict[str, Any], source_id: str
+) -> None:
+    snapshot, run = be_main_shaped_inputs(
+        tmp_path, checkpoint_extra={source_id: entry}
+    )
+    with pytest.raises(
+        ValueError, match="provenance must start with its presentation input_basis"
+    ):
+        publish_frontend_bundle(snapshot, run, tmp_path / "frontend")
+
+
+def test_microcosm_source_keeps_its_own_provenance_with_presentation(
+    tmp_path: Path,
+) -> None:
+    snapshot, run = be_main_shaped_inputs(
+        tmp_path,
+        checkpoint_extra={
+            "microcosm_be_v04_axiom": {"presentation": {"system_year": "2026"}}
+        },
+    )
+    output = tmp_path / "frontend"
+    publish_frontend_bundle(snapshot, run, output)
+    by_source = {
+        row["source_id"]: row
+        for row in json.loads((output / "summary.json").read_text())["sources"]
+    }
+    assert by_source["microcosm_be_v04_axiom"]["provenance"] == (
+        MICROCOSM_BE_PROVENANCE
+    )
+    assert "provenance" not in by_source["euromod_be2025_jrc_silc"]

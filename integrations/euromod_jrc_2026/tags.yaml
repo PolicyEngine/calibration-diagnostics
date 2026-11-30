@@ -17,14 +17,21 @@
 # - definitional: the cells name an inclusion, exclusion or restriction of the
 #   concept ("includes", "only", "not including", "X + Y");
 # - coverage: the cells name a population or territory limit ("Figures
-#   Metropole", "92% (domestic recipients)");
-# - unclassified: the cells state none of these. Accounting-basis words alone
-#   ("net receipts", "cuota liquida") are not a tag.
+#   Metropole", "92% (domestic recipients)").
+# These three are the only tags. An entry whose cells state none of them has
+# `gap_tags: []`: the report states no gap type for that row. Accounting-basis
+# words alone ("net receipts", "cuota liquida") are not a tag.
 #
-# external_survey_based is true only when the cells name a survey for the
-# amounts; external_scope_beyond_private_households only when they say the
-# External covers people beyond resident private households. No candidate
-# here meets either.
+# `note` (optional) is the tagger's one-line reading of the cells, for example
+# that a Comments cell is about payer numbers, not amounts. It reaches the
+# checkpoint as tag_evidence.note.
+#
+# The two flags record what the cells state. external_survey_based_stated is
+# true only when they name a survey for the amounts;
+# external_scope_beyond_private_households_stated only when they say the
+# External covers people beyond resident private households. False means the
+# cells do not say so, not that the External was checked and found otherwise.
+# No candidate here meets either.
 #
 # The builder copies each entry into its compared rows as `comparison`, and its
 # tags into gate_report.csv for every candidate cell.
@@ -33,48 +40,48 @@ countries:
     - table: A3.4
       row: 1
       variable: tin_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 142
       source: "NBB"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.4
       row: 4
       variable: tscee_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 142
       source: "NBB"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.4
       row: 5
       variable: tscpe_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 142
       source: "NBB"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.4
       row: 18
       variable: tscse_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 142
       source: "NBB"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.4
       row: 19
       variable: tscer_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 142
       source: "NBB"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 3
       variable: pdi
@@ -82,56 +89,56 @@ countries:
       pdf_page: 149
       source: "-"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
-    # The comment is a rule for carrying values across years, not a scope.
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 9
       variable: bsa_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 149
       source: "NBB (amounts)/POD MI (recipients)"
       comments: "<2018 = 2018; >2022 = 2022"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      note: "The comment is a rule for carrying values across years, not a scope."
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 14
       variable: bch_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 149
       source: "NBB"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 20
       variable: bun
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 149
       source: "RVA"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 48
       variable: il_ext_poapsu
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 151
       source: "NBB"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
   ES:
-    # "cuota liquida" names the measure; the cells state no contrast.
     - table: A3.4
       row: 1
       variable: tin_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 260
       source: "Tax authorities"
       comments: "AEAT -Statistics by tax. Personal incomeTax Statistics (cuota liquida)"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      note: "\"cuota liquida\" names the measure; the cells state no contrast."
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.4
       row: 3
       variable: ils_sicee
@@ -139,8 +146,8 @@ countries:
       pdf_page: 260
       source: ""
       comments: ""
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.4
       row: 9
       variable: ils_sicse
@@ -148,8 +155,8 @@ countries:
       pdf_page: 260
       source: ""
       comments: ""
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.4
       row: 14
       variable: ils_sicer
@@ -157,44 +164,44 @@ countries:
       pdf_page: 260
       source: ""
       comments: ""
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 1
       variable: pdi00
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 268
       source: "Ministry of employment"
       comments: "Annual Yearbook. Contributory pension. PEN-01 tab"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 3
       variable: poa00
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 268
       source: "Ministry of employment"
       comments: "Annual Yearbook. Contributory pension. PEN-01 tab"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 5
       variable: psuwd00
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 268
       source: "Ministry of employment"
       comments: "Annual Yearbook. Contributory pension. PEN-01 tab"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 7
       variable: bch00_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 268
       source: "Ministry of employment"
       comments: "Annual Yearbook. Child benefits per dependent child. PRF2 tab"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 15
       variable: bsa00_s
@@ -202,27 +209,27 @@ countries:
       pdf_page: 268
       source: "Ministry of Inclusion, Social Security and Migration"
       comments: "Social Security Budget (Liquidaciones) .The amount includes benefits for family protection"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 37
       variable: bunct_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 269
       source: "Ministry of employment"
       comments: "Annual Yearbook. Unemployment benefits. PRD-1 tab"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
   FR:
     - table: A3.4
       row: 1
       variable: tin_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 174
       source: "beneficiaries: https://www.impots.gouv.fr/portail/statistiques amounts: https://www.insee.fr/fr/statistiques/2381408#tableau-figure1"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.4
       row: 10
       variable: ils_sicee
@@ -230,8 +237,8 @@ countries:
       pdf_page: 174
       source: ""
       comments: ""
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.4
       row: 14
       variable: ils_sicse
@@ -239,8 +246,8 @@ countries:
       pdf_page: 174
       source: ""
       comments: ""
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.4
       row: 20
       variable: ils_sicer
@@ -248,35 +255,35 @@ countries:
       pdf_page: 174
       source: ""
       comments: ""
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 1
       variable: poa00
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 180
       source: "https://drees.solidarites-sante.gouv.fr/publications-documents-de-reference/panoramas-de-la-drees/les-retraites-et-les-retraites-edition"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 2
       variable: pdi00
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 180
       source: "beneficiaries: https://drees.solidarites-sante.gouv.fr/publications-documents-de-reference/panoramas-de-la-drees/les-retraites-et-les-retraites-edition amounts: https://www.securite-sociale.fr/la-secu-en-detail/comptes-de-la-securite-sociale/rapports-de-la-commission"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 3
       variable: psu
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 180
       source: "beneficiaries: https://drees.solidarites-sante.gouv.fr/publications-documents-de-reference/panoramas-de-la-drees/les-retraites-et-les-retraites-edition amounts: https://www.securite-sociale.fr/la-secu-en-detail/comptes-de-la-securite-sociale/rapports-de-la-commission"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 13
       variable: bsa00_s
@@ -284,17 +291,17 @@ countries:
       pdf_page: 180
       source: "beneficiaries: http://data.caf.fr/dataset/les-beneficiaires-tous-regimes-de-prestations-familiales-et-sociales/resource/b36b9c95-db88-4252-93a0-c9cc71683bea Amounts: http://data.caf.fr/dataset/les-depenses-tous-regimes-de-prestations-familiales-et-sociales/resource/9d65fa40-4cce-498f-8810-b763c3efea2c"
       comments: "Figures Metropole"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 26
       variable: bunct_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 181
       source: "https://statistiques.pole-emploi.org/indem/publication"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 27
       variable: bch00_s
@@ -302,57 +309,57 @@ countries:
       pdf_page: 181
       source: "beneficiaries: http://data.caf.fr/dataset/les-beneficiaires-tous-regimes-de-prestations-familiales-et-sociales/resource/b36b9c95-db88-4252-93a0-c9cc71683bea Amounts: http://data.caf.fr/dataset/les-depenses-tous-regimes-de-prestations-familiales-et-sociales/resource/9d65fa40-4cce-498f-8810-b763c3efea2c"
       comments: "Figures Metropole"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
   IE:
     - table: A3.4
       row: 1
       variable: tin_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 120
       source: "Revenue - Revenue net receipts by tax head [a URL follows that the PDF text layer does not keep]"
       comments: "Sum 'PAYE Income Tax' and 'Self-Assessed Income Tax' to get total. For aggregate numer of [the rest is not kept in the PDF text layer]"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
-    # The comment is about payer numbers, not amounts.
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.4
       row: 7
       variable: tscee00_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 120
       source: "Statistical Information On Social Welfare Service - Annual Report 2021 (https://www.gov.ie/en/publication/9262a-2021-annual-statistics-report/)"
       comments: "For number of PRSI taxpayers, we only count those paying 'Class A' PRSI"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
-    # The comment is about payer numbers, not amounts.
+      note: "The comment is about payer numbers, not amounts."
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.4
       row: 11
       variable: tscse00_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 120
       source: "Statistical Information On Social Welfare Service - Annual Report 2021 (https://www.gov.ie/en/publication/9262a-2021-annual-statistics-report/)"
       comments: "For number of self-employed PRSI taxpayers, we count all those paying 'Class S' PRSI. Class S includes those with income from investments and rents where the income is > e5000 p.a"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
-    # The comment is about payer numbers, not amounts.
+      note: "The comment is about payer numbers, not amounts."
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.4
       row: 14
       variable: tscer_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 120
       source: "Statistical Information On Social Welfare Service - Annual Report 2021 (https://www.gov.ie/en/publication/9262a-2021-annual-statistics-report/)"
       comments: "NEED RECIPIENT NUMBERS --- Number of employer PRSI tax payers not previously included"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      note: "The comment is about payer numbers, not amounts."
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 1
       variable: poact_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 124
       source: "Statistical Information On Social Welfare Service - Annual Report 2021 (https://www.gov.ie/en/publication/9262a-2021-annual-statistics-report/)"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 3
       variable: psuwdct_s
@@ -360,17 +367,17 @@ countries:
       pdf_page: 124
       source: "Statistical Information On Social Welfare Service - Annual Report 2021 (https://www.gov.ie/en/publication/9262a-2021-annual-statistics-report/)"
       comments: "Widow’s, Widower’s and Surviving Civil Partners' Contributory Pension - Not including Death Benefit"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 4
       variable: pdi_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 124
       source: "Statistical Information On Social Welfare Service - Annual Report 2021 (https://www.gov.ie/en/publication/9262a-2021-annual-statistics-report/)"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 14
       variable: bsa00_s
@@ -378,8 +385,8 @@ countries:
       pdf_page: 124
       source: "Statistical Information On Social Welfare Service - Annual Report 2021 (https://www.gov.ie/en/publication/9262a-2021-annual-statistics-report/)"
       comments: "Basic Supplementary Welfare Allowance only"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 32
       variable: bunct_s
@@ -387,27 +394,27 @@ countries:
       pdf_page: 125
       source: "Statistical Information On Social Welfare Service - Annual Report 2021 (https://www.gov.ie/en/publication/9262a-2021-annual-statistics-report/)"
       comments: "Combined Jobseeker's Benefit and Jobseeker's Benefit (Self-Employed)"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 35
       variable: bch_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 125
       source: "Statistical Information On Social Welfare Service - Annual Report 2021 (https://www.gov.ie/en/publication/9262a-2021-annual-statistics-report/)"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
   LT:
     - table: A3.4
       row: 1
       variable: tin_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 121
       source: "VMI ataskaitų archyvas. VMI ADMINISTRUOJAMŲ NACIONALINIO BIUDŽETO PAJAMŲ SURINKIMO APŽVALGA. Gyventojų pajamų mokesčio pajamų 2013-2016 m. laikotarpiu rodikliai ir 2016 m. plano vykdymas. nacionalinis biudžetas, 14 psl https://www.vmi.lt/evmi/documents/20142/984661/nb-apzvalga-2021biudzetopajamapzvalga.pdf/3baadc74-b392-f587-f1da-34b134ae34fc?t=1643701148606"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.4
       row: 7
       variable: ils_sicee
@@ -415,8 +422,8 @@ countries:
       pdf_page: 121
       source: ""
       comments: ""
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.4
       row: 12
       variable: ils_sicse
@@ -424,8 +431,8 @@ countries:
       pdf_page: 121
       source: ""
       comments: ""
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.4
       row: 17
       variable: ils_sicer
@@ -433,41 +440,39 @@ countries:
       pdf_page: 122
       source: ""
       comments: ""
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 1
       variable: boa
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 127
       source: "Statistics Lithuanina. Social protection expenditure on old-age benefits"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     # The External equals the ESSPROS disability total for all cash benefits
     # (see mappings.yaml); the cells name no survey.
     - table: A3.6
       row: 2
       variable: bdi
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 127
       source: "Statistics Lithuanina. Social protection expenditure on disability benefits"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     # As bdi, for survivors' cash benefits.
     - table: A3.6
       row: 3
       variable: bsu
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 127
       source: "Statistics Lithuania. Population and social statistics. Social protection. Social protection (according to ESSPROS). Social protection expenditures. Social protection benefitds by function. Social protection expenditure on survivors' benefit. Cash benefits."
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
-    # Read literally, the Source names a different benefit (it repeats the
-    # housing-allowance row's Source); mappings.yaml leaves this row
-    # uncompared.
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
+    # mappings.yaml leaves this row uncompared.
     - table: A3.6
       row: 10
       variable: bsa00_s
@@ -475,26 +480,27 @@ countries:
       pdf_page: 127
       source: "Statistics Lithuania. Social protection (administrative data). Social assistance. Expenditure on reimbursement for heating and water supply costs."
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      note: "Read literally, the Source names a different benefit: it repeats the housing-allowance row's Source."
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 18
       variable: bchnm_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 127
       source: "MoSL Qlik application data"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 29
       variable: bunct_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 128
       source: "Atvira sodra. http://atvira.sodra.lt/excel/lt-eur/pasalpos_33_1.xlsx"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
   NL:
     - table: A3.4
       row: 1
@@ -503,17 +509,17 @@ countries:
       pdf_page: 88
       source: "financieel jaarverslag rijk"
       comments: "incometax + dividend tax"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.4
       row: 6
       variable: tsceepi_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 88
       source: "financieel jaarverslag rijk"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 1
       variable: poa00_s
@@ -521,51 +527,51 @@ countries:
       pdf_page: 91
       source: "jaarverslag szw"
       comments: "amounts: 92% (domestic recipients), numbers: statline 66+"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
-    # The comment is about recipient numbers, not amounts.
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 4
       variable: bsa00_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 91
       source: "jaarverslag szw"
       comments: "numbers: statline"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      note: "The comment is about recipient numbers, not amounts."
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 9
       variable: psu_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 91
       source: "jaarverslag szw"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 10
       variable: bch_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 91
       source: "jaarverslag szw"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 12
       variable: bunct_s
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 91
       source: "januarinota uwv"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false
     - table: A3.6
       row: 14
       variable: pdi
-      gap_tags: [unclassified]
+      gap_tags: []
       pdf_page: 91
       source: "januarinota uwv"
       comments: "-"
-      external_survey_based: false
-      external_scope_beyond_private_households: false
+      external_survey_based_stated: false
+      external_scope_beyond_private_households_stated: false

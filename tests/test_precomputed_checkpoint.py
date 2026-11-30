@@ -8,6 +8,7 @@ import pytest
 from evaluation_harness.adapters.precomputed_checkpoint import (
     CHECKPOINT_SCHEMA,
     GAP_TAGS,
+    PRESENTATION_KINDS,
     checkpoint_calibration_exposure,
     load_precomputed_checkpoint,
     materialize_precomputed_checkpoint_results,
@@ -504,8 +505,8 @@ def comparison(**overrides) -> dict:
             "source": "Tax authorities",
             "comments": "incometax + dividend tax",
         },
-        "external_survey_based": False,
-        "external_scope_beyond_private_households": False,
+        "external_survey_based_stated": False,
+        "external_scope_beyond_private_households_stated": False,
     }
     value.update(overrides)
     return value
@@ -557,11 +558,20 @@ def test_checkpoint_accepts_credit_and_acknowledgement(tmp_path: Path) -> None:
         ("unsourced_external", "must be an object"),
         ({"gap_tags": ["coverage"]}, "missing="),
         ({**comparison(), "note": "x"}, "unknown=\\['note'\\]"),
-        (comparison(gap_tags=[]), "non-empty list"),
-        (comparison(gap_tags="definitional"), "non-empty list"),
+        # The flags were renamed: the old names are unknown fields.
+        (
+            {
+                **comparison(),
+                "external_survey_based": False,
+            },
+            "unknown=\\['external_survey_based'\\]",
+        ),
+        (comparison(gap_tags="definitional"), "must be a list of tags"),
+        (comparison(gap_tags=[1]), "must be a list of tags"),
         (comparison(gap_tags=["definitional", "definitional"]), "duplicate"),
         (comparison(gap_tags=["scope"]), "unknown tags"),
-        (comparison(gap_tags=["unclassified", "coverage"]), "with other tags"),
+        # The three tags are the only ones; no fourth value stands for "none".
+        (comparison(gap_tags=["unclassified"]), "unknown tags"),
         (comparison(tag_evidence="p. 174"), "tag_evidence must be an object"),
         (
             comparison(tag_evidence={"pdf_page": 174, "source": "NBB"}),
@@ -612,9 +622,53 @@ def test_checkpoint_accepts_credit_and_acknowledgement(tmp_path: Path) -> None:
             ),
             "needs report text",
         ),
-        (comparison(external_survey_based=0), "true or false"),
         (
-            comparison(external_scope_beyond_private_households="false"),
+            comparison(
+                tag_evidence={
+                    "pdf_page": 174,
+                    "source": "Tax authorities",
+                    "comments": "incometax + dividend tax",
+                    "note": "",
+                }
+            ),
+            "note must be a non-empty single line",
+        ),
+        (
+            comparison(
+                tag_evidence={
+                    "pdf_page": 174,
+                    "source": "Tax authorities",
+                    "comments": "incometax + dividend tax",
+                    "note": "line one\nline two",
+                }
+            ),
+            "note must be a non-empty single line",
+        ),
+        (
+            comparison(
+                tag_evidence={
+                    "pdf_page": 174,
+                    "source": "Tax authorities",
+                    "comments": "incometax + dividend tax",
+                    "note": "x" * 201,
+                }
+            ),
+            "note is longer than",
+        ),
+        (
+            comparison(
+                tag_evidence={
+                    "pdf_page": 174,
+                    "source": "Tax authorities",
+                    "comments": "incometax + dividend tax",
+                    "reading": "x",
+                }
+            ),
+            "unknown=\\['reading'\\]",
+        ),
+        (comparison(external_survey_based_stated=0), "true or false"),
+        (
+            comparison(external_scope_beyond_private_households_stated="false"),
             "true or false",
         ),
     ],
@@ -628,13 +682,55 @@ def test_checkpoint_rejects_malformed_comparison(
         load_euromod(tmp_path, payload)
 
 
+def test_gap_tags_are_exactly_the_three_owner_tags() -> None:
+    assert GAP_TAGS == ("definitional", "coverage", "unsourced_external")
+
+
 @pytest.mark.parametrize("tag", GAP_TAGS)
 def test_every_gap_tag_validates_with_fitting_evidence(tag: str) -> None:
     source = "" if tag == "unsourced_external" else "NBB"
-    comments = "-" if tag in {"unsourced_external", "unclassified"} else "only"
+    comments = "-" if tag == "unsourced_external" else "only"
     value = comparison(
         gap_tags=[tag],
         tag_evidence={"pdf_page": 1, "source": source, "comments": comments},
+    )
+    assert validate_comparison(value, context="row") == value
+
+
+def test_empty_gap_tags_mean_the_report_states_no_gap_type(
+    tmp_path: Path,
+) -> None:
+    # A sourced External whose cells name no scope: the list is empty, and
+    # stays an explicit empty list rather than a fourth tag.
+    value = comparison(
+        gap_tags=[],
+        tag_evidence={"pdf_page": 142, "source": "NBB", "comments": "-"},
+    )
+    assert validate_comparison(value, context="row") == value
+    payload = euromod_payload()
+    payload["rows"][0]["comparison"] = value
+    (entry, *_rest) = load_euromod(tmp_path, payload).entries
+    assert entry.comparison["gap_tags"] == []
+    # An unsourced External still needs its tag.
+    with pytest.raises(ValueError, match="unsourced_external"):
+        validate_comparison(
+            comparison(
+                gap_tags=[],
+                tag_evidence={"pdf_page": 142, "source": "-", "comments": "-"},
+            ),
+            context="row",
+        )
+
+
+def test_tag_evidence_keeps_the_taggers_note() -> None:
+    value = comparison(
+        gap_tags=[],
+        tag_evidence={
+            "pdf_page": 120,
+            "source": "Statistical Information On Social Welfare Service",
+            "comments": "For number of PRSI taxpayers, we only count Class A",
+            "note": "The comment is about payer numbers, not amounts.",
+        },
     )
     assert validate_comparison(value, context="row") == value
 
@@ -647,6 +743,8 @@ def test_every_gap_tag_validates_with_fitting_evidence(tag: str) -> None:
         ({"input_basis": ""}, "non-empty string"),
         ({"system_year": 2026}, "non-empty string"),
         ({"input_basis": "x", "colour": "red"}, "unknown fields"),
+        ({"kind": "run_output"}, "kind 'run_output' is unknown"),
+        ({"kind": ""}, "non-empty string"),
     ],
 )
 def test_checkpoint_rejects_malformed_presentation(
@@ -656,6 +754,20 @@ def test_checkpoint_rejects_malformed_presentation(
     payload["presentation"] = presentation
     with pytest.raises(ValueError, match=match):
         load_euromod(tmp_path, payload)
+
+
+def test_checkpoint_declares_its_kind(tmp_path: Path) -> None:
+    assert PRESENTATION_KINDS == ("published_totals",)
+    payload = euromod_payload()
+    payload["presentation"] = {
+        "input_basis": payload["presentation"]["input_basis"],
+        "kind": "published_totals",
+    }
+    # Returned in the contract's field order, kind first.
+    assert list(load_euromod(tmp_path, payload).presentation) == [
+        "kind",
+        "input_basis",
+    ]
 
 
 def test_checkpoint_accepts_partial_presentation(tmp_path: Path) -> None:
