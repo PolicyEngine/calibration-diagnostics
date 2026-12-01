@@ -1,0 +1,165 @@
+# EUROMOD Annex 3 rows mapped to the Eurostat administrative cells that
+# describe the same concept.
+#
+# A row maps to one benchmark, or to several whose sum is the concept (BE
+# il_ext_poapsu: old-age plus survivors' pensions). The builder resolves each
+# benchmark in the Chronicle snapshot by Eurostat dataset, item code, geo and
+# year, and needs exactly one administrative fact for each.
+#
+# Concept gate. A (row, year) is compared only when the report prints an
+# External value for that row and year and the Eurostat benchmark lies within
+# `tolerance` of it: |benchmark / External - 1| <= tolerance. The External value
+# is the report's own administrative comparator for exactly that row, so a
+# larger difference means the Eurostat category covers a different scope (for
+# example ESSPROS old-age pensions including occupational schemes). The
+# External value only decides whether a cell is compared; it is never itself a
+# benchmark. Every candidate left uncompared is listed, with its ratio and
+# status, in the build's gate report.
+#
+# `external_source_repeats: <variable>` marks a row whose printed Source is the
+# Source text of another row (that variable's). Its External value then does
+# not confirm the concept, so the row stays uncompared
+# (excluded_external_source_mismatch) whatever its ratio.
+#
+# tags.yaml lists the same candidates with their gap tags and the report's
+# Source and Comments cells.
+tolerance: "0.10"
+
+benchmarks:
+  income_tax:
+    dataset: gov_10a_taxag
+    dimension: na_item
+    code: D51A_C1
+    label: Taxes on individual or household income including holding gains (D51A_C1)
+  employee_sic:
+    dataset: gov_10a_taxag
+    dimension: na_item
+    code: D613CE
+    label: Compulsory employees' actual social contributions (D613CE)
+  self_employed_sic:
+    dataset: gov_10a_taxag
+    dimension: na_item
+    code: D613CS
+    label: Compulsory actual social contributions by the self-employed (D613CS)
+  non_employed_sic:
+    dataset: gov_10a_taxag
+    dimension: na_item
+    code: D613CN
+    label: Compulsory actual social contributions by the non-employed (D613CN)
+  employer_sic:
+    dataset: gov_10a_taxag
+    dimension: na_item
+    code: D611C
+    label: Compulsory employers' actual social contributions (D611C)
+  old_age_pension:
+    dataset: spr_exp_fol
+    dimension: spdep
+    code: CASH_P_OLD_PEN
+    label: ESSPROS old-age pension, periodic cash benefit, all schemes
+  survivors_pension:
+    dataset: spr_exp_fsu
+    dimension: spdep
+    code: CASH_P_SRV_PEN
+    label: ESSPROS survivors' pension, periodic cash benefit, all schemes
+  disability_pension:
+    dataset: spr_exp_fdi
+    dimension: spdep
+    code: CASH_P_DIS_PEN
+    label: ESSPROS disability pension, periodic cash benefit, all schemes
+  unemployment_benefit:
+    dataset: spr_exp_fun
+    dimension: spdep
+    code: CASH_P_UNE_FULL
+    label: ESSPROS full unemployment benefit, periodic cash benefit, all schemes
+  family_allowance:
+    dataset: spr_exp_ffa
+    dimension: spdep
+    code: CASH_P_FAM_ALL
+    label: ESSPROS family or child allowance, periodic cash benefit, all schemes
+  income_support:
+    dataset: spr_exp_fex
+    dimension: spdep
+    code: CASH_P_INC
+    label: ESSPROS income support, periodic cash benefit, all schemes
+
+# Candidate rows per country: table, printed row (1-based), EUROMOD variable,
+# and the benchmarks that describe the same concept.
+countries:
+  BE:
+    - {table: A3.4, row: 1, variable: tin_s, benchmarks: [income_tax]}
+    - {table: A3.4, row: 4, variable: tscee_s, benchmarks: [employee_sic]}
+    - {table: A3.4, row: 5, variable: tscpe_s, benchmarks: [non_employed_sic]}
+    - {table: A3.4, row: 18, variable: tscse_s, benchmarks: [self_employed_sic]}
+    - {table: A3.4, row: 19, variable: tscer_s, benchmarks: [employer_sic]}
+    - {table: A3.6, row: 3, variable: pdi, benchmarks: [disability_pension]}
+    - {table: A3.6, row: 9, variable: bsa_s, benchmarks: [income_support]}
+    - {table: A3.6, row: 14, variable: bch_s, benchmarks: [family_allowance]}
+    - {table: A3.6, row: 20, variable: bun, benchmarks: [unemployment_benefit]}
+    # Old-age plus survivors' pensions. The old-age row alone (A3.6 row 1, poa)
+    # shares this row's anchor fact and the survivors' row alone (row 2, psu)
+    # its survivors' fact, so neither is a separate candidate.
+    - {table: A3.6, row: 48, variable: il_ext_poapsu, benchmarks: [old_age_pension, survivors_pension]}
+  ES:
+    - {table: A3.4, row: 1, variable: tin_s, benchmarks: [income_tax]}
+    - {table: A3.4, row: 3, variable: ils_sicee, benchmarks: [employee_sic]}
+    - {table: A3.4, row: 9, variable: ils_sicse, benchmarks: [self_employed_sic]}
+    - {table: A3.4, row: 14, variable: ils_sicer, benchmarks: [employer_sic]}
+    - {table: A3.6, row: 1, variable: pdi00, benchmarks: [disability_pension]}
+    - {table: A3.6, row: 3, variable: poa00, benchmarks: [old_age_pension]}
+    - {table: A3.6, row: 5, variable: psuwd00, benchmarks: [survivors_pension]}
+    - {table: A3.6, row: 7, variable: bch00_s, benchmarks: [family_allowance]}
+    - {table: A3.6, row: 15, variable: bsa00_s, benchmarks: [income_support]}
+    - {table: A3.6, row: 37, variable: bunct_s, benchmarks: [unemployment_benefit]}
+  FR:
+    - {table: A3.4, row: 1, variable: tin_s, benchmarks: [income_tax]}
+    - {table: A3.4, row: 10, variable: ils_sicee, benchmarks: [employee_sic]}
+    - {table: A3.4, row: 14, variable: ils_sicse, benchmarks: [self_employed_sic]}
+    - {table: A3.4, row: 20, variable: ils_sicer, benchmarks: [employer_sic]}
+    - {table: A3.6, row: 1, variable: poa00, benchmarks: [old_age_pension]}
+    - {table: A3.6, row: 2, variable: pdi00, benchmarks: [disability_pension]}
+    - {table: A3.6, row: 3, variable: psu, benchmarks: [survivors_pension]}
+    - {table: A3.6, row: 13, variable: bsa00_s, benchmarks: [income_support]}
+    - {table: A3.6, row: 26, variable: bunct_s, benchmarks: [unemployment_benefit]}
+    - {table: A3.6, row: 27, variable: bch00_s, benchmarks: [family_allowance]}
+  IE:
+    - {table: A3.4, row: 1, variable: tin_s, benchmarks: [income_tax]}
+    - {table: A3.4, row: 7, variable: tscee00_s, benchmarks: [employee_sic]}
+    - {table: A3.4, row: 11, variable: tscse00_s, benchmarks: [self_employed_sic]}
+    - {table: A3.4, row: 14, variable: tscer_s, benchmarks: [employer_sic]}
+    - {table: A3.6, row: 1, variable: poact_s, benchmarks: [old_age_pension]}
+    - {table: A3.6, row: 3, variable: psuwdct_s, benchmarks: [survivors_pension]}
+    - {table: A3.6, row: 4, variable: pdi_s, benchmarks: [disability_pension]}
+    - {table: A3.6, row: 14, variable: bsa00_s, benchmarks: [income_support]}
+    - {table: A3.6, row: 32, variable: bunct_s, benchmarks: [unemployment_benefit]}
+    - {table: A3.6, row: 35, variable: bch_s, benchmarks: [family_allowance]}
+  LT:
+    - {table: A3.4, row: 1, variable: tin_s, benchmarks: [income_tax]}
+    - {table: A3.4, row: 7, variable: ils_sicee, benchmarks: [employee_sic]}
+    - {table: A3.4, row: 12, variable: ils_sicse, benchmarks: [self_employed_sic]}
+    - {table: A3.4, row: 17, variable: ils_sicer, benchmarks: [employer_sic]}
+    - {table: A3.6, row: 1, variable: boa, benchmarks: [old_age_pension]}
+    # bdi and bsu: the report's External values equal the ESSPROS disability
+    # and survivors' totals for all cash benefits (spdep CASH). Chronicle
+    # leaves those Lithuanian CASH totals out, because Statistics Lithuania
+    # splits employers' lump sums by benefit type with Labour Cost Survey
+    # shares (PolicyEngine/chronicle#453 at c5264d3e), so these rows have no
+    # CASH benchmark. They stay mapped to the pension cells and, outside the
+    # tolerance, uncompared.
+    - {table: A3.6, row: 2, variable: bdi, benchmarks: [disability_pension]}
+    - {table: A3.6, row: 3, variable: bsu, benchmarks: [survivors_pension]}
+    # The report prints this row's Source as the housing-allowance row's (bho,
+    # "Expenditure on reimbursement for heating and water supply costs"), a
+    # different benefit, probably carried over from that row. Its External
+    # value then confirms nothing about this row, so it stays uncompared.
+    - {table: A3.6, row: 10, variable: bsa00_s, benchmarks: [income_support], external_source_repeats: bho}
+    - {table: A3.6, row: 18, variable: bchnm_s, benchmarks: [family_allowance]}
+    - {table: A3.6, row: 29, variable: bunct_s, benchmarks: [unemployment_benefit]}
+  NL:
+    - {table: A3.4, row: 1, variable: tin_s, benchmarks: [income_tax]}
+    - {table: A3.4, row: 6, variable: tsceepi_s, benchmarks: [employee_sic]}
+    - {table: A3.6, row: 1, variable: poa00_s, benchmarks: [old_age_pension]}
+    - {table: A3.6, row: 4, variable: bsa00_s, benchmarks: [income_support]}
+    - {table: A3.6, row: 9, variable: psu_s, benchmarks: [survivors_pension]}
+    - {table: A3.6, row: 10, variable: bch_s, benchmarks: [family_allowance]}
+    - {table: A3.6, row: 12, variable: bunct_s, benchmarks: [unemployment_benefit]}
+    - {table: A3.6, row: 14, variable: pdi, benchmarks: [disability_pension]}

@@ -14,7 +14,29 @@ from .contracts import FactContract, TypedPeriod
 # Deprecated upstream identifiers: Chronicle's current consumer export keeps
 # the former Ledger schema names until that producer contract is migrated.
 CONSUMER_SCHEMA = "ledger.consumer_fact.v1"
+# Chronicle's consumer-fact row contracts, oldest first, as listed in its
+# ``chronicle/epoch.py`` ``CONSUMER_FACT_ROW_CONTRACTS``.  Each contract is a
+# superset of the one before it (v2 adds optional dimension and value labels,
+# v3 the publisher's geography name, v4 one spelling per geography identifier,
+# v5 one label per dimension value), and this loader reads only fields that v1
+# already carries.  ``CONSUMER_SCHEMA`` stays the snapshot identity namespace
+# for every accepted contract, so accepting the later contracts leaves existing
+# snapshot IDs unchanged.
+CONSUMER_FACT_ROW_CONTRACTS = (
+    CONSUMER_SCHEMA,
+    "chronicle.consumer_fact.v2",
+    "chronicle.consumer_fact.v3",
+    "chronicle.consumer_fact.v4",
+    "chronicle.consumer_fact.v5",
+)
 CONSUMER_ARTIFACT_SCHEMA = "policyengine_ledger.consumer_artifact.v1"
+# Version 2 is Chronicle's facts-only consumer artifact: the same
+# ``facts_sha256`` and ``fact_row_count`` fields, no target profiles, and the
+# row contracts it contains under ``consumer_fact_schema_versions``.
+CONSUMER_ARTIFACT_SCHEMAS = (
+    CONSUMER_ARTIFACT_SCHEMA,
+    "policyengine_ledger.consumer_artifact.v2",
+)
 SNAPSHOT_SCHEMA = "evaluation_harness.chronicle_snapshot.v1"
 
 REQUIRED_ROW_KEYS = {
@@ -41,6 +63,19 @@ UK_SOURCES = {
     "hmrc",
     "obr",
     "ons",
+}
+
+# The Eurostat geo codes that name a jurisdiction: exactly the six countries
+# with JRC EUROMOD checkpoints, the countries
+# integrations/euromod_jrc_2026/reports.yaml lists (tests/test_snapshot.py
+# keeps the two equal).  Every other geo code, another member state or an
+# aggregate such as EU27_2020 or EA20, stays ``unknown``.
+EUROSTAT_JURISDICTIONS = frozenset({"BE", "ES", "FR", "IE", "LT", "NL"})
+
+# Chronicle source ids (the ``raw/{source_id}/...`` namespace) whose facts all
+# belong to one jurisdiction, whatever their geography fields say.
+SOURCE_PACKAGE_JURISDICTIONS = {
+    "belgium": "BE",
 }
 
 
@@ -113,18 +148,27 @@ def _jurisdiction(
     source_root = source_name.split(".", 1)[0]
     if source_root in UK_SOURCES or geography_id.startswith(("K0", "E0", "W0", "S0", "N0")):
         return "UK"
-    # Belgium is inferred only from evidence carried by Chronicle's producer
-    # contracts: the package source id, Eurostat's geo dimension, or a Belgian
-    # NIS geography vintage.  In particular, neither a source-name guess nor a
-    # bare geography-id prefix is sufficient.
-    source_package_id = _source_package_id(source)
+    # EU jurisdictions are inferred only from evidence carried by Chronicle's
+    # producer contracts: an explicit package source id, a Belgian NIS
+    # geography vintage, or Eurostat's geo dimension naming one of the
+    # EUROSTAT_JURISDICTIONS.
+    # In particular, neither a source-name guess nor a bare geography-id
+    # prefix is sufficient.
+    package_jurisdiction = SOURCE_PACKAGE_JURISDICTIONS.get(
+        _source_package_id(source) or ""
+    )
+    if package_jurisdiction is not None:
+        return package_jurisdiction
     geography_vintage = str(geography.get("vintage", ""))
-    if (
-        source_package_id == "belgium"
-        or (source_root == "eurostat" and dimensions.get("geo") == "BE")
-        or geography_vintage.casefold().startswith("nis_")
-    ):
+    if geography_vintage.casefold().startswith("nis_"):
         return "BE"
+    eurostat_geo = dimensions.get("geo")
+    if (
+        source_root == "eurostat"
+        and isinstance(eurostat_geo, str)
+        and eurostat_geo in EUROSTAT_JURISDICTIONS
+    ):
+        return eurostat_geo
     if "US" in geography_id:
         return "US"
     return "unknown"
@@ -143,7 +187,7 @@ def _normalize_row(row: dict[str, Any], line_number: int) -> FactContract:
     missing = sorted(REQUIRED_ROW_KEYS - set(row))
     if missing:
         raise ValueError(f"consumer fact row {line_number} is missing required keys: {missing}")
-    if row["schema_version"] != CONSUMER_SCHEMA:
+    if row["schema_version"] not in CONSUMER_FACT_ROW_CONTRACTS:
         raise ValueError(
             f"unsupported consumer fact schema on row {line_number}: "
             f"{row['schema_version']!r}"
@@ -197,8 +241,20 @@ def _load_input_manifest(bundle_or_file: Path, facts_path: Path) -> dict[str, An
             "input_manifest_sha256": None,
         }
     manifest = json.loads(manifest_path.read_text())
-    if manifest.get("schema_version") != CONSUMER_ARTIFACT_SCHEMA:
+    if manifest.get("schema_version") not in CONSUMER_ARTIFACT_SCHEMAS:
         raise ValueError(f"unsupported Chronicle artifact schema: {manifest.get('schema_version')!r}")
+    declared_row_contracts = manifest.get("consumer_fact_schema_versions")
+    if declared_row_contracts is not None and (
+        not isinstance(declared_row_contracts, list)
+        or any(
+            contract not in CONSUMER_FACT_ROW_CONTRACTS
+            for contract in declared_row_contracts
+        )
+    ):
+        raise ValueError(
+            "unsupported consumer fact schema in Chronicle artifact manifest: "
+            f"{declared_row_contracts!r}"
+        )
     actual_hash = _sha256(facts_path)
     if manifest.get("facts_sha256") != actual_hash:
         raise ValueError(

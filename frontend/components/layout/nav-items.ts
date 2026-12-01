@@ -1,6 +1,8 @@
 import type { Country } from "@/components/layout/country-context";
 import {
   countryCapabilities,
+  countryRegistration,
+  selectableCountries,
   type CountryCapability,
 } from "@policyengine/calibration-tree/countries";
 
@@ -17,11 +19,12 @@ export interface NavItem {
   also?: string[];
 }
 
-// Grouped by what the reader is doing: judging accuracy (the two validation
-// legs, then the blind spots), managing releases, or looking things up.
+// Grouped by what the reader is doing: comparing datasets with published facts
+// (the two validation legs, then the blind spots), managing releases, or
+// looking things up.
 export const NAV_GROUPS: { label: string; items: NavItem[] }[] = [
   {
-    label: "Dataset accuracy",
+    label: "Dataset comparisons",
     items: [
       { href: "/microcosm", label: "Calibration fit", capability: "calibration" },
       {
@@ -84,6 +87,58 @@ export function activeNavItem(
   return groups.flatMap((group) => group.items).find((item) => isActive(pathname, item));
 }
 
+// Pages no nav item lists, each with the capability it needs. Drill-down
+// views reached from a listed page (Calibration targets, from Calibration
+// fit) still belong to one capability.
+const UNLISTED_PAGES: readonly NavItem[] = [
+  { href: "/microcosm/targets", label: "Calibration targets", capability: "targets" },
+];
+
+function isInternal(item: NavItem): boolean {
+  return !item.external && !/^https?:\/\//.test(item.href);
+}
+
+// The dashboard page at `pathname` (below the base path, as usePathname gives
+// it), or undefined for a path no page claims.
+export function dashboardPage(pathname: string): NavItem | undefined {
+  return [...UNLISTED_PAGES, ...NAV_GROUPS.flatMap((group) => group.items)]
+    .filter(isInternal)
+    .find((item) => isActive(pathname, item));
+}
+
+// Whether `country` has the page at `pathname`: a page that needs a capability
+// the country lacks is not its page, wherever the reader came from.
+export function countryHasPage(
+  country: Country,
+  pathname: string,
+  capabilities: readonly CountryCapability[] = countryCapabilities(country),
+): boolean {
+  const capability = dashboardPage(pathname)?.capability;
+  return capability == null || capabilities.includes(capability);
+}
+
+// The page a country opens on: its first page in the nav. That is Calibration
+// fit for a country with a Microcosm build, and Cross-dataset for a country
+// registered for cross-dataset results only.
+export function countryLandingPage(
+  country: Country,
+  capabilities: readonly CountryCapability[] = countryCapabilities(country),
+): NavItem {
+  return (
+    navGroupsForCountry(country, capabilities)
+      .flatMap((group) => group.items)
+      .find(isInternal) ?? NAV_GROUPS[0].items[0]
+  );
+}
+
+// `pathname` split at its first `/microcosm` segment into the base path the
+// app is mounted under and the page path below it.
+export function splitDashboardPath(pathname: string): { base: string; page: string } {
+  const match = /\/microcosm(?=\/|$)/.exec(pathname);
+  if (!match) return { base: "", page: pathname };
+  return { base: pathname.slice(0, match.index), page: pathname.slice(match.index) };
+}
+
 export function navLinkAttributes(
   item: NavItem,
 ): { target?: "_blank"; rel?: "noopener noreferrer" } {
@@ -95,4 +150,23 @@ export function navItemHref(item: NavItem, country: Country): string {
   if (item.external || /^https?:\/\//.test(item.href)) return item.href;
   const separator = item.href.includes("?") ? "&" : "?";
   return `${item.href}${separator}country=${country}`;
+}
+
+export interface CountryOption {
+  value: Country;
+  // "FR · France"
+  label: string;
+}
+
+// The Dataset selector's options: one list in registry order (US, UK, then
+// the EU countries by code), with no group headings, whether or not a country
+// has a Microcosm build. The sidebar's dataset line names each country's
+// build.
+export function countrySelectorOptions(
+  countries: readonly Country[] = selectableCountries(),
+): CountryOption[] {
+  return countries.map((value) => ({
+    value,
+    label: `${value.toUpperCase()} · ${countryRegistration(value).label}`,
+  }));
 }

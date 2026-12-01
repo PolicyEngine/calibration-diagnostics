@@ -32,8 +32,22 @@ def _json_value(value: Any) -> Any:
     return value
 
 
+# Optional result fields that serialized rows omit when they are None, so a
+# run that does not use them keeps its estimate bytes and run ID.
+_RESULT_FIELDS_OMITTED_WHEN_NONE = ("estimate_source",)
+
+
+def _row(value: Any) -> dict[str, Any]:
+    row = asdict(value)
+    if isinstance(value, EvaluationResult):
+        for field in _RESULT_FIELDS_OMITTED_WHEN_NONE:
+            if row.get(field) is None:
+                row.pop(field, None)
+    return _json_value(row)
+
+
 def _rows(values: Iterable[Any]) -> list[dict[str, Any]]:
-    return [_json_value(asdict(value)) for value in values]
+    return [_row(value) for value in values]
 
 
 def _jsonl(rows: list[dict[str, Any]]) -> str:
@@ -41,16 +55,20 @@ def _jsonl(rows: list[dict[str, Any]]) -> str:
 
 
 def _parquet_rows(rows: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    # Rows may omit optional keys (see _RESULT_FIELDS_OMITTED_WHEN_NONE).
+    # Give every row every key, in first-seen order, so the Parquet column set
+    # never depends on which row comes first.
+    keys = list(dict.fromkeys(key for row in rows for key in row))
     output: list[dict[str, Any]] = []
     for row in rows:
         output.append(
             {
                 key: (
-                    json.dumps(value, sort_keys=True, separators=(",", ":"))
-                    if isinstance(value, (dict, list))
-                    else value
+                    json.dumps(row[key], sort_keys=True, separators=(",", ":"))
+                    if isinstance(row.get(key), (dict, list))
+                    else row.get(key)
                 )
-                for key, value in row.items()
+                for key in keys
             }
         )
     return output

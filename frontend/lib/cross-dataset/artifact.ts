@@ -50,6 +50,10 @@ export interface SourceScore {
   covered: number;
   scored: number;
   relative_error_count?: number;
+  // Both null for a reported-totals source (presentation kind
+  // "published_totals": its figures are compared one by one, never
+  // summarised). The API also nulls them for the published Belgian run's
+  // EUROMOD source, whose kind the dashboard records (presentation.ts).
   display_score: string | null;
   loss: string | null;
 }
@@ -62,6 +66,36 @@ export interface PerformanceBuckets {
   total: number;
 }
 
+// How a source describes its own inputs, written by the bundle from the
+// source's checkpoint (fixed keys, each an optional non-empty string). The
+// dashboard shows the bundle's wording; the API supplies its own only for the
+// one published source that predates this block (presentation.ts,
+// resolve.ts).
+export interface SourcePresentation {
+  // What the source's figures are. "published_totals", the only value, marks
+  // totals reproduced from a published report rather than produced by a run.
+  kind?: string;
+  // What the estimates are, e.g. totals simulated on survey input.
+  input_basis?: string;
+  // The policy system year the estimates describe.
+  system_year?: string;
+  // The input data and its reference period.
+  input_period?: string;
+  // The income year of the EU-SILC input ("2023", "2022 or 2023", "not stated
+  // in the report"), or one such value per run of system years ("2021 (2022
+  // system); 2023 (2023–2025 systems)").
+  silc_income_year?: string;
+  // The per-source credit and licence line, shown with the source's figures.
+  credit?: string;
+  // Shown once wherever the source appears.
+  acknowledgement?: string;
+  // Never written by the bundle: the API adds the https address of the report
+  // a reported-totals source's figures come from (the figures' own
+  // estimate_source.report_url, or the dashboard's record for the published
+  // Belgian run), so the source's card can link it.
+  report_url?: string;
+}
+
 export interface SourceSummary {
   source_id: string;
   label: string;
@@ -69,12 +103,16 @@ export interface SourceSummary {
   capability_count: number;
   result_count: number;
   score: SourceScore;
-  performance_buckets: PerformanceBuckets;
+  // Absent for a reported-totals source, whose figures are never summarised.
+  performance_buckets?: PerformanceBuckets;
   capability_statuses: Record<string, number>;
   reason_codes: Record<string, number>;
   period_treatments: Record<string, number>;
   dataset_version?: string;
   model_version?: string;
+  presentation?: SourcePresentation;
+  // Where the source's results come from, in the checkpoint's words.
+  provenance?: string;
 }
 
 export interface CrossDatasetSummary {
@@ -91,9 +129,10 @@ export interface GroupSourceSummary {
   evaluable: number;
   scored: number;
   relative_error_count?: number;
-  display_score: string | null;
+  // All three absent, not null, for a reported-totals source.
+  display_score?: string | null;
   loss?: string | null;
-  performance_buckets: PerformanceBuckets;
+  performance_buckets?: PerformanceBuckets;
   reason_codes: Record<string, number>;
 }
 
@@ -113,6 +152,43 @@ export interface CrossDatasetGroupsDocument {
   groups: CrossDatasetGroup[];
 }
 
+// The published table cell an estimate was read from, for sources whose
+// estimates come from a report rather than a run (e.g. a EUROMOD country
+// report's annex table). Every field is optional.
+export interface EstimateSource {
+  report_url?: string;
+  report_sha256?: string;
+  table?: string;
+  table_row?: number;
+  // The source model's variable code.
+  variable?: string;
+  // The report's own simulated flag: "Y", "N", or "not_printed".
+  simulated?: string;
+  pdf_page?: number;
+  printed_value?: string;
+  printed_unit?: string;
+}
+
+// A sentence in the report's prose on which a gap tag rests: the report's own
+// words, verbatim, and the PDF page (counted from 1) it is printed on.
+export interface TagProse {
+  pdf_page: number;
+  text: string;
+}
+
+// The report text behind a cell's gap tags: the page the row is printed on
+// and the report's own Source and Comments cells, verbatim ("" or "-" when
+// the report leaves them blank), optionally the tagger's one-line reading of
+// those cells, and optionally a sentence of the report's prose that states a
+// tag.
+export interface TagEvidence {
+  pdf_page: number;
+  source: string;
+  comments: string;
+  note?: string;
+  prose?: TagProse;
+}
+
 export interface FactSourceCell {
   status: string;
   reason_code?: string;
@@ -129,7 +205,9 @@ export interface FactSourceCell {
   dataset_version?: string;
   model_version?: string;
   estimate?: string;
+  // dataset_weights, calibration_measure, engine_simulated or input_carried.
   estimate_basis?: string;
+  estimate_source?: EstimateSource;
   standard_error?: string;
   margin_of_error_90?: string;
   benchmark_value?: string;
@@ -137,6 +215,24 @@ export interface FactSourceCell {
   benchmark_basis?: string;
   absolute_relative_error?: string | null;
   alignment?: Record<string, unknown>;
+  // On each figure of a reported-totals source: that source's input basis and
+  // credit, verbatim, and the SILC income year its presentation gives for the
+  // figure's own system year. Its `policy_period` is that system year.
+  input_basis?: string;
+  credit?: string;
+  silc_income_year?: string;
+  // The gap types the report itself states for its comparison with its
+  // External figure, from definitional, coverage and unsourced_external, in
+  // its cells for the row or in a prose sentence recorded for it
+  // (tag_evidence.prose). An empty list means those state no gap type; a cell
+  // without the key has no comparison. Checkpoint rows only.
+  gap_tags?: string[];
+  tag_evidence?: TagEvidence;
+  // Whether the report's cells state that its External figure is
+  // survey-based, or covers more than private households. False means the
+  // report does not say so, not that it was checked and found otherwise.
+  external_survey_based_stated?: boolean;
+  external_scope_beyond_private_households_stated?: boolean;
 }
 
 export interface CrossDatasetFact {
@@ -340,7 +436,10 @@ function validateDocumentIdentity(
   path: string,
 ): asserts value is Record<string, unknown> {
   if (!isRecord(value) || value.schema_version !== CROSS_DATASET_BUNDLE_SCHEMA) {
-    throw new ArtifactError("malformed_artifact", `Artifact partition ${path} has the wrong schema.`);
+    throw new ArtifactError(
+      "malformed_artifact",
+      `Artifact partition ${path} is not in the expected schema.`,
+    );
   }
   if (value.run_id !== manifest.run_id || value.snapshot_id !== manifest.snapshot_id) {
     throw new ArtifactError("stale_artifact", `Artifact partition ${path} belongs to another run or snapshot.`);
@@ -412,12 +511,21 @@ export class CrossDatasetArtifactReader {
         if (actual !== descriptor.sha256) {
           throw new ArtifactError(
             "hash_mismatch",
-            `Cross-dataset partition ${descriptor.path} failed its SHA-256 check.`,
+            `Cross-dataset partition ${descriptor.path} does not match its SHA-256.`,
           );
         }
         return parseJson(text, descriptor.path);
       })();
       this.documentCache.set(descriptor.path, pending);
+      // Keep what was read, not a failed read: the reader lives as long as
+      // the process, so a partition that was unreadable once is read again on
+      // the next request.
+      const read = pending;
+      read.catch(() => {
+        if (this.documentCache.get(descriptor.path) === read) {
+          this.documentCache.delete(descriptor.path);
+        }
+      });
     }
     return pending;
   }
@@ -624,6 +732,41 @@ export class CrossDatasetArtifactReader {
       total,
       rows: rows.slice(start, start + pageSize),
     };
+  }
+
+  // The https address of the report a source's figures were read from: the
+  // `estimate_source.report_url` of its evaluated cells on the first fact
+  // page that holds one, found through the page index. Undefined when no cell
+  // names an https address, or when the cells on that page name different
+  // addresses (the source then names no single report).
+  async figureReportUrl(sourceId: string): Promise<string | undefined> {
+    const manifest = await this.manifest();
+    if (!manifest.source_ids.includes(sourceId)) return undefined;
+    const index = await this.factIndex();
+    const statuses = index.facets.source_status[sourceId];
+    if (!isRecord(statuses)) return undefined;
+    const pages = [
+      ...new Set(
+        Object.entries(statuses)
+          .filter(([status, values]) => status.startsWith("evaluable") && Array.isArray(values))
+          .flatMap(([, values]) => values as unknown[])
+          .filter(
+            (page): page is number =>
+              Number.isInteger(page) && (page as number) >= 1 && (page as number) <= manifest.page_count,
+          ),
+      ),
+    ].sort((left, right) => left - right);
+    for (const page of pages) {
+      const document = await this.factPage(page);
+      const urls = new Set<string>();
+      for (const row of document.rows) {
+        const url = row.sources?.[sourceId]?.estimate_source?.report_url;
+        if (typeof url === "string" && /^https:\/\//i.test(url.trim())) urls.add(url.trim());
+      }
+      if (urls.size === 1) return [...urls][0];
+      if (urls.size > 1) return undefined;
+    }
+    return undefined;
   }
 
   async fact(factKey: string): Promise<CrossDatasetFact | null> {

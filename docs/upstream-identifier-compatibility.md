@@ -18,7 +18,7 @@ These rows match the upstream repositories and published artifacts as of
 | Microcosm | Dashboard configuration | `POPULACE_DIAGNOSTICS_BASE_URL`, a fallback for `MICROCOSM_DIAGNOSTICS_BASE_URL` | `scripts/microcosm-investigation-packet.mjs` reads the former name when the environment lacks the new one | <!-- compat: populace alias, remove after 0.2.0 -->
 | Microcosm | Chronicle-backed calibration metadata | `ledger_*` | `calibration_diagnostics.json` metadata fields |
 | Microcosm | Historical pinned calibration provenance | `ledger_artifact`, `policyengine-ledger-data`, `arch.*` fact keys, `arch-us` authorities | Immutable values recorded in the current published US release |
-| Chronicle | `PolicyEngine/chronicle`, `policyengine_chronicle`, `chronicle` CLI | `ledger.consumer_fact.v1`, `policyengine_ledger.*`, `ledger.*` fact-key namespaces | Consumer exports and resolved-target contracts |
+| Chronicle | `PolicyEngine/chronicle`, `policyengine_chronicle`, `chronicle` CLI | `ledger.consumer_fact.v1`, `policyengine_ledger.*`, `ledger.*` fact-key namespaces | Consumer exports and resolved-target contracts; the snapshot loader also accepts the successor rows `chronicle.consumer_fact.v2` to `v5` and keeps `ledger.consumer_fact.v1` as the snapshot identity namespace |
 | Chronicle | Chronicle object storage | `ledger-raw`, `ledger-derived` | Source lineage bucket names and URIs |
 | Chronicle | Legacy Chronicle consumer manifests | `ledger_commit`, `ledger_release` | Optional backwards-compatible manifest fields; current exports omit them |
 | Evaluation bundle v1 | Chronicle/Microcosm labels | `ledger_source`, `populace_calibration_sample`, `populace_us_policyengine_us_2024` | Immutable artifact fields consumed by the dashboard |

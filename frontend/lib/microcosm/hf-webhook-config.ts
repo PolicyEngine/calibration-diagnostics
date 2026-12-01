@@ -1,11 +1,11 @@
 import {
   resolveRegisteredRepository,
   resolveRegisteredStagingRepository,
-  selectableCountries,
   type MicrocosmCountry,
   type RepositoryEnvironment,
 } from "@policyengine/calibration-tree/countries";
 
+import { releaseRepositoryCountries } from "@/lib/microcosm/cross-dataset-only";
 import { telemetryCollectorBaseUrl } from "@/lib/server/microcosm/telemetry-collector-url";
 
 export interface WebhookRepositoryRegistration {
@@ -55,7 +55,10 @@ export function resolveHfWebhookConfig(
 ): HfWebhookConfig {
   const repositories = new Map<string, WebhookRepositoryRegistration>();
 
-  for (const country of selectableCountries()) {
+  // A cross-dataset-only registration names the shared evaluation dataset, so
+  // a delivery from it is never a country's release (and several such
+  // countries would otherwise collide on one repository key).
+  for (const country of releaseRepositoryCountries()) {
     const releaseRepository = resolveRegisteredRepository(country, environment);
     repositories.set(releaseRepository.repo.toLowerCase(), {
       country,

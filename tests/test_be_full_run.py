@@ -3,10 +3,19 @@ import json
 from decimal import Decimal
 from pathlib import Path
 
+import pytest
+
 from evaluation_harness.contracts import FactContract, TypedPeriod
-from evaluation_harness.frontend_bundle import FRONTEND_BUNDLE_SCHEMA
+from evaluation_harness.frontend_bundle import (
+    FRONTEND_BUNDLE_SCHEMA,
+    verify_frontend_bundle,
+)
 from evaluation_harness.snapshot import SNAPSHOT_SCHEMA
-from scripts.run_full_chronicle_evaluation import BE_SOURCE_IDS, run
+from scripts.run_full_chronicle_evaluation import (
+    BE_MICROCOSM_SOURCE_IDS,
+    BE_SOURCE_IDS,
+    run,
+)
 
 
 def fact(key: str, record_id: str, value: str) -> FactContract:
@@ -158,7 +167,14 @@ def checkpoint_payload(source_id: str, supported_second_row: bool) -> dict:
         "euromod_be2025_jrc_silc": "engine_simulated",
     }[source_id]
     second_basis = "engine_simulated" if supported_second_row else "unsupported"
+    # Standalone checkpoints must name their benchmark sources.
+    standalone = (
+        {"benchmark_sources": ["statbel_population_structure"]}
+        if source_id not in BE_MICROCOSM_SOURCE_IDS
+        else {}
+    )
     return {
+        **standalone,
         "schema_version": "microcosm_be.evaluation_source_checkpoint.v1",
         "source_id": source_id,
         "label": labels[source_id],
@@ -313,3 +329,183 @@ def test_be_run_summary_records_the_build_releases_json_selects(
         for label, path in recorded["artifact_paths"].items()
     }
     assert recorded["calibration_target_record_id_count"] == 2
+
+
+def write_be_inputs(tmp_path: Path) -> tuple[Path, Path, list[Path]]:
+    snapshot = tmp_path / "snapshot"
+    write_snapshot(
+        snapshot,
+        (
+            fact("a", "record-a", "10"),
+            fact("b", "record-b", "20"),
+            fact("c", "record-c", "40"),
+        ),
+    )
+    release = tmp_path / "release"
+    write_release(release)
+    microcosm = []
+    for source_id in BE_MICROCOSM_SOURCE_IDS:
+        path = tmp_path / f"{source_id}.json"
+        path.write_text(
+            json.dumps(checkpoint_payload(source_id, supported_second_row=True))
+        )
+        microcosm.append(path)
+    return snapshot, release, microcosm
+
+
+STANDALONE_INPUT_BASIS = (
+    "EUROMOD totals simulated on uprated EU-SILC survey input, not "
+    "administrative statistics."
+)
+
+
+def standalone_payload(source_id: str, rows: list[dict]) -> dict:
+    payload = checkpoint_payload("euromod_be2025_jrc_silc", supported_second_row=True)
+    payload.update(
+        {
+            "source_id": source_id,
+            "label": f"{source_id} label",
+            # A source other than a Microcosm build opens its provenance with
+            # its presentation input_basis (the bundle publisher refuses
+            # anything else).
+            "provenance": STANDALONE_INPUT_BASIS,
+            "presentation": {
+                "input_basis": STANDALONE_INPUT_BASIS,
+                "system_year": "2025",
+            },
+            "rows": rows,
+        }
+    )
+    payload["inputs"] = {"chronicle_commit": "another-chronicle-commit"}
+    return payload
+
+
+def cells_by_record(bundle: Path) -> dict[str, dict]:
+    manifest = json.loads((bundle / "manifest.json").read_text())
+    cells: dict[str, dict] = {}
+    for partition in manifest["partitions"]["facts"]:
+        for row in json.loads((bundle / partition["path"]).read_text())["rows"]:
+            cells[row["provenance"]["source_record_id"]] = row["sources"]
+    return cells
+
+
+def test_be_runs_standalone_checkpoints_on_their_own_surface_out_of_sample(
+    tmp_path: Path,
+) -> None:
+    snapshot, release, microcosm = write_be_inputs(tmp_path)
+    base_rows = checkpoint_payload("euromod_be2025_jrc_silc", True)["rows"]
+    # A different surface: the summed row alone, on record IDs the release
+    # targets, plus a second standalone source compared on record-c only.  Neither
+    # shares the Microcosm checkpoints' surface or Chronicle commit.
+    first = tmp_path / "euromod_be2025_jrc_silc.json"
+    first.write_text(
+        json.dumps(standalone_payload("euromod_be2025_jrc_silc", base_rows[:1]))
+    )
+    second = tmp_path / "euromod_be2026_jrc_silc.json"
+    second.write_text(
+        json.dumps(standalone_payload("euromod_be2026_jrc_silc", base_rows[1:]))
+    )
+
+    output = tmp_path / "run"
+    run(
+        snapshot,
+        None,
+        None,
+        output,
+        jurisdictions=["BE"],
+        precomputed_checkpoints=[second, *microcosm, first],
+        microcosm_release_dir=release,
+    )
+
+    bundle = output / "frontend"
+    manifest = verify_frontend_bundle(bundle)
+    assert manifest["source_ids"] == sorted(
+        [*BE_MICROCOSM_SOURCE_IDS, "euromod_be2025_jrc_silc", "euromod_be2026_jrc_silc"]
+    )
+    cells = cells_by_record(bundle)
+    assert cells["record-a"]["microcosm_be_v04_axiom"]["calibration_exposure"] == (
+        "direct_calibration_target"
+    )
+    # Release target IDs reach the Microcosm checkpoints only: the standalone
+    # EUROMOD row on the same record IDs is out of sample, not a related
+    # calibration family.
+    assert cells["record-a"]["euromod_be2025_jrc_silc"]["calibration_exposure"] == (
+        "out_of_sample"
+    )
+    assert cells["record-c"]["euromod_be2026_jrc_silc"]["estimate"] == "39"
+    assert cells["record-c"]["euromod_be2025_jrc_silc"]["status"] == (
+        "unsupported_concept"
+    )
+
+    run_summary = json.loads((output / "summary.json").read_text())
+    assert run_summary["microcosm_be_release"][
+        "calibration_exposure_source_ids"
+    ] == list(BE_MICROCOSM_SOURCE_IDS)
+    recorded = run_summary["precomputed_checkpoints"]
+    assert recorded["euromod_be2025_jrc_silc"]["calibration_exposure_counts"] == {
+        "out_of_sample": 1
+    }
+    assert recorded["euromod_be2025_jrc_silc"]["presentation"] == {
+        "input_basis": STANDALONE_INPUT_BASIS,
+        "system_year": "2025",
+    }
+    assert "presentation" not in recorded["microcosm_be_v04_axiom"]
+    summary = json.loads((bundle / "summary.json").read_text())
+    by_source = {row["source_id"]: row for row in summary["sources"]}
+    assert by_source["euromod_be2025_jrc_silc"]["label"] == (
+        "euromod_be2025_jrc_silc label"
+    )
+    assert by_source["euromod_be2025_jrc_silc"]["provenance"].startswith("EUROMOD")
+    # Belgium keeps its Microcosm calibration-sample groups.
+    groups = json.loads((bundle / "groups.json").read_text())["groups"]
+    assert any(row["dimension"] == "populace_calibration_sample" for row in groups)
+
+
+def test_be_still_requires_the_microcosm_pair_on_one_surface(tmp_path: Path) -> None:
+    snapshot, release, microcosm = write_be_inputs(tmp_path)
+    standalone = tmp_path / "euromod_be2025_jrc_silc.json"
+    standalone.write_text(
+        json.dumps(checkpoint_payload("euromod_be2025_jrc_silc", True))
+    )
+
+    def run_with(paths: list[Path], name: str) -> None:
+        run(
+            snapshot,
+            None,
+            None,
+            tmp_path / name,
+            jurisdictions=["BE"],
+            precomputed_checkpoints=paths,
+            microcosm_release_dir=release,
+        )
+
+    with pytest.raises(ValueError, match="two Microcosm checkpoints"):
+        run_with(microcosm, "no-standalone")
+    with pytest.raises(ValueError, match="two Microcosm checkpoints"):
+        run_with([microcosm[0], standalone], "one-microcosm")
+
+    narrowed = checkpoint_payload("microcosm_be_v04_euromod", True)
+    narrowed["rows"] = narrowed["rows"][:1]
+    microcosm[1].write_text(json.dumps(narrowed))
+    with pytest.raises(ValueError, match="same Chronicle row surface"):
+        run_with([*microcosm, standalone], "different-surface")
+
+
+def test_be_refuses_a_standalone_checkpoint_for_another_jurisdiction(
+    tmp_path: Path,
+) -> None:
+    snapshot, release, microcosm = write_be_inputs(tmp_path)
+    foreign = standalone_payload("euromod_fr2026_jrc_silc", [])
+    foreign["jurisdiction"] = "FR"
+    path = tmp_path / "euromod_fr2026_jrc_silc.json"
+    path.write_text(json.dumps(foreign))
+    with pytest.raises(ValueError, match="declares FR"):
+        run(
+            snapshot,
+            None,
+            None,
+            tmp_path / "run",
+            jurisdictions=["BE"],
+            precomputed_checkpoints=[*microcosm, path],
+            microcosm_release_dir=release,
+        )

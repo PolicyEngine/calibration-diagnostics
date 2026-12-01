@@ -47,7 +47,7 @@ const OTHER_PARAMETERS = {
   target: "0",
 };
 
-const NOT_CONFIGURED_CODES = ["nz", "NZ", "fr", "US", "zz", "am", " us", "us,uk"];
+const NOT_CONFIGURED_CODES = ["nz", "NZ", "FR", "US", "zz", "am", " us", "us,uk"];
 
 let fetchCalls: string[] = [];
 const realFetch = globalThis.fetch;

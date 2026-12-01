@@ -1,0 +1,711 @@
+{
+  "schema_version": "microcosm_be.evaluation_source_checkpoint.v1",
+  "source_id": "euromod_be2026_jrc_silc",
+  "label": "EUROMOD J2.0+ on EU-SILC (JRC country report 2026)",
+  "engine": "EUROMOD J2.0+, tax-benefit systems 2022–2025",
+  "dataset": "EU-SILC 2024 (BE_2024_c1) for the 2023–2025 systems and an input the report does not state for the 2022 system, uprated (JRC input, not held)",
+  "jurisdiction": "BE",
+  "population_year": 2024,
+  "provenance": "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics. Published in the JRC EUROMOD Country Report – Belgium 2022–2025 (2026), Annex 3, tables A3.4 and A3.6; input EU-SILC 2024 (BE_2024_c1) for the 2023–2025 systems and an input the report does not state for the 2022 system. Each total is compared with the Eurostat administrative total for the same concept and year.",
+  "presentation": {
+    "kind": "published_totals",
+    "input_basis": "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics.",
+    "system_year": "2022–2025 (one row per tax-benefit system year)",
+    "input_period": "EU-SILC 2024 (BE_2024_c1), income reference year 2023, for the 2023–2025 systems; the report also describes EU-SILC 2023 (BE_2023_c1), in its Annex 4, and does not state which EU-SILC input the Annex 3 figures of its 2022 system rest on; the population year shown is the 2024 input's",
+    "silc_income_year": "not stated in the report (2022 system); 2023 (2023–2025 systems)",
+    "credit": "EUROMOD J2.0+ figures published by the JRC and the Belgian EUROMOD national team in EUROMOD Country Report – Belgium 2022–2025, Annex 3 (Publications Office of the European Union, 2026). © European Union, 2026, CC BY 4.0. Reproduced from the report; we did not run EUROMOD. Changes: rows selected, printed millions of euro restated in euro, and each total compared with a Eurostat administrative total.",
+    "acknowledgement": "The EUROMOD-on-EU-SILC figures here are reproduced from the published EUROMOD Country Reports (EUROMOD J2.0+, tax-benefit systems 2022–2025); we did not run EUROMOD to produce them. The Joint Research Centre (JRC) of the European Commission maintains, develops and manages EUROMOD with Eurostat and national teams in each EU country, and the model owes much to the Institute for Social and Economic Research (ISER) and to everyone who has contributed to it. The reproduced figures are the JRC's and the national teams'; we are responsible for selecting, restating and interpreting them here."
+  },
+  "benchmark_sources": [
+    "eurostat"
+  ],
+  "inputs": {
+    "cells_csv_sha256": "c7f8199a4654d17a0eb491543d48abc27a14b09ba042cd9db9fb698e6cc76699",
+    "mappings_sha256": "b56a1baff51025b7526ab3c75bc8d4f4bbab5b38e7e7bfc45628e2b823c8f41d",
+    "tags_sha256": "a98e1347d6cf8232999d4df374ddb2779aa2cddfdba32acbebe7d78cb92d0a84",
+    "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf",
+    "report_sha256": "f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45",
+    "chronicle_snapshot_id": "chronicle-260bf1de2f743fe3a9d7bc30"
+  },
+  "rows": [
+    {
+      "row_key": "a3_4_r01_tin_s_2022",
+      "role": "validation",
+      "concept": "Taxes on individual or household income including holding gains (D51A_C1)",
+      "period": 2022,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2022.income_tax_revenue_by_taxpayer.country.d51a_c1_be.revenue"
+      ],
+      "benchmark_value": 65901300000,
+      "estimate": 74963000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD tin_s, national income tax (tin_s): JRC EUROMOD country report 2026, table A3.4, row 1.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf",
+        "report_sha256": "f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45",
+        "table": "A3.4",
+        "table_row": 1,
+        "variable": "tin_s",
+        "simulated": "Y",
+        "pdf_page": 144,
+        "printed_value": "74,963",
+        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [],
+        "tag_evidence": {
+          "pdf_page": 142,
+          "source": "NBB",
+          "comments": "-"
+        },
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
+      }
+    },
+    {
+      "row_key": "a3_4_r01_tin_s_2023",
+      "role": "validation",
+      "concept": "Taxes on individual or household income including holding gains (D51A_C1)",
+      "period": 2023,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2023.income_tax_revenue_by_taxpayer.country.d51a_c1_be.revenue"
+      ],
+      "benchmark_value": 69524900000,
+      "estimate": 76330000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD tin_s, national income tax (tin_s): JRC EUROMOD country report 2026, table A3.4, row 1.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf",
+        "report_sha256": "f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45",
+        "table": "A3.4",
+        "table_row": 1,
+        "variable": "tin_s",
+        "simulated": "Y",
+        "pdf_page": 144,
+        "printed_value": "76,330",
+        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [],
+        "tag_evidence": {
+          "pdf_page": 142,
+          "source": "NBB",
+          "comments": "-"
+        },
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
+      }
+    },
+    {
+      "row_key": "a3_4_r01_tin_s_2024",
+      "role": "validation",
+      "concept": "Taxes on individual or household income including holding gains (D51A_C1)",
+      "period": 2024,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2024.income_tax_revenue_by_taxpayer.country.d51a_c1_be.revenue"
+      ],
+      "benchmark_value": 73712500000,
+      "estimate": 77701000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD tin_s, national income tax (tin_s): JRC EUROMOD country report 2026, table A3.4, row 1.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf",
+        "report_sha256": "f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45",
+        "table": "A3.4",
+        "table_row": 1,
+        "variable": "tin_s",
+        "simulated": "Y",
+        "pdf_page": 144,
+        "printed_value": "77,701",
+        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [],
+        "tag_evidence": {
+          "pdf_page": 142,
+          "source": "NBB",
+          "comments": "-"
+        },
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
+      }
+    },
+    {
+      "row_key": "a3_4_r04_tscee_s_2022",
+      "role": "validation",
+      "concept": "Compulsory employees' actual social contributions (D613CE)",
+      "period": 2022,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2022.household_tax_and_contribution_revenue.be.d613ce_be.revenue"
+      ],
+      "benchmark_value": 21645900000,
+      "estimate": 27154000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD tscee_s, employee SICs (tscee_s): JRC EUROMOD country report 2026, table A3.4, row 4.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf",
+        "report_sha256": "f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45",
+        "table": "A3.4",
+        "table_row": 4,
+        "variable": "tscee_s",
+        "simulated": "Y",
+        "pdf_page": 144,
+        "printed_value": "27,154",
+        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [],
+        "tag_evidence": {
+          "pdf_page": 142,
+          "source": "NBB",
+          "comments": "-"
+        },
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
+      }
+    },
+    {
+      "row_key": "a3_4_r04_tscee_s_2023",
+      "role": "validation",
+      "concept": "Compulsory employees' actual social contributions (D613CE)",
+      "period": 2023,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2023.household_tax_and_contribution_revenue.be.d613ce_be.revenue"
+      ],
+      "benchmark_value": 23771400000,
+      "estimate": 28500000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD tscee_s, employee SICs (tscee_s): JRC EUROMOD country report 2026, table A3.4, row 4.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf",
+        "report_sha256": "f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45",
+        "table": "A3.4",
+        "table_row": 4,
+        "variable": "tscee_s",
+        "simulated": "Y",
+        "pdf_page": 144,
+        "printed_value": "28,500",
+        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [],
+        "tag_evidence": {
+          "pdf_page": 142,
+          "source": "NBB",
+          "comments": "-"
+        },
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
+      }
+    },
+    {
+      "row_key": "a3_4_r04_tscee_s_2024",
+      "role": "validation",
+      "concept": "Compulsory employees' actual social contributions (D613CE)",
+      "period": 2024,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2024.household_tax_and_contribution_revenue.be.d613ce_be.revenue"
+      ],
+      "benchmark_value": 24393900000,
+      "estimate": 29501000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD tscee_s, employee SICs (tscee_s): JRC EUROMOD country report 2026, table A3.4, row 4.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf",
+        "report_sha256": "f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45",
+        "table": "A3.4",
+        "table_row": 4,
+        "variable": "tscee_s",
+        "simulated": "Y",
+        "pdf_page": 144,
+        "printed_value": "29,501",
+        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [],
+        "tag_evidence": {
+          "pdf_page": 142,
+          "source": "NBB",
+          "comments": "-"
+        },
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
+      }
+    },
+    {
+      "row_key": "a3_4_r05_tscpe_s_2022",
+      "role": "validation",
+      "concept": "Compulsory actual social contributions by the non-employed (D613CN)",
+      "period": 2022,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2022.household_tax_and_contribution_revenue.be.d613cn_be.revenue"
+      ],
+      "benchmark_value": 2141200000,
+      "estimate": 2017000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD tscpe_s, pensioner SICs (tscpe_s): JRC EUROMOD country report 2026, table A3.4, row 5.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf",
+        "report_sha256": "f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45",
+        "table": "A3.4",
+        "table_row": 5,
+        "variable": "tscpe_s",
+        "simulated": "Y",
+        "pdf_page": 144,
+        "printed_value": "2,017",
+        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [],
+        "tag_evidence": {
+          "pdf_page": 142,
+          "source": "NBB",
+          "comments": "-"
+        },
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
+      }
+    },
+    {
+      "row_key": "a3_4_r05_tscpe_s_2023",
+      "role": "validation",
+      "concept": "Compulsory actual social contributions by the non-employed (D613CN)",
+      "period": 2023,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2023.household_tax_and_contribution_revenue.be.d613cn_be.revenue"
+      ],
+      "benchmark_value": 2265000000,
+      "estimate": 2183000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD tscpe_s, pensioner SICs (tscpe_s): JRC EUROMOD country report 2026, table A3.4, row 5.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf",
+        "report_sha256": "f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45",
+        "table": "A3.4",
+        "table_row": 5,
+        "variable": "tscpe_s",
+        "simulated": "Y",
+        "pdf_page": 144,
+        "printed_value": "2,183",
+        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [],
+        "tag_evidence": {
+          "pdf_page": 142,
+          "source": "NBB",
+          "comments": "-"
+        },
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
+      }
+    },
+    {
+      "row_key": "a3_4_r18_tscse_s_2022",
+      "role": "validation",
+      "concept": "Compulsory actual social contributions by the self-employed (D613CS)",
+      "period": 2022,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2022.household_tax_and_contribution_revenue.be.d613cs_be.revenue"
+      ],
+      "benchmark_value": 4596300000,
+      "estimate": 4696000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD tscse_s, self-employed SICs (tscse_s): JRC EUROMOD country report 2026, table A3.4, row 18.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf",
+        "report_sha256": "f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45",
+        "table": "A3.4",
+        "table_row": 18,
+        "variable": "tscse_s",
+        "simulated": "Y",
+        "pdf_page": 145,
+        "printed_value": "4,696",
+        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [],
+        "tag_evidence": {
+          "pdf_page": 142,
+          "source": "NBB",
+          "comments": "-"
+        },
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
+      }
+    },
+    {
+      "row_key": "a3_4_r18_tscse_s_2023",
+      "role": "validation",
+      "concept": "Compulsory actual social contributions by the self-employed (D613CS)",
+      "period": 2023,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2023.household_tax_and_contribution_revenue.be.d613cs_be.revenue"
+      ],
+      "benchmark_value": 5047200000,
+      "estimate": 4878000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD tscse_s, self-employed SICs (tscse_s): JRC EUROMOD country report 2026, table A3.4, row 18.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf",
+        "report_sha256": "f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45",
+        "table": "A3.4",
+        "table_row": 18,
+        "variable": "tscse_s",
+        "simulated": "Y",
+        "pdf_page": 145,
+        "printed_value": "4,878",
+        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [],
+        "tag_evidence": {
+          "pdf_page": 142,
+          "source": "NBB",
+          "comments": "-"
+        },
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
+      }
+    },
+    {
+      "row_key": "a3_4_r18_tscse_s_2024",
+      "role": "validation",
+      "concept": "Compulsory actual social contributions by the self-employed (D613CS)",
+      "period": 2024,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2024.household_tax_and_contribution_revenue.be.d613cs_be.revenue"
+      ],
+      "benchmark_value": 5322300000,
+      "estimate": 5001000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD tscse_s, self-employed SICs (tscse_s): JRC EUROMOD country report 2026, table A3.4, row 18.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf",
+        "report_sha256": "f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45",
+        "table": "A3.4",
+        "table_row": 18,
+        "variable": "tscse_s",
+        "simulated": "Y",
+        "pdf_page": 145,
+        "printed_value": "5,001",
+        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [],
+        "tag_evidence": {
+          "pdf_page": 142,
+          "source": "NBB",
+          "comments": "-"
+        },
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
+      }
+    },
+    {
+      "row_key": "a3_4_r19_tscer_s_2022",
+      "role": "validation",
+      "concept": "Compulsory employers' actual social contributions (D611C)",
+      "period": 2022,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2022.household_tax_and_contribution_revenue.be.d611c_be.revenue"
+      ],
+      "benchmark_value": 42967400000,
+      "estimate": 55155000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD tscer_s, Employer social insurance contributions (tscer_s): JRC EUROMOD country report 2026, table A3.4, row 19.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf",
+        "report_sha256": "f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45",
+        "table": "A3.4",
+        "table_row": 19,
+        "variable": "tscer_s",
+        "simulated": "Y",
+        "pdf_page": 145,
+        "printed_value": "55,155",
+        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [],
+        "tag_evidence": {
+          "pdf_page": 142,
+          "source": "NBB",
+          "comments": "-"
+        },
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
+      }
+    },
+    {
+      "row_key": "a3_4_r19_tscer_s_2023",
+      "role": "validation",
+      "concept": "Compulsory employers' actual social contributions (D611C)",
+      "period": 2023,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2023.household_tax_and_contribution_revenue.be.d611c_be.revenue"
+      ],
+      "benchmark_value": 46200400000,
+      "estimate": 58069000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD tscer_s, Employer social insurance contributions (tscer_s): JRC EUROMOD country report 2026, table A3.4, row 19.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf",
+        "report_sha256": "f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45",
+        "table": "A3.4",
+        "table_row": 19,
+        "variable": "tscer_s",
+        "simulated": "Y",
+        "pdf_page": 145,
+        "printed_value": "58,069",
+        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [],
+        "tag_evidence": {
+          "pdf_page": 142,
+          "source": "NBB",
+          "comments": "-"
+        },
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
+      }
+    },
+    {
+      "row_key": "a3_4_r19_tscer_s_2024",
+      "role": "validation",
+      "concept": "Compulsory employers' actual social contributions (D611C)",
+      "period": 2024,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2024.household_tax_and_contribution_revenue.be.d611c_be.revenue"
+      ],
+      "benchmark_value": 48566700000,
+      "estimate": 60098000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD tscer_s, Employer social insurance contributions (tscer_s): JRC EUROMOD country report 2026, table A3.4, row 19.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf",
+        "report_sha256": "f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45",
+        "table": "A3.4",
+        "table_row": 19,
+        "variable": "tscer_s",
+        "simulated": "Y",
+        "pdf_page": 145,
+        "printed_value": "60,098",
+        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [],
+        "tag_evidence": {
+          "pdf_page": 142,
+          "source": "NBB",
+          "comments": "-"
+        },
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
+      }
+    },
+    {
+      "row_key": "a3_6_r09_bsa_s_2022",
+      "role": "validation",
+      "concept": "ESSPROS income support, periodic cash benefit, all schemes",
+      "period": 2022,
+      "chronicle_record_ids": [
+        "eurostat.spr_exp_fex.cy2022.cash_benefit_expenditure.be.cash_p_inc_be.expenditure"
+      ],
+      "benchmark_value": 1682880000,
+      "estimate": 1046000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD bsa_s, Income support (bsa_s): JRC EUROMOD country report 2026, table A3.6, row 9.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf",
+        "report_sha256": "f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45",
+        "table": "A3.6",
+        "table_row": 9,
+        "variable": "bsa_s",
+        "simulated": "Y",
+        "pdf_page": 152,
+        "printed_value": "1,046",
+        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [
+          "definitional"
+        ],
+        "tag_evidence": {
+          "pdf_page": 149,
+          "source": "NBB (amounts)/POD MI (recipients)",
+          "comments": "<2018 = 2018; >2022 = 2022",
+          "note": "The comment is a rule for carrying values across years, not a scope.",
+          "prose": {
+            "pdf_page": 107,
+            "text": "Therefore, the validation is carried out using the amounts and beneficiaries of regular income support only."
+          }
+        },
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
+      }
+    },
+    {
+      "row_key": "a3_6_r09_bsa_s_2024",
+      "role": "validation",
+      "concept": "ESSPROS income support, periodic cash benefit, all schemes",
+      "period": 2024,
+      "chronicle_record_ids": [
+        "eurostat.spr_exp_fex.cy2024.cash_benefit_expenditure.be.cash_p_inc_be.expenditure"
+      ],
+      "benchmark_value": 2131060000,
+      "estimate": 1415000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD bsa_s, Income support (bsa_s): JRC EUROMOD country report 2026, table A3.6, row 9.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf",
+        "report_sha256": "f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45",
+        "table": "A3.6",
+        "table_row": 9,
+        "variable": "bsa_s",
+        "simulated": "Y",
+        "pdf_page": 152,
+        "printed_value": "1,415",
+        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [
+          "definitional"
+        ],
+        "tag_evidence": {
+          "pdf_page": 149,
+          "source": "NBB (amounts)/POD MI (recipients)",
+          "comments": "<2018 = 2018; >2022 = 2022",
+          "note": "The comment is a rule for carrying values across years, not a scope.",
+          "prose": {
+            "pdf_page": 107,
+            "text": "Therefore, the validation is carried out using the amounts and beneficiaries of regular income support only."
+          }
+        },
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
+      }
+    },
+    {
+      "row_key": "a3_6_r14_bch_s_2022",
+      "role": "validation",
+      "concept": "ESSPROS family or child allowance, periodic cash benefit, all schemes",
+      "period": 2022,
+      "chronicle_record_ids": [
+        "eurostat.spr_exp_ffa.cy2022.cash_benefit_expenditure.be.cash_p_fam_all_be.expenditure"
+      ],
+      "benchmark_value": 7525520000,
+      "estimate": 7195000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD bch_s, Child benefits (bch_s): JRC EUROMOD country report 2026, table A3.6, row 14.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf",
+        "report_sha256": "f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45",
+        "table": "A3.6",
+        "table_row": 14,
+        "variable": "bch_s",
+        "simulated": "Y",
+        "pdf_page": 152,
+        "printed_value": "7,195",
+        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [],
+        "tag_evidence": {
+          "pdf_page": 149,
+          "source": "NBB",
+          "comments": "-"
+        },
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
+      }
+    },
+    {
+      "row_key": "a3_6_r14_bch_s_2023",
+      "role": "validation",
+      "concept": "ESSPROS family or child allowance, periodic cash benefit, all schemes",
+      "period": 2023,
+      "chronicle_record_ids": [
+        "eurostat.spr_exp_ffa.cy2023.cash_benefit_expenditure.be.cash_p_fam_all_be.expenditure"
+      ],
+      "benchmark_value": 8029190000,
+      "estimate": 7635000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD bch_s, Child benefits (bch_s): JRC EUROMOD country report 2026, table A3.6, row 14.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf",
+        "report_sha256": "f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45",
+        "table": "A3.6",
+        "table_row": 14,
+        "variable": "bch_s",
+        "simulated": "Y",
+        "pdf_page": 152,
+        "printed_value": "7,635",
+        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [],
+        "tag_evidence": {
+          "pdf_page": 149,
+          "source": "NBB",
+          "comments": "-"
+        },
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
+      }
+    },
+    {
+      "row_key": "a3_6_r14_bch_s_2024",
+      "role": "validation",
+      "concept": "ESSPROS family or child allowance, periodic cash benefit, all schemes",
+      "period": 2024,
+      "chronicle_record_ids": [
+        "eurostat.spr_exp_ffa.cy2024.cash_benefit_expenditure.be.cash_p_fam_all_be.expenditure"
+      ],
+      "benchmark_value": 8255690000,
+      "estimate": 7890000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD bch_s, Child benefits (bch_s): JRC EUROMOD country report 2026, table A3.6, row 14.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf",
+        "report_sha256": "f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45",
+        "table": "A3.6",
+        "table_row": 14,
+        "variable": "bch_s",
+        "simulated": "Y",
+        "pdf_page": 152,
+        "printed_value": "7,890",
+        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [],
+        "tag_evidence": {
+          "pdf_page": 149,
+          "source": "NBB",
+          "comments": "-"
+        },
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
+      }
+    }
+  ]
+}

@@ -1,10 +1,12 @@
 "use client";
 
+import { useId } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
 import { useCountry } from "@/components/layout/country-context";
 import {
+  countrySelectorOptions,
   isActive,
   navGroupsForCountry,
   navItemHref,
@@ -12,7 +14,7 @@ import {
 } from "@/components/layout/nav-items";
 import {
   countryRegistration,
-  selectableCountries,
+  isSelectableCountry,
 } from "@policyengine/calibration-tree/countries";
 
 export function NavSidebar({ onNavigate }: { onNavigate?: () => void } = {}) {
@@ -20,39 +22,40 @@ export function NavSidebar({ onNavigate }: { onNavigate?: () => void } = {}) {
   const { country, unconfiguredCountry, setCountry } = useCountry();
   const dataset = countryRegistration(country);
   const groups = navGroupsForCountry(country);
+  const selectId = useId();
   return (
     <div className="flex flex-col gap-5 py-5">
       <div className="px-3">
         {/* Labels and nav speak in the identity's mono voice (like the site's
             nav links and kickers); display and content inherit Inter. */}
-        <div className="font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground">
-          Dataset
-        </div>
-        <div
-          role="tablist"
-          aria-label="Country"
-          className="mt-1.5 inline-flex rounded-lg bg-muted p-0.5"
+        <label
+          htmlFor={selectId}
+          className="block font-mono text-[11px] font-medium uppercase tracking-[0.08em] text-muted-foreground"
         >
-          {selectableCountries().map((value) => {
-            const active = unconfiguredCountry == null && country === value;
-            return (
-              <button
-                key={value}
-                type="button"
-                role="tab"
-                aria-selected={active}
-                onClick={() => setCountry(value)}
-                className={`h-7 rounded-md px-3 font-mono text-xs font-medium transition-colors ${
-                  active
-                    ? "bg-background text-foreground shadow-sm"
-                    : "text-muted-foreground hover:text-foreground"
-                }`}
-              >
-                {value.toUpperCase()}
-              </button>
-            );
-          })}
-        </div>
+          Dataset
+        </label>
+        {/* A native select, so the list scales past a handful of countries
+            (EU countries register one by one) and phones get their own picker. */}
+        <select
+          id={selectId}
+          value={unconfiguredCountry == null ? country : ""}
+          onChange={(event) => {
+            const next = event.target.value;
+            if (isSelectableCountry(next)) setCountry(next);
+          }}
+          className="mt-1.5 block h-8 w-full rounded-md border border-border bg-card px-2 font-mono text-xs font-medium text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+        >
+          {unconfiguredCountry != null ? (
+            <option value="" disabled>
+              Choose a country
+            </option>
+          ) : null}
+          {countrySelectorOptions().map((option) => (
+            <option key={option.value} value={option.value}>
+              {option.label}
+            </option>
+          ))}
+        </select>
         <div className="mt-1.5 text-sm font-semibold text-foreground">
           {unconfiguredCountry != null ? "No dataset selected" : dataset.dataset_label}
         </div>

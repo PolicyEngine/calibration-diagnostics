@@ -9,6 +9,12 @@ from decimal import Decimal
 from pathlib import Path
 from typing import Any, Iterable
 
+from .adapters.precomputed_checkpoint import (
+    PUBLISHED_TOTALS_KIND,
+    silc_income_year_for_system_year,
+    validate_comparison,
+    validate_presentation,
+)
 from .contracts import CalibrationExposure, PeriodTreatment
 from .full_run import (
     exclude_facts_with_geography_ids,
@@ -42,6 +48,22 @@ DEFAULT_SOURCE_LABELS = {
         "EUROMOD BE_2025 on EU-SILC (JRC country report 2025)"
     ),
 }
+
+
+_MICROCOSM_SOURCE_ID_MARKERS = ("populace", "microcosm")
+
+
+def is_microcosm_source_id(source_id: str) -> bool:
+    """Whether a source ID names a Microcosm build.
+
+    Microcosm sources define the shared calibration sample; every other
+    source (for example a standalone EUROMOD-on-EU-SILC checkpoint) is
+    compared without one.  Deprecated artifact identifier: US bundles still
+    name the Microcosm source ``populace_*``.
+    """
+
+    lowered = source_id.lower()
+    return any(marker in lowered for marker in _MICROCOSM_SOURCE_ID_MARKERS)
 
 
 def _sha256(value: bytes) -> str:
@@ -179,6 +201,8 @@ def _source_cell(
     result: dict[str, Any] | None,
     score: dict[str, Any] | None,
     alignment: dict[str, Any] | None,
+    comparison: dict[str, Any] | None = None,
+    figure_labels: dict[str, str] | None = None,
 ) -> dict[str, Any]:
     cell: dict[str, Any] = {
         "status": capability["status"],
@@ -203,6 +227,7 @@ def _source_cell(
                 "standard_error": result.get("standard_error"),
                 "margin_of_error_90": result.get("margin_of_error_90"),
                 "estimate_basis": result.get("estimate_basis"),
+                "estimate_source": result.get("estimate_source"),
             }
         )
     if score is not None:
@@ -216,11 +241,61 @@ def _source_cell(
         )
     if alignment is not None:
         cell["alignment"] = alignment
-    return {
+    published = {
         key: value
         for key, value in cell.items()
         if value is not None and value != [] and value != {}
     }
+    # A figure from a reported-totals source (presentation kind
+    # published_totals) states its own input basis, credit, SILC income year
+    # and system year (see _figure_labels).  Cells of other sources, and
+    # cells without a figure, keep their bytes.
+    if figure_labels is not None and result is not None:
+        published.update(
+            {
+                key: value
+                for key, value in figure_labels.items()
+                if key != "policy_period" or "policy_period" not in published
+            }
+        )
+    # A checkpoint row's gap tags, their report evidence and comparator flags
+    # (see _row_annotations), merged after the empty-value filter: an empty
+    # gap_tags list says the report's cells, and any prose sentence recorded
+    # for the row, state no gap type, so it stays.  Cells without one keep
+    # their bytes.
+    if comparison is not None:
+        published.update(comparison)
+    return published
+
+
+def _labels_for_figure(
+    source_id: str, labels: dict[str, str], fact: Any
+) -> dict[str, str]:
+    """The labels one figure of a reported-totals source carries.
+
+    A checkpoint row's period is its facts' period (the adapter refuses any
+    other), and each row of a reported-totals checkpoint describes one
+    policy system year: the figure states that year, and the SILC income
+    year its source's presentation gives for it (a report may run its 2022
+    system on an earlier EU-SILC wave than its later systems).
+    """
+
+    figure = {**labels, "policy_period": fact.period.canonical}
+    if "silc_income_year" in labels:
+        if fact.period.kind != "calendar_year":
+            raise ValueError(
+                f"source {source_id} figure {fact.fact_key!r} has period "
+                f"{fact.period.canonical}, not a calendar system year"
+            )
+        try:
+            figure["silc_income_year"] = silc_income_year_for_system_year(
+                labels["silc_income_year"], int(fact.period.value)
+            )
+        except ValueError as error:
+            raise ValueError(
+                f"source {source_id} figure {fact.fact_key!r}: {error}"
+            ) from error
+    return figure
 
 
 def _fact_row(
@@ -230,6 +305,8 @@ def _fact_row(
     results: dict[tuple[str, str], dict[str, Any]],
     scores: dict[tuple[str, str], dict[str, Any]],
     alignments: dict[str, dict[str, Any]],
+    annotations: dict[tuple[str, str], dict[str, Any]] | None = None,
+    figure_labels: dict[str, dict[str, str]] | None = None,
 ) -> dict[str, Any]:
     cells: dict[str, Any] = {}
     for source_id in source_ids:
@@ -237,7 +314,19 @@ def _fact_row(
         result = results.get((source_id, fact.fact_key))
         score = scores.get((source_id, fact.fact_key))
         alignment = alignments.get(capability.get("alignment_id") or "")
-        cells[source_id] = _source_cell(capability, result, score, alignment)
+        labels = (figure_labels or {}).get(source_id)
+        cells[source_id] = _source_cell(
+            capability,
+            result,
+            score,
+            alignment,
+            (annotations or {}).get((source_id, fact.fact_key)),
+            (
+                _labels_for_figure(source_id, labels, fact)
+                if labels is not None and result is not None
+                else None
+            ),
+        )
     source_metadata = fact.source_metadata
     lineage = fact.lineage
     provenance = {
@@ -453,26 +542,24 @@ def _build_groups(
                 }
             )
     microcosm_source_ids = [
-        source_id
-        for source_id in source_ids
-        if any(name in source_id.lower() for name in ("populace", "microcosm"))
+        source_id for source_id in source_ids if is_microcosm_source_id(source_id)
     ]
-    if not microcosm_source_ids:
-        raise ValueError(
-            "frontend bundle requires a Microcosm source to define the "
-            "shared calibration sample"
-        )
     all_fact_keys = {fact.fact_key for fact in fact_values}
-    in_sample_fact_keys = {
-        row["fact_key"]
-        for source_id in microcosm_source_ids
-        for row in capabilities_by_source[source_id]
-        if row.get("calibration_exposure") == "direct_calibration_target"
-    }
-    sample_fact_keys = {
-        "in_sample": in_sample_fact_keys,
-        "out_of_sample": all_fact_keys - in_sample_fact_keys,
-    }
+    # Only a Microcosm source defines the shared calibration sample.  A bundle
+    # without one (for example standalone EUROMOD-on-EU-SILC sources) has no
+    # sample groups at all, rather than an empty in-sample partition.
+    sample_fact_keys: dict[str, set[str]] = {}
+    if microcosm_source_ids:
+        in_sample_fact_keys = {
+            row["fact_key"]
+            for source_id in microcosm_source_ids
+            for row in capabilities_by_source[source_id]
+            if row.get("calibration_exposure") == "direct_calibration_target"
+        }
+        sample_fact_keys = {
+            "in_sample": in_sample_fact_keys,
+            "out_of_sample": all_fact_keys - in_sample_fact_keys,
+        }
     # Deprecated artifact identifier: bundle v1 names the Microcosm calibration
     # partition with its published identifier.
     for sample, fact_keys in sample_fact_keys.items():
@@ -628,6 +715,160 @@ def _build_groups(
     return groups
 
 
+def _checkpoint_summaries(run_summary: dict[str, Any]) -> dict[str, dict[str, Any]]:
+    value = run_summary.get("precomputed_checkpoints", {})
+    if not isinstance(value, dict) or any(
+        not isinstance(row, dict) for row in value.values()
+    ):
+        raise ValueError("evaluation run has malformed precomputed_checkpoints")
+    return value
+
+
+def _checkpoint_presentation(
+    source_id: str, checkpoint: dict[str, Any]
+) -> dict[str, str] | None:
+    """Return a source's validated checkpoint presentation, or None."""
+
+    presentation = checkpoint.get("presentation")
+    if presentation is None:
+        return None
+    try:
+        return validate_presentation(presentation)
+    except ValueError as error:
+        raise ValueError(
+            f"source {source_id} has a malformed checkpoint presentation: "
+            f"{error}"
+        ) from error
+
+
+def _reports_published_totals(source_id: str, checkpoint: dict[str, Any]) -> bool:
+    """Whether a source's figures are totals reproduced from a published report.
+
+    Keyed on the presentation's ``kind``, not on the presence of a
+    presentation block: a source whose presentation declares no kind (for
+    example a Microcosm build that states its system year) is not one.
+    """
+
+    presentation = _checkpoint_presentation(source_id, checkpoint)
+    return presentation is not None and (
+        presentation.get("kind") == PUBLISHED_TOTALS_KIND
+    )
+
+
+def _source_presentation(
+    source_id: str, checkpoint: dict[str, Any]
+) -> dict[str, Any]:
+    """Return the checkpoint's display fields that a source summary carries."""
+
+    fields: dict[str, Any] = {}
+    presentation = _checkpoint_presentation(source_id, checkpoint)
+    if presentation is not None:
+        fields["presentation"] = presentation
+    provenance = checkpoint.get("provenance")
+    if provenance is not None:
+        if not isinstance(provenance, str) or not provenance.strip():
+            raise ValueError(f"source {source_id} has a malformed provenance")
+        # Only a checkpoint that carries presentation describes its source for
+        # display.  Run summaries recorded provenance for every checkpoint
+        # before that (the published Belgium run records the Microcosm-BE text
+        # for its EUROMOD source too), so their bundles leave it out and keep
+        # their bytes.
+        if presentation is not None:
+            # A source other than a Microcosm build describes itself: its
+            # provenance opens with its own input basis and never borrows a
+            # Microcosm build's text.
+            input_basis = presentation.get("input_basis")
+            if not is_microcosm_source_id(source_id) and (
+                input_basis is None
+                or not provenance.startswith(input_basis)
+                or "microcosm" in provenance.lower()
+            ):
+                raise ValueError(
+                    f"source {source_id} provenance must start with its "
+                    "presentation input_basis and must not describe a "
+                    "Microcosm build"
+                )
+            fields["provenance"] = provenance
+    return fields
+
+
+def _withholds_summary_measure(source_id: str, checkpoint: dict[str, Any]) -> bool:
+    """Whether a source's bundle leaves out its summary measures.
+
+    A reported-totals source (presentation kind ``published_totals``: report
+    totals, each compared one by one) gets no display score, mean gap or
+    performance buckets in summary.json or groups.json.  Keyed on the kind,
+    so runs whose checkpoints declare none (the US bundle, the published
+    Belgium run, a Microcosm build with presentation) keep their bytes and
+    their measures.
+    """
+
+    return _reports_published_totals(source_id, checkpoint)
+
+
+# The presentation fields every figure of a reported-totals source repeats.
+# validate_presentation requires each of them for kind published_totals.
+FIGURE_LABEL_PRESENTATION_FIELDS = ("input_basis", "credit", "silc_income_year")
+
+
+def _figure_labels(
+    checkpoint_summaries: dict[str, dict[str, Any]], source_ids: Iterable[str]
+) -> dict[str, dict[str, str]]:
+    """Return, per reported-totals source, the labels each figure carries.
+
+    Every cell with a figure from such a source repeats the source's input
+    basis and credit, and states the SILC income year of its own system year
+    (see _labels_for_figure), so a figure read on its own (one fact from the
+    API) still says what it is, whose it is and which survey income year it
+    rests on.
+    """
+
+    labels: dict[str, dict[str, str]] = {}
+    for source_id in source_ids:
+        checkpoint = checkpoint_summaries.get(source_id, {})
+        if not _reports_published_totals(source_id, checkpoint):
+            continue
+        presentation = _checkpoint_presentation(source_id, checkpoint) or {}
+        labels[source_id] = {
+            field: presentation[field]
+            for field in FIGURE_LABEL_PRESENTATION_FIELDS
+            if field in presentation
+        }
+    return labels
+
+
+def _row_annotations(
+    checkpoint_summaries: dict[str, dict[str, Any]],
+    source_ids: Iterable[str],
+    fact_keys: set[str],
+) -> dict[tuple[str, str], dict[str, Any]]:
+    """Return each checkpoint row's comparison object by bundle cell.
+
+    The run summary records them under
+    ``precomputed_checkpoints.<source_id>.row_annotations``, keyed by the
+    row's anchor fact key.
+    """
+
+    annotations: dict[tuple[str, str], dict[str, Any]] = {}
+    for source_id in source_ids:
+        value = checkpoint_summaries.get(source_id, {}).get("row_annotations")
+        if value is None:
+            continue
+        if not isinstance(value, dict) or not value:
+            raise ValueError(f"source {source_id} has malformed row_annotations")
+        for fact_key, comparison in value.items():
+            if fact_key not in fact_keys:
+                raise ValueError(
+                    f"source {source_id} row_annotations name fact "
+                    f"{fact_key!r}, which is not in the bundle"
+                )
+            annotations[(source_id, fact_key)] = validate_comparison(
+                comparison,
+                context=f"source {source_id} row annotation {fact_key!r}",
+            )
+    return annotations
+
+
 def _write_partition(path: Path, value: dict[str, Any]) -> dict[str, str]:
     content = _document(value)
     path.parent.mkdir(parents=True, exist_ok=True)
@@ -679,7 +920,37 @@ def publish_frontend_bundle(
     if len(alignment_by_id) != len(alignments_values):
         raise ValueError("evaluation run has duplicate alignment IDs")
 
-    labels = {**DEFAULT_SOURCE_LABELS, **(source_labels or {})}
+    checkpoint_summaries = _checkpoint_summaries(run_summary)
+    # A label passed here wins over the checkpoint's own label in the run
+    # summary, which wins over the built-in default.  For a checkpoint without
+    # presentation, which predates checkpoint labels in bundles, the built-in
+    # default still wins, so its run re-publishes byte for byte: the Belgium
+    # checkpoint builder writes "Microcosm-BE v04 × Axiom rules engine" where
+    # published Belgium bundles say "v0.4".
+    checkpoint_labels = {
+        source_id: row["label"]
+        for source_id, row in checkpoint_summaries.items()
+        if isinstance(row.get("label"), str)
+        and row["label"].strip()
+        and (
+            row.get("presentation") is not None
+            or source_id not in DEFAULT_SOURCE_LABELS
+        )
+    }
+    labels = {**DEFAULT_SOURCE_LABELS, **checkpoint_labels, **(source_labels or {})}
+    row_annotations = _row_annotations(
+        checkpoint_summaries,
+        source_ids,
+        {fact.fact_key for fact in facts},
+    )
+    figure_labels = _figure_labels(checkpoint_summaries, source_ids)
+    withheld_source_ids = {
+        source_id
+        for source_id in source_ids
+        if _withholds_summary_measure(
+            source_id, checkpoint_summaries.get(source_id, {})
+        )
+    }
     source_summaries: list[dict[str, Any]] = []
     for source_id in source_ids:
         source_capabilities = [
@@ -687,26 +958,37 @@ def publish_frontend_bundle(
         ]
         dataset_version, model_version = _source_versions(results, source_id)
         value = run_summary["sources"][source_id]
-        source_summaries.append(
-            {
-                "source_id": source_id,
-                "label": labels.get(source_id, _display_label(source_id)),
-                "source_type": source_capabilities[0]["source_type"],
-                "dataset_version": dataset_version,
-                "model_version": model_version,
-                "capability_count": value["capability_count"],
-                "result_count": value["result_count"],
-                "score": value["score"],
-                "performance_buckets": _performance_buckets(
-                    [row for row in scores_values if row["source_id"] == source_id],
-                    {row["fact_key"] for row in source_capabilities},
-                    total=len(source_capabilities),
-                ),
-                "capability_statuses": value["capability_statuses"],
-                "reason_codes": value["reason_codes"],
-                "period_treatments": value["period_treatments"],
-            }
-        )
+        withheld = source_id in withheld_source_ids
+        source_summary = {
+            "source_id": source_id,
+            "label": labels.get(source_id, _display_label(source_id)),
+            **_source_presentation(
+                source_id, checkpoint_summaries.get(source_id, {})
+            ),
+            "source_type": source_capabilities[0]["source_type"],
+            "dataset_version": dataset_version,
+            "model_version": model_version,
+            "capability_count": value["capability_count"],
+            "result_count": value["result_count"],
+            "score": (
+                {**value["score"], "display_score": None, "loss": None}
+                if withheld
+                else value["score"]
+            ),
+            "performance_buckets": _performance_buckets(
+                [row for row in scores_values if row["source_id"] == source_id],
+                {row["fact_key"] for row in source_capabilities},
+                total=len(source_capabilities),
+            ),
+            "capability_statuses": value["capability_statuses"],
+            "reason_codes": value["reason_codes"],
+            "period_treatments": value["period_treatments"],
+        }
+        # A reported-totals source publishes no gap-band summary either: its
+        # figures are compared one by one.
+        if withheld:
+            del source_summary["performance_buckets"]
+        source_summaries.append(source_summary)
 
     output.mkdir(parents=True)
     common = {
@@ -723,10 +1005,12 @@ def publish_frontend_bundle(
     }
     summary_partition = _write_partition(output / "summary.json", summary_document)
 
-    groups_document = {
-        **common,
-        "groups": _build_groups(facts, source_ids, capabilities, scores_values),
-    }
+    groups = _build_groups(facts, source_ids, capabilities, scores_values)
+    for group in groups:
+        for source_id in withheld_source_ids:
+            for field in ("display_score", "loss", "performance_buckets"):
+                group["sources"][source_id].pop(field)
+    groups_document = {**common, "groups": groups}
     groups_partition = _write_partition(output / "groups.json", groups_document)
 
     rows = [
@@ -737,6 +1021,8 @@ def publish_frontend_bundle(
             result_by_cell,
             score_by_cell,
             alignment_by_id,
+            row_annotations,
+            figure_labels,
         )
         for fact in sorted(facts, key=lambda item: item.fact_key)
     ]

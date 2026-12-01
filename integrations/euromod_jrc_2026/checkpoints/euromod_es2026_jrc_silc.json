@@ -1,0 +1,248 @@
+{
+  "schema_version": "microcosm_be.evaluation_source_checkpoint.v1",
+  "source_id": "euromod_es2026_jrc_silc",
+  "label": "EUROMOD J2.0+ on EU-SILC (JRC country report 2026)",
+  "engine": "EUROMOD J2.0+, tax-benefit systems 2022–2025",
+  "dataset": "EU-SILC 2023 (ES_2023_b1) and EU-SILC 2024 (ES_2024_b1), uprated (JRC input, not held)",
+  "jurisdiction": "ES",
+  "population_year": 2024,
+  "provenance": "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics. Published in the JRC EUROMOD Country Report – Spain 2022–2025 (2026), Annex 3, tables A3.4 and A3.6; input EU-SILC 2023 (ES_2023_b1) and EU-SILC 2024 (ES_2024_b1). Each total is compared with the Eurostat administrative total for the same concept and year.",
+  "presentation": {
+    "kind": "published_totals",
+    "input_basis": "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics.",
+    "system_year": "2022–2025 (one row per tax-benefit system year)",
+    "input_period": "EU-SILC 2023 (ES_2023_b1, income reference year 2022) and EU-SILC 2024 (ES_2024_b1, income reference year 2023); the report lists both and does not say which one feeds Annex 3, so the population year shown is the later one, 2024",
+    "silc_income_year": "2022 or 2023",
+    "credit": "EUROMOD J2.0+ figures published by the JRC and the Spanish EUROMOD national team in EUROMOD Country Report – Spain 2022–2025, Annex 3 (Publications Office of the European Union, 2026). © European Union, 2026, CC BY 4.0. Reproduced from the report; we did not run EUROMOD. Changes: rows selected, printed millions of euro restated in euro, and each total compared with a Eurostat administrative total.",
+    "acknowledgement": "The EUROMOD-on-EU-SILC figures here are reproduced from the published EUROMOD Country Reports (EUROMOD J2.0+, tax-benefit systems 2022–2025); we did not run EUROMOD to produce them. The Joint Research Centre (JRC) of the European Commission maintains, develops and manages EUROMOD with Eurostat and national teams in each EU country, and the model owes much to the Institute for Social and Economic Research (ISER) and to everyone who has contributed to it. The reproduced figures are the JRC's and the national teams'; we are responsible for selecting, restating and interpreting them here."
+  },
+  "benchmark_sources": [
+    "eurostat"
+  ],
+  "inputs": {
+    "cells_csv_sha256": "5325e402858a21fad12ef277c90e43d9bcdd4da71e9dce7f5e1d3e109ddcd130",
+    "mappings_sha256": "b56a1baff51025b7526ab3c75bc8d4f4bbab5b38e7e7bfc45628e2b823c8f41d",
+    "tags_sha256": "a98e1347d6cf8232999d4df374ddb2779aa2cddfdba32acbebe7d78cb92d0a84",
+    "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_ES.pdf",
+    "report_sha256": "57d022751a6f69959d0a8281300ce1b5aae7b539205ce78373039cffbeef2dde",
+    "chronicle_snapshot_id": "chronicle-260bf1de2f743fe3a9d7bc30"
+  },
+  "rows": [
+    {
+      "row_key": "a3_4_r09_ils_sicse_2022",
+      "role": "validation",
+      "concept": "Compulsory actual social contributions by the self-employed (D613CS)",
+      "period": 2022,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2022.household_tax_and_contribution_revenue.es.d613cs_es.revenue"
+      ],
+      "benchmark_value": 11795000000,
+      "estimate": 14963000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD ils_sicse, Self-employed Social Insurance Contributions (ils_sicse): JRC EUROMOD country report 2026, table A3.4, row 9. Income-list total with no printed flag; every component row under it is flagged Y.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_ES.pdf",
+        "report_sha256": "57d022751a6f69959d0a8281300ce1b5aae7b539205ce78373039cffbeef2dde",
+        "table": "A3.4",
+        "table_row": 9,
+        "variable": "ils_sicse",
+        "simulated": "not_printed",
+        "pdf_page": 262,
+        "printed_value": "14,963",
+        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [
+          "unsourced_external"
+        ],
+        "tag_evidence": {
+          "pdf_page": 260,
+          "source": "",
+          "comments": ""
+        },
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
+      }
+    },
+    {
+      "row_key": "a3_4_r09_ils_sicse_2023",
+      "role": "validation",
+      "concept": "Compulsory actual social contributions by the self-employed (D613CS)",
+      "period": 2023,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2023.household_tax_and_contribution_revenue.es.d613cs_es.revenue"
+      ],
+      "benchmark_value": 12369000000,
+      "estimate": 14551000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD ils_sicse, Self-employed Social Insurance Contributions (ils_sicse): JRC EUROMOD country report 2026, table A3.4, row 9. Income-list total with no printed flag; every component row under it is flagged Y.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_ES.pdf",
+        "report_sha256": "57d022751a6f69959d0a8281300ce1b5aae7b539205ce78373039cffbeef2dde",
+        "table": "A3.4",
+        "table_row": 9,
+        "variable": "ils_sicse",
+        "simulated": "not_printed",
+        "pdf_page": 262,
+        "printed_value": "14,551",
+        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [
+          "unsourced_external"
+        ],
+        "tag_evidence": {
+          "pdf_page": 260,
+          "source": "",
+          "comments": ""
+        },
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
+      }
+    },
+    {
+      "row_key": "a3_4_r09_ils_sicse_2024",
+      "role": "validation",
+      "concept": "Compulsory actual social contributions by the self-employed (D613CS)",
+      "period": 2024,
+      "chronicle_record_ids": [
+        "eurostat.gov_10a_taxag.cy2024.household_tax_and_contribution_revenue.es.d613cs_es.revenue"
+      ],
+      "benchmark_value": 12650000000,
+      "estimate": 14824000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD ils_sicse, Self-employed Social Insurance Contributions (ils_sicse): JRC EUROMOD country report 2026, table A3.4, row 9. Income-list total with no printed flag; every component row under it is flagged Y.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_ES.pdf",
+        "report_sha256": "57d022751a6f69959d0a8281300ce1b5aae7b539205ce78373039cffbeef2dde",
+        "table": "A3.4",
+        "table_row": 9,
+        "variable": "ils_sicse",
+        "simulated": "not_printed",
+        "pdf_page": 262,
+        "printed_value": "14,824",
+        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [
+          "unsourced_external"
+        ],
+        "tag_evidence": {
+          "pdf_page": 260,
+          "source": "",
+          "comments": ""
+        },
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
+      }
+    },
+    {
+      "row_key": "a3_6_r37_bunct_s_2022",
+      "role": "validation",
+      "concept": "ESSPROS full unemployment benefit, periodic cash benefit, all schemes",
+      "period": 2022,
+      "chronicle_record_ids": [
+        "eurostat.spr_exp_fun.cy2022.cash_benefit_expenditure.es.cash_p_une_full_es.expenditure"
+      ],
+      "benchmark_value": 14914320000,
+      "estimate": 11657000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD bunct_s, unemployment insurance (prestación por desempleo) (bunct_s): JRC EUROMOD country report 2026, table A3.6, row 37.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_ES.pdf",
+        "report_sha256": "57d022751a6f69959d0a8281300ce1b5aae7b539205ce78373039cffbeef2dde",
+        "table": "A3.6",
+        "table_row": 37,
+        "variable": "bunct_s",
+        "simulated": "Y",
+        "pdf_page": 274,
+        "printed_value": "11,657",
+        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [],
+        "tag_evidence": {
+          "pdf_page": 269,
+          "source": "Ministry of employment",
+          "comments": "Annual Yearbook. Unemployment benefits. PRD-1 tab"
+        },
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
+      }
+    },
+    {
+      "row_key": "a3_6_r37_bunct_s_2023",
+      "role": "validation",
+      "concept": "ESSPROS full unemployment benefit, periodic cash benefit, all schemes",
+      "period": 2023,
+      "chronicle_record_ids": [
+        "eurostat.spr_exp_fun.cy2023.cash_benefit_expenditure.es.cash_p_une_full_es.expenditure"
+      ],
+      "benchmark_value": 15603890000,
+      "estimate": 12438000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD bunct_s, unemployment insurance (prestación por desempleo) (bunct_s): JRC EUROMOD country report 2026, table A3.6, row 37.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_ES.pdf",
+        "report_sha256": "57d022751a6f69959d0a8281300ce1b5aae7b539205ce78373039cffbeef2dde",
+        "table": "A3.6",
+        "table_row": 37,
+        "variable": "bunct_s",
+        "simulated": "Y",
+        "pdf_page": 274,
+        "printed_value": "12,438",
+        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [],
+        "tag_evidence": {
+          "pdf_page": 269,
+          "source": "Ministry of employment",
+          "comments": "Annual Yearbook. Unemployment benefits. PRD-1 tab"
+        },
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
+      }
+    },
+    {
+      "row_key": "a3_6_r37_bunct_s_2024",
+      "role": "validation",
+      "concept": "ESSPROS full unemployment benefit, periodic cash benefit, all schemes",
+      "period": 2024,
+      "chronicle_record_ids": [
+        "eurostat.spr_exp_fun.cy2024.cash_benefit_expenditure.es.cash_p_une_full_es.expenditure"
+      ],
+      "benchmark_value": 16215120000,
+      "estimate": 12734000000,
+      "estimate_basis": "engine_simulated",
+      "unit": "eur",
+      "note": "EUROMOD bunct_s, unemployment insurance (prestación por desempleo) (bunct_s): JRC EUROMOD country report 2026, table A3.6, row 37.",
+      "estimate_source": {
+        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_ES.pdf",
+        "report_sha256": "57d022751a6f69959d0a8281300ce1b5aae7b539205ce78373039cffbeef2dde",
+        "table": "A3.6",
+        "table_row": 37,
+        "variable": "bunct_s",
+        "simulated": "Y",
+        "pdf_page": 274,
+        "printed_value": "12,734",
+        "printed_unit": "million national currency per year"
+      },
+      "comparison": {
+        "gap_tags": [],
+        "tag_evidence": {
+          "pdf_page": 269,
+          "source": "Ministry of employment",
+          "comments": "Annual Yearbook. Unemployment benefits. PRD-1 tab"
+        },
+        "external_survey_based_stated": false,
+        "external_scope_beyond_private_households_stated": false
+      }
+    }
+  ]
+}

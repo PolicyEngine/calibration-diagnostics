@@ -49,6 +49,10 @@ class EvaluationResult:
     standard_error: Decimal | None = None
     margin_of_error_90: Decimal | None = None
     estimate_basis: str = "executed_query"
+    # The published report cell behind a precomputed estimate.  Serialized
+    # rows leave the key out when it is None, so runs without it keep their
+    # estimate bytes and run IDs.
+    estimate_source: dict[str, Any] | None = None
 
     @classmethod
     def from_capability(
@@ -61,6 +65,7 @@ class EvaluationResult:
         standard_error: Decimal | None = None,
         margin_of_error_90: Decimal | None = None,
         estimate_basis: str = "executed_query",
+        estimate_source: dict[str, Any] | None = None,
     ) -> "EvaluationResult":
         return cls(
             snapshot_id=capability.snapshot_id,
@@ -86,6 +91,7 @@ class EvaluationResult:
             standard_error=standard_error,
             margin_of_error_90=margin_of_error_90,
             estimate_basis=estimate_basis,
+            estimate_source=estimate_source,
         )
 
 

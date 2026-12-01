@@ -2,6 +2,7 @@ import { AppShell } from "@/components/layout/app-shell";
 import { CountryNotConfiguredState } from "@/components/microcosm/country-not-configured";
 import { MicrocosmOverviewView } from "@/components/microcosm/microcosm-overview-view";
 import { publishedReleaseSelection } from "@/lib/microcosm/calibration-selection";
+import { redirectToCountryLanding } from "@/lib/microcosm/country-landing";
 import { countryParam } from "@policyengine/calibration-tree/countries";
 
 interface MicrocosmOverviewPageProps {
@@ -22,6 +23,9 @@ export default async function MicrocosmOverviewPage({
       </AppShell>
     );
   }
+  // A country without this page (one registered for cross-dataset results
+  // only) opens its own landing page instead of a release it will never have.
+  redirectToCountryLanding(country.country, "/microcosm");
 
   return (
     <AppShell>

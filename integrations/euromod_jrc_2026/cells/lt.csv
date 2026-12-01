@@ -1,0 +1,837 @@
+table,table_row,variable,row_label,row_kind,simulated,components_simulated,year,euromod_printed,external_printed,unit,pdf_page
+A3.1,1,yem,employment income (yem),component,N,,2022,"1,408","1,258",thousand persons,110
+A3.1,1,yem,employment income (yem),component,N,,2023,"1,414","1,289",thousand persons,110
+A3.1,1,yem,employment income (yem),component,N,,2024,"1,414","1,321",thousand persons,110
+A3.1,1,yem,employment income (yem),component,N,,2025,"1,414",,thousand persons,110
+A3.1,2,yse,self-employment income (yse),component,N,,2022,447,175,thousand persons,110
+A3.1,2,yse,self-employment income (yse),component,N,,2023,400,173,thousand persons,110
+A3.1,2,yse,self-employment income (yse),component,N,,2024,400,173,thousand persons,110
+A3.1,2,yse,self-employment income (yse),component,N,,2025,400,,thousand persons,110
+A3.1,3,yem01,(yem01),component,N,,2022,0,,thousand persons,110
+A3.1,3,yem01,(yem01),component,N,,2023,0,,thousand persons,110
+A3.1,3,yem01,(yem01),component,N,,2024,0,,thousand persons,110
+A3.1,3,yem01,(yem01),component,N,,2025,0,,thousand persons,110
+A3.1,4,yem02,(yem02),component,N,,2022,0,,thousand persons,110
+A3.1,4,yem02,(yem02),component,N,,2023,0,,thousand persons,110
+A3.1,4,yem02,(yem02),component,N,,2024,0,,thousand persons,110
+A3.1,4,yem02,(yem02),component,N,,2025,0,,thousand persons,110
+A3.1,5,yem04,(yem04),component,N,,2022,0,,thousand persons,110
+A3.1,5,yem04,(yem04),component,N,,2023,0,,thousand persons,110
+A3.1,5,yem04,(yem04),component,N,,2024,0,,thousand persons,110
+A3.1,5,yem04,(yem04),component,N,,2025,0,,thousand persons,110
+A3.1,6,yem44,(yem44),component,N,,2022,0,,thousand persons,110
+A3.1,6,yem44,(yem44),component,N,,2023,0,,thousand persons,110
+A3.1,6,yem44,(yem44),component,N,,2024,0,,thousand persons,110
+A3.1,6,yem44,(yem44),component,N,,2025,0,,thousand persons,110
+A3.1,7,yem60,(yem60),component,N,,2022,0,,thousand persons,110
+A3.1,7,yem60,(yem60),component,N,,2023,0,,thousand persons,110
+A3.1,7,yem60,(yem60),component,N,,2024,0,,thousand persons,110
+A3.1,7,yem60,(yem60),component,N,,2025,0,,thousand persons,110
+A3.1,8,yem89,(yem89),component,N,,2022,0,,thousand persons,110
+A3.1,8,yem89,(yem89),component,N,,2023,0,,thousand persons,110
+A3.1,8,yem89,(yem89),component,N,,2024,0,,thousand persons,110
+A3.1,8,yem89,(yem89),component,N,,2025,0,,thousand persons,110
+A3.1,9,yemnt,(yemnt),component,N,,2022,0,,thousand persons,110
+A3.1,9,yemnt,(yemnt),component,N,,2023,0,,thousand persons,110
+A3.1,9,yemnt,(yemnt),component,N,,2024,0,,thousand persons,110
+A3.1,9,yemnt,(yemnt),component,N,,2025,0,,thousand persons,110
+A3.1,10,yemfbnt,(yemfbnt),component,N,,2022,0,,thousand persons,110
+A3.1,10,yemfbnt,(yemfbnt),component,N,,2023,0,,thousand persons,110
+A3.1,10,yemfbnt,(yemfbnt),component,N,,2024,0,,thousand persons,110
+A3.1,10,yemfbnt,(yemfbnt),component,N,,2025,0,,thousand persons,110
+A3.1,11,tscerpi_s,employer SIC: pension (since 2019 only when floors applied) (tscerpi_s),component,Y,,2022,36,,thousand persons,110
+A3.1,11,tscerpi_s,employer SIC: pension (since 2019 only when floors applied) (tscerpi_s),component,Y,,2023,101,,thousand persons,110
+A3.1,11,tscerpi_s,employer SIC: pension (since 2019 only when floors applied) (tscerpi_s),component,Y,,2024,101,,thousand persons,110
+A3.1,11,tscerpi_s,employer SIC: pension (since 2019 only when floors applied) (tscerpi_s),component,Y,,2025,117,,thousand persons,110
+A3.1,12,tscersi_s,employer SIC: sickness & maternity (since 2019 only when floors applied) (tscersi_s),component,Y,,2022,36,,thousand persons,110
+A3.1,12,tscersi_s,employer SIC: sickness & maternity (since 2019 only when floors applied) (tscersi_s),component,Y,,2023,101,,thousand persons,110
+A3.1,12,tscersi_s,employer SIC: sickness & maternity (since 2019 only when floors applied) (tscersi_s),component,Y,,2024,101,,thousand persons,110
+A3.1,12,tscersi_s,employer SIC: sickness & maternity (since 2019 only when floors applied) (tscersi_s),component,Y,,2025,117,,thousand persons,110
+A3.1,13,tscerui_s,employer SIC: unemployment (tscerui_s),component,Y,,2022,"1,408",,thousand persons,110
+A3.1,13,tscerui_s,employer SIC: unemployment (tscerui_s),component,Y,,2023,"1,413",,thousand persons,110
+A3.1,13,tscerui_s,employer SIC: unemployment (tscerui_s),component,Y,,2024,"1,413",,thousand persons,110
+A3.1,13,tscerui_s,employer SIC: unemployment (tscerui_s),component,Y,,2025,"1,413",,thousand persons,110
+A3.1,14,tscerhl_s,employer SIC: health (since 2019 only when floors applied) (tscerhl_s),component,Y,,2022,36,,thousand persons,110
+A3.1,14,tscerhl_s,employer SIC: health (since 2019 only when floors applied) (tscerhl_s),component,Y,,2023,101,,thousand persons,110
+A3.1,14,tscerhl_s,employer SIC: health (since 2019 only when floors applied) (tscerhl_s),component,Y,,2024,101,,thousand persons,110
+A3.1,14,tscerhl_s,employer SIC: health (since 2019 only when floors applied) (tscerhl_s),component,Y,,2025,117,,thousand persons,110
+A3.1,15,tscerac_s,employer SIC: empl. injuries etc (tscerac_s),component,Y,,2022,"1,406",,thousand persons,110
+A3.1,15,tscerac_s,employer SIC: empl. injuries etc (tscerac_s),component,Y,,2023,"1,413",,thousand persons,110
+A3.1,15,tscerac_s,employer SIC: empl. injuries etc (tscerac_s),component,Y,,2024,"1,413",,thousand persons,110
+A3.1,15,tscerac_s,employer SIC: empl. injuries etc (tscerac_s),component,Y,,2025,"1,413",,thousand persons,110
+A3.1,16,tscersf_s,employer SIC: guarantee fund (tscersf_s),component,Y,,2022,"1,406",,thousand persons,110
+A3.1,16,tscersf_s,employer SIC: guarantee fund (tscersf_s),component,Y,,2023,"1,413",,thousand persons,110
+A3.1,16,tscersf_s,employer SIC: guarantee fund (tscersf_s),component,Y,,2024,"1,413",,thousand persons,110
+A3.1,16,tscersf_s,employer SIC: guarantee fund (tscersf_s),component,Y,,2025,"1,413",,thousand persons,110
+A3.1,17,tscerot_s,employer SIC: long-term employment (tscerot_s),component,Y,,2022,"1,406",,thousand persons,110
+A3.1,17,tscerot_s,employer SIC: long-term employment (tscerot_s),component,Y,,2023,"1,413",,thousand persons,110
+A3.1,17,tscerot_s,employer SIC: long-term employment (tscerot_s),component,Y,,2024,"1,413",,thousand persons,110
+A3.1,17,tscerot_s,employer SIC: long-term employment (tscerot_s),component,Y,,2025,"1,413",,thousand persons,110
+A3.1,18,yse27,(yse27),component,N,,2022,0,,thousand persons,110
+A3.1,18,yse27,(yse27),component,N,,2023,0,,thousand persons,110
+A3.1,18,yse27,(yse27),component,N,,2024,0,,thousand persons,110
+A3.1,18,yse27,(yse27),component,N,,2025,0,,thousand persons,110
+A3.1,19,yse39,(yse39),component,N,,2022,0,,thousand persons,110
+A3.1,19,yse39,(yse39),component,N,,2023,0,,thousand persons,110
+A3.1,19,yse39,(yse39),component,N,,2024,0,,thousand persons,110
+A3.1,19,yse39,(yse39),component,N,,2025,0,,thousand persons,110
+A3.1,20,yse51,(yse51),component,N,,2022,0,,thousand persons,110
+A3.1,20,yse51,(yse51),component,N,,2023,0,,thousand persons,110
+A3.1,20,yse51,(yse51),component,N,,2024,0,,thousand persons,110
+A3.1,20,yse51,(yse51),component,N,,2025,0,,thousand persons,110
+A3.1,21,yse52,(yse52),component,N,,2022,0,,thousand persons,110
+A3.1,21,yse52,(yse52),component,N,,2023,0,,thousand persons,110
+A3.1,21,yse52,(yse52),component,N,,2024,0,,thousand persons,110
+A3.1,21,yse52,(yse52),component,N,,2025,0,,thousand persons,110
+A3.1,22,yse61,(yse61),component,N,,2022,0,,thousand persons,110
+A3.1,22,yse61,(yse61),component,N,,2023,0,,thousand persons,110
+A3.1,22,yse61,(yse61),component,N,,2024,0,,thousand persons,110
+A3.1,22,yse61,(yse61),component,N,,2025,0,,thousand persons,110
+A3.1,23,yse62,(yse62),component,N,,2022,0,,thousand persons,110
+A3.1,23,yse62,(yse62),component,N,,2023,0,,thousand persons,110
+A3.1,23,yse62,(yse62),component,N,,2024,0,,thousand persons,110
+A3.1,23,yse62,(yse62),component,N,,2025,0,,thousand persons,110
+A3.1,24,yse77,(yse77),component,N,,2022,0,,thousand persons,110
+A3.1,24,yse77,(yse77),component,N,,2023,0,,thousand persons,110
+A3.1,24,yse77,(yse77),component,N,,2024,0,,thousand persons,110
+A3.1,24,yse77,(yse77),component,N,,2025,0,,thousand persons,110
+A3.1,25,yse88,(yse88),component,N,,2022,0,,thousand persons,110
+A3.1,25,yse88,(yse88),component,N,,2023,0,,thousand persons,110
+A3.1,25,yse88,(yse88),component,N,,2024,0,,thousand persons,110
+A3.1,25,yse88,(yse88),component,N,,2025,0,,thousand persons,110
+A3.1,26,yse9200,(yse9200),component,N,,2022,0,,thousand persons,110
+A3.1,26,yse9200,(yse9200),component,N,,2023,0,,thousand persons,110
+A3.1,26,yse9200,(yse9200),component,N,,2024,0,,thousand persons,110
+A3.1,26,yse9200,(yse9200),component,N,,2025,0,,thousand persons,110
+A3.1,27,yse9201,(yse9201),component,N,,2022,0,,thousand persons,111
+A3.1,27,yse9201,(yse9201),component,N,,2023,0,,thousand persons,111
+A3.1,27,yse9201,(yse9201),component,N,,2024,0,,thousand persons,111
+A3.1,27,yse9201,(yse9201),component,N,,2025,0,,thousand persons,111
+A3.1,28,yse93,(yse93),component,N,,2022,0,,thousand persons,111
+A3.1,28,yse93,(yse93),component,N,,2023,0,,thousand persons,111
+A3.1,28,yse93,(yse93),component,N,,2024,0,,thousand persons,111
+A3.1,28,yse93,(yse93),component,N,,2025,0,,thousand persons,111
+A3.1,29,yse96,(yse96),component,N,,2022,0,,thousand persons,111
+A3.1,29,yse96,(yse96),component,N,,2023,0,,thousand persons,111
+A3.1,29,yse96,(yse96),component,N,,2024,0,,thousand persons,111
+A3.1,29,yse96,(yse96),component,N,,2025,0,,thousand persons,111
+A3.1,30,ysent,(ysent),component,N,,2022,0,,thousand persons,111
+A3.1,30,ysent,(ysent),component,N,,2023,0,,thousand persons,111
+A3.1,30,ysent,(ysent),component,N,,2024,0,,thousand persons,111
+A3.1,30,ysent,(ysent),component,N,,2025,0,,thousand persons,111
+A3.1,31,yseag29,(yseag29),component,N,,2022,0,,thousand persons,111
+A3.1,31,yseag29,(yseag29),component,N,,2023,0,,thousand persons,111
+A3.1,31,yseag29,(yseag29),component,N,,2024,0,,thousand persons,111
+A3.1,31,yseag29,(yseag29),component,N,,2025,0,,thousand persons,111
+A3.1,32,yseag34,(yseag34),component,N,,2022,0,,thousand persons,111
+A3.1,32,yseag34,(yseag34),component,N,,2023,0,,thousand persons,111
+A3.1,32,yseag34,(yseag34),component,N,,2024,0,,thousand persons,111
+A3.1,32,yseag34,(yseag34),component,N,,2025,0,,thousand persons,111
+A3.1,33,yseag35,(yseag35),component,N,,2022,0,,thousand persons,111
+A3.1,33,yseag35,(yseag35),component,N,,2023,0,,thousand persons,111
+A3.1,33,yseag35,(yseag35),component,N,,2024,0,,thousand persons,111
+A3.1,33,yseag35,(yseag35),component,N,,2025,0,,thousand persons,111
+A3.1,34,xse35_s,(xse35_s),component,Y,,2022,0,,thousand persons,111
+A3.1,34,xse35_s,(xse35_s),component,Y,,2023,0,,thousand persons,111
+A3.1,34,xse35_s,(xse35_s),component,Y,,2024,0,,thousand persons,111
+A3.1,34,xse35_s,(xse35_s),component,Y,,2025,0,,thousand persons,111
+A3.1,35,yseagnt,(yseagnt),component,N,,2022,0,,thousand persons,111
+A3.1,35,yseagnt,(yseagnt),component,N,,2023,0,,thousand persons,111
+A3.1,35,yseagnt,(yseagnt),component,N,,2024,0,,thousand persons,111
+A3.1,35,yseagnt,(yseagnt),component,N,,2025,0,,thousand persons,111
+A3.1,36,xse92_s,(xse92_s),component,Y,,2022,0,,thousand persons,111
+A3.1,36,xse92_s,(xse92_s),component,Y,,2023,0,,thousand persons,111
+A3.1,36,xse92_s,(xse92_s),component,Y,,2024,0,,thousand persons,111
+A3.1,36,xse92_s,(xse92_s),component,Y,,2025,0,,thousand persons,111
+A3.1,37,xse93_s,(xse93_s),component,Y,,2022,0,,thousand persons,111
+A3.1,37,xse93_s,(xse93_s),component,Y,,2023,0,,thousand persons,111
+A3.1,37,xse93_s,(xse93_s),component,Y,,2024,0,,thousand persons,111
+A3.1,37,xse93_s,(xse93_s),component,Y,,2025,0,,thousand persons,111
+A3.1,38,xse96_s,(xse96_s),component,Y,,2022,0,,thousand persons,111
+A3.1,38,xse96_s,(xse96_s),component,Y,,2023,0,,thousand persons,111
+A3.1,38,xse96_s,(xse96_s),component,Y,,2024,0,,thousand persons,111
+A3.1,38,xse96_s,(xse96_s),component,Y,,2025,0,,thousand persons,111
+A3.1,39,ypp,private pension (ypp),component,N,,2022,10,,thousand persons,111
+A3.1,39,ypp,private pension (ypp),component,N,,2023,6,,thousand persons,111
+A3.1,39,ypp,private pension (ypp),component,N,,2024,6,,thousand persons,111
+A3.1,39,ypp,private pension (ypp),component,N,,2025,6,,thousand persons,111
+A3.1,40,yiy,investment income (yiy),component,N,,2022,282,,thousand persons,111
+A3.1,40,yiy,investment income (yiy),component,N,,2023,456,,thousand persons,111
+A3.1,40,yiy,investment income (yiy),component,N,,2024,456,,thousand persons,111
+A3.1,40,yiy,investment income (yiy),component,N,,2025,456,,thousand persons,111
+A3.1,41,ypr,income from property (ypr),component,N,,2022,180,,thousand persons,111
+A3.1,41,ypr,income from property (ypr),component,N,,2023,186,,thousand persons,111
+A3.1,41,ypr,income from property (ypr),component,N,,2024,186,,thousand persons,111
+A3.1,41,ypr,income from property (ypr),component,N,,2025,186,,thousand persons,111
+A3.1,42,yot,income of children under 16 (yot),component,N,,2022,1,,thousand persons,111
+A3.1,42,yot,income of children under 16 (yot),component,N,,2023,3,,thousand persons,111
+A3.1,42,yot,income of children under 16 (yot),component,N,,2024,3,,thousand persons,111
+A3.1,42,yot,income of children under 16 (yot),component,N,,2025,3,,thousand persons,111
+A3.1,43,ypt,private transfers received (ypt),component,N,,2022,58,,thousand persons,111
+A3.1,43,ypt,private transfers received (ypt),component,N,,2023,85,,thousand persons,111
+A3.1,43,ypt,private transfers received (ypt),component,N,,2024,85,,thousand persons,111
+A3.1,43,ypt,private transfers received (ypt),component,N,,2025,85,,thousand persons,111
+A3.1,44,xmp,maintenance payment (xmp),component,N,,2022,84,,thousand persons,111
+A3.1,44,xmp,maintenance payment (xmp),component,N,,2023,119,,thousand persons,111
+A3.1,44,xmp,maintenance payment (xmp),component,N,,2024,119,,thousand persons,111
+A3.1,44,xmp,maintenance payment (xmp),component,N,,2025,119,,thousand persons,111
+A3.1,45,yprrt23,(yprrt23),component,N,,2022,0,,thousand persons,111
+A3.1,45,yprrt23,(yprrt23),component,N,,2023,0,,thousand persons,111
+A3.1,45,yprrt23,(yprrt23),component,N,,2024,0,,thousand persons,111
+A3.1,45,yprrt23,(yprrt23),component,N,,2025,0,,thousand persons,111
+A3.1,46,ypr90,(ypr90),component,N,,2022,0,,thousand persons,111
+A3.1,46,ypr90,(ypr90),component,N,,2023,0,,thousand persons,111
+A3.1,46,ypr90,(ypr90),component,N,,2024,0,,thousand persons,111
+A3.1,46,ypr90,(ypr90),component,N,,2025,0,,thousand persons,111
+A3.1,47,ypr97,(ypr97),component,N,,2022,0,,thousand persons,111
+A3.1,47,ypr97,(ypr97),component,N,,2023,0,,thousand persons,111
+A3.1,47,ypr97,(ypr97),component,N,,2024,0,,thousand persons,111
+A3.1,47,ypr97,(ypr97),component,N,,2025,0,,thousand persons,111
+A3.1,48,xpr97_s,(xpr97_s),component,Y,,2022,0,,thousand persons,111
+A3.1,48,xpr97_s,(xpr97_s),component,Y,,2023,0,,thousand persons,111
+A3.1,48,xpr97_s,(xpr97_s),component,Y,,2024,0,,thousand persons,111
+A3.1,48,xpr97_s,(xpr97_s),component,Y,,2025,0,,thousand persons,111
+A3.1,49,yiy11,(yiy11),component,N,,2022,0,,thousand persons,111
+A3.1,49,yiy11,(yiy11),component,N,,2023,0,,thousand persons,111
+A3.1,49,yiy11,(yiy11),component,N,,2024,0,,thousand persons,111
+A3.1,49,yiy11,(yiy11),component,N,,2025,0,,thousand persons,111
+A3.1,50,yiy12,(yiy12),component,N,,2022,0,,thousand persons,111
+A3.1,50,yiy12,(yiy12),component,N,,2023,0,,thousand persons,111
+A3.1,50,yiy12,(yiy12),component,N,,2024,0,,thousand persons,111
+A3.1,50,yiy12,(yiy12),component,N,,2025,0,,thousand persons,111
+A3.1,51,yiy26,(yiy26),component,N,,2022,0,,thousand persons,111
+A3.1,51,yiy26,(yiy26),component,N,,2023,0,,thousand persons,111
+A3.1,51,yiy26,(yiy26),component,N,,2024,0,,thousand persons,111
+A3.1,51,yiy26,(yiy26),component,N,,2025,0,,thousand persons,111
+A3.1,52,yiy55,(yiy55),component,N,,2022,0,,thousand persons,111
+A3.1,52,yiy55,(yiy55),component,N,,2023,0,,thousand persons,111
+A3.1,52,yiy55,(yiy55),component,N,,2024,0,,thousand persons,111
+A3.1,52,yiy55,(yiy55),component,N,,2025,0,,thousand persons,111
+A3.1,53,yiy58,(yiy58),component,N,,2022,0,,thousand persons,111
+A3.1,53,yiy58,(yiy58),component,N,,2023,0,,thousand persons,111
+A3.1,53,yiy58,(yiy58),component,N,,2024,0,,thousand persons,111
+A3.1,53,yiy58,(yiy58),component,N,,2025,0,,thousand persons,111
+A3.1,54,yiy59,(yiy59),component,N,,2022,0,,thousand persons,111
+A3.1,54,yiy59,(yiy59),component,N,,2023,0,,thousand persons,111
+A3.1,54,yiy59,(yiy59),component,N,,2024,0,,thousand persons,111
+A3.1,54,yiy59,(yiy59),component,N,,2025,0,,thousand persons,111
+A3.1,55,yiy64,(yiy64),component,N,,2022,0,,thousand persons,111
+A3.1,55,yiy64,(yiy64),component,N,,2023,0,,thousand persons,111
+A3.1,55,yiy64,(yiy64),component,N,,2024,0,,thousand persons,111
+A3.1,55,yiy64,(yiy64),component,N,,2025,0,,thousand persons,111
+A3.1,56,yiy67,(yiy67),component,N,,2022,0,,thousand persons,111
+A3.1,56,yiy67,(yiy67),component,N,,2023,0,,thousand persons,111
+A3.1,56,yiy67,(yiy67),component,N,,2024,0,,thousand persons,111
+A3.1,56,yiy67,(yiy67),component,N,,2025,0,,thousand persons,111
+A3.1,57,x11,(x11),component,N,,2022,0,,thousand persons,111
+A3.1,57,x11,(x11),component,N,,2023,0,,thousand persons,111
+A3.1,57,x11,(x11),component,N,,2024,0,,thousand persons,111
+A3.1,57,x11,(x11),component,N,,2025,0,,thousand persons,111
+A3.1,58,x12,(x12),component,N,,2022,0,,thousand persons,111
+A3.1,58,x12,(x12),component,N,,2023,0,,thousand persons,111
+A3.1,58,x12,(x12),component,N,,2024,0,,thousand persons,111
+A3.1,58,x12,(x12),component,N,,2025,0,,thousand persons,111
+A3.1,59,yiynt,(yiynt),component,N,,2022,0,,thousand persons,111
+A3.1,59,yiynt,(yiynt),component,N,,2023,0,,thousand persons,111
+A3.1,59,yiynt,(yiynt),component,N,,2024,0,,thousand persons,111
+A3.1,59,yiynt,(yiynt),component,N,,2025,0,,thousand persons,111
+A3.1,60,ypp48,Taxable pension benefits from abroad (ypp48),component,N,,2022,0,,thousand persons,112
+A3.1,60,ypp48,Taxable pension benefits from abroad (ypp48),component,N,,2023,0,,thousand persons,112
+A3.1,60,ypp48,Taxable pension benefits from abroad (ypp48),component,N,,2024,0,,thousand persons,112
+A3.1,60,ypp48,Taxable pension benefits from abroad (ypp48),component,N,,2025,0,,thousand persons,112
+A3.1,61,ypp75,"Taxable part of benefits received under a life insurance contract, at expiry, which is in excess of life insurance premiums paid (ypp75)",component,N,,2022,0,,thousand persons,112
+A3.1,61,ypp75,"Taxable part of benefits received under a life insurance contract, at expiry, which is in excess of life insurance premiums paid (ypp75)",component,N,,2023,0,,thousand persons,112
+A3.1,61,ypp75,"Taxable part of benefits received under a life insurance contract, at expiry, which is in excess of life insurance premiums paid (ypp75)",component,N,,2024,0,,thousand persons,112
+A3.1,61,ypp75,"Taxable part of benefits received under a life insurance contract, at expiry, which is in excess of life insurance premiums paid (ypp75)",component,N,,2025,0,,thousand persons,112
+A3.1,62,ypp76,Taxable part of pension benefits received from a pension fund which is in excess of pension contributions paid to the fund (ypp76),component,N,,2022,0,,thousand persons,112
+A3.1,62,ypp76,Taxable part of pension benefits received from a pension fund which is in excess of pension contributions paid to the fund (ypp76),component,N,,2023,0,,thousand persons,112
+A3.1,62,ypp76,Taxable part of pension benefits received from a pension fund which is in excess of pension contributions paid to the fund (ypp76),component,N,,2024,0,,thousand persons,112
+A3.1,62,ypp76,Taxable part of pension benefits received from a pension fund which is in excess of pension contributions paid to the fund (ypp76),component,N,,2025,0,,thousand persons,112
+A3.1,63,yppnt,Untxable private pensions (annuities) (yppnt),component,N,,2022,0,,thousand persons,112
+A3.1,63,yppnt,Untxable private pensions (annuities) (yppnt),component,N,,2023,0,,thousand persons,112
+A3.1,63,yppnt,Untxable private pensions (annuities) (yppnt),component,N,,2024,0,,thousand persons,112
+A3.1,63,yppnt,Untxable private pensions (annuities) (yppnt),component,N,,2025,0,,thousand persons,112
+A3.1,64,yot31,(yot31),component,N,,2022,0,,thousand persons,112
+A3.1,64,yot31,(yot31),component,N,,2023,0,,thousand persons,112
+A3.1,64,yot31,(yot31),component,N,,2024,0,,thousand persons,112
+A3.1,64,yot31,(yot31),component,N,,2025,0,,thousand persons,112
+A3.1,65,yot41,(yot41),component,N,,2022,0,,thousand persons,112
+A3.1,65,yot41,(yot41),component,N,,2023,0,,thousand persons,112
+A3.1,65,yot41,(yot41),component,N,,2024,0,,thousand persons,112
+A3.1,65,yot41,(yot41),component,N,,2025,0,,thousand persons,112
+A3.1,66,yot42,(yot42),component,N,,2022,0,,thousand persons,112
+A3.1,66,yot42,(yot42),component,N,,2023,0,,thousand persons,112
+A3.1,66,yot42,(yot42),component,N,,2024,0,,thousand persons,112
+A3.1,66,yot42,(yot42),component,N,,2025,0,,thousand persons,112
+A3.1,67,yot43,(yot43),component,N,,2022,0,,thousand persons,112
+A3.1,67,yot43,(yot43),component,N,,2023,0,,thousand persons,112
+A3.1,67,yot43,(yot43),component,N,,2024,0,,thousand persons,112
+A3.1,67,yot43,(yot43),component,N,,2025,0,,thousand persons,112
+A3.1,68,yot46,(yot46),component,N,,2022,0,,thousand persons,112
+A3.1,68,yot46,(yot46),component,N,,2023,0,,thousand persons,112
+A3.1,68,yot46,(yot46),component,N,,2024,0,,thousand persons,112
+A3.1,68,yot46,(yot46),component,N,,2025,0,,thousand persons,112
+A3.1,69,yot70,(yot70),component,N,,2022,0,,thousand persons,112
+A3.1,69,yot70,(yot70),component,N,,2023,0,,thousand persons,112
+A3.1,69,yot70,(yot70),component,N,,2024,0,,thousand persons,112
+A3.1,69,yot70,(yot70),component,N,,2025,0,,thousand persons,112
+A3.1,70,yotnt,(yotnt),component,N,,2022,0,,thousand persons,112
+A3.1,70,yotnt,(yotnt),component,N,,2023,0,,thousand persons,112
+A3.1,70,yotnt,(yotnt),component,N,,2024,0,,thousand persons,112
+A3.1,70,yotnt,(yotnt),component,N,,2025,0,,thousand persons,112
+A3.2,1,yem,employment income (yem),component,N,,2022,"25,835","30,310",million national currency per year,116
+A3.2,1,yem,employment income (yem),component,N,,2023,"30,058","34,599",million national currency per year,116
+A3.2,1,yem,employment income (yem),component,N,,2024,"33,483","37,698",million national currency per year,116
+A3.2,1,yem,employment income (yem),component,N,,2025,"36,330",,million national currency per year,116
+A3.2,2,yse,self-employment income (yse),component,N,,2022,"4,046",,million national currency per year,116
+A3.2,2,yse,self-employment income (yse),component,N,,2023,"3,656",,million national currency per year,116
+A3.2,2,yse,self-employment income (yse),component,N,,2024,"4,036",,million national currency per year,116
+A3.2,2,yse,self-employment income (yse),component,N,,2025,"4,379",,million national currency per year,116
+A3.2,11,tscerpi_s,employer SIC: pension (since 2019 only when floors applied) (tscerpi_s),component,Y,,2022,3,,million national currency per year,116
+A3.2,11,tscerpi_s,employer SIC: pension (since 2019 only when floors applied) (tscerpi_s),component,Y,,2023,41,,million national currency per year,116
+A3.2,11,tscerpi_s,employer SIC: pension (since 2019 only when floors applied) (tscerpi_s),component,Y,,2024,45,,million national currency per year,116
+A3.2,11,tscerpi_s,employer SIC: pension (since 2019 only when floors applied) (tscerpi_s),component,Y,,2025,52,,million national currency per year,116
+A3.2,12,tscersi_s,employer SIC: sickness & maternity (since 2019 only when floors applied) (tscersi_s),component,Y,,2022,1,,million national currency per year,116
+A3.2,12,tscersi_s,employer SIC: sickness & maternity (since 2019 only when floors applied) (tscersi_s),component,Y,,2023,18,,million national currency per year,116
+A3.2,12,tscersi_s,employer SIC: sickness & maternity (since 2019 only when floors applied) (tscersi_s),component,Y,,2024,19,,million national currency per year,116
+A3.2,12,tscersi_s,employer SIC: sickness & maternity (since 2019 only when floors applied) (tscersi_s),component,Y,,2025,23,,million national currency per year,116
+A3.2,13,tscerui_s,employer SIC: unemployment (tscerui_s),component,Y,,2022,339,,million national currency per year,116
+A3.2,13,tscerui_s,employer SIC: unemployment (tscerui_s),component,Y,,2023,400,,million national currency per year,116
+A3.2,13,tscerui_s,employer SIC: unemployment (tscerui_s),component,Y,,2024,445,,million national currency per year,116
+A3.2,13,tscerui_s,employer SIC: unemployment (tscerui_s),component,Y,,2025,484,,million national currency per year,116
+A3.2,14,tscerhl_s,employer SIC: health (since 2019 only when floors applied) (tscerhl_s),component,Y,,2022,2,,million national currency per year,116
+A3.2,14,tscerhl_s,employer SIC: health (since 2019 only when floors applied) (tscerhl_s),component,Y,,2023,33,,million national currency per year,116
+A3.2,14,tscerhl_s,employer SIC: health (since 2019 only when floors applied) (tscerhl_s),component,Y,,2024,36,,million national currency per year,116
+A3.2,14,tscerhl_s,employer SIC: health (since 2019 only when floors applied) (tscerhl_s),component,Y,,2025,42,,million national currency per year,116
+A3.2,15,tscerac_s,employer SIC: empl. injuries etc (tscerac_s),component,Y,,2022,36,,million national currency per year,116
+A3.2,15,tscerac_s,employer SIC: empl. injuries etc (tscerac_s),component,Y,,2023,43,,million national currency per year,116
+A3.2,15,tscerac_s,employer SIC: empl. injuries etc (tscerac_s),component,Y,,2024,48,,million national currency per year,116
+A3.2,15,tscerac_s,employer SIC: empl. injuries etc (tscerac_s),component,Y,,2025,52,,million national currency per year,116
+A3.2,16,tscersf_s,employer SIC: guarantee fund (tscersf_s),component,Y,,2022,41,,million national currency per year,116
+A3.2,16,tscersf_s,employer SIC: guarantee fund (tscersf_s),component,Y,,2023,49,,million national currency per year,116
+A3.2,16,tscersf_s,employer SIC: guarantee fund (tscersf_s),component,Y,,2024,54,,million national currency per year,116
+A3.2,16,tscersf_s,employer SIC: guarantee fund (tscersf_s),component,Y,,2025,59,,million national currency per year,116
+A3.2,17,tscerot_s,employer SIC: long-term employment (tscerot_s),component,Y,,2022,41,,million national currency per year,116
+A3.2,17,tscerot_s,employer SIC: long-term employment (tscerot_s),component,Y,,2023,49,,million national currency per year,116
+A3.2,17,tscerot_s,employer SIC: long-term employment (tscerot_s),component,Y,,2024,54,,million national currency per year,116
+A3.2,17,tscerot_s,employer SIC: long-term employment (tscerot_s),component,Y,,2025,59,,million national currency per year,116
+A3.2,39,ypp,private pension (ypp),component,N,,2022,19,,million national currency per year,117
+A3.2,39,ypp,private pension (ypp),component,N,,2023,7,,million national currency per year,117
+A3.2,39,ypp,private pension (ypp),component,N,,2024,7,,million national currency per year,117
+A3.2,39,ypp,private pension (ypp),component,N,,2025,8,,million national currency per year,117
+A3.2,40,yiy,investment income (yiy),component,N,,2022,769,,million national currency per year,117
+A3.2,40,yiy,investment income (yiy),component,N,,2023,790,,million national currency per year,117
+A3.2,40,yiy,investment income (yiy),component,N,,2024,790,,million national currency per year,117
+A3.2,40,yiy,investment income (yiy),component,N,,2025,790,,million national currency per year,117
+A3.2,41,ypr,income from property (ypr),component,N,,2022,428,,million national currency per year,117
+A3.2,41,ypr,income from property (ypr),component,N,,2023,545,,million national currency per year,117
+A3.2,41,ypr,income from property (ypr),component,N,,2024,551,,million national currency per year,117
+A3.2,41,ypr,income from property (ypr),component,N,,2025,570,,million national currency per year,117
+A3.2,42,yot,income of children under 16 (yot),component,N,,2022,0,,million national currency per year,117
+A3.2,42,yot,income of children under 16 (yot),component,N,,2023,2,,million national currency per year,117
+A3.2,42,yot,income of children under 16 (yot),component,N,,2024,2,,million national currency per year,117
+A3.2,42,yot,income of children under 16 (yot),component,N,,2025,2,,million national currency per year,117
+A3.2,43,ypt,private transfers received (ypt),component,N,,2022,135,,million national currency per year,117
+A3.2,43,ypt,private transfers received (ypt),component,N,,2023,175,,million national currency per year,117
+A3.2,43,ypt,private transfers received (ypt),component,N,,2024,193,,million national currency per year,117
+A3.2,43,ypt,private transfers received (ypt),component,N,,2025,209,,million national currency per year,117
+A3.2,44,xmp,maintenance payment (xmp),component,N,,2022,180,,million national currency per year,117
+A3.2,44,xmp,maintenance payment (xmp),component,N,,2023,177,,million national currency per year,117
+A3.2,44,xmp,maintenance payment (xmp),component,N,,2024,196,,million national currency per year,117
+A3.2,44,xmp,maintenance payment (xmp),component,N,,2025,212,,million national currency per year,117
+A3.3,1,tin_s,personal income tax (asmens pajamu mokestis) (tin_s),component,Y,,2022,"1,512","1,729",thousand persons,119
+A3.3,1,tin_s,personal income tax (asmens pajamu mokestis) (tin_s),component,Y,,2023,"1,532","1,765",thousand persons,119
+A3.3,1,tin_s,personal income tax (asmens pajamu mokestis) (tin_s),component,Y,,2024,"1,522","1,792",thousand persons,119
+A3.3,1,tin_s,personal income tax (asmens pajamu mokestis) (tin_s),component,Y,,2025,"1,534",,thousand persons,119
+A3.3,2,tpr,property/wealth taxes | tpr (tpr),component,N,,2022,584,,thousand persons,119
+A3.3,2,tpr,property/wealth taxes | tpr (tpr),component,N,,2023,916,,thousand persons,119
+A3.3,2,tpr,property/wealth taxes | tpr (tpr),component,N,,2024,916,,thousand persons,119
+A3.3,2,tpr,property/wealth taxes | tpr (tpr),component,N,,2025,916,,thousand persons,119
+A3.3,3,tpr01,Tax on commericial immovable property (tpr01),component,N,,2022,0,,thousand persons,119
+A3.3,3,tpr01,Tax on commericial immovable property (tpr01),component,N,,2023,0,,thousand persons,119
+A3.3,3,tpr01,Tax on commericial immovable property (tpr01),component,N,,2024,0,,thousand persons,119
+A3.3,3,tpr01,Tax on commericial immovable property (tpr01),component,N,,2025,0,,thousand persons,119
+A3.3,4,tpr02,Tax on non-commericial immovable property (tpr02),component,N,,2022,0,,thousand persons,119
+A3.3,4,tpr02,Tax on non-commericial immovable property (tpr02),component,N,,2023,0,,thousand persons,119
+A3.3,4,tpr02,Tax on non-commericial immovable property (tpr02),component,N,,2024,0,,thousand persons,119
+A3.3,4,tpr02,Tax on non-commericial immovable property (tpr02),component,N,,2025,0,,thousand persons,119
+A3.3,5,twl01,Tax on land not used in agriculture (twl01),component,N,,2022,0,,thousand persons,119
+A3.3,5,twl01,Tax on land not used in agriculture (twl01),component,N,,2023,0,,thousand persons,119
+A3.3,5,twl01,Tax on land not used in agriculture (twl01),component,N,,2024,0,,thousand persons,119
+A3.3,5,twl01,Tax on land not used in agriculture (twl01),component,N,,2025,0,,thousand persons,119
+A3.3,6,twl02,Tax on land used in agriculture (twl02),component,N,,2022,0,,thousand persons,119
+A3.3,6,twl02,Tax on land used in agriculture (twl02),component,N,,2023,0,,thousand persons,119
+A3.3,6,twl02,Tax on land used in agriculture (twl02),component,N,,2024,0,,thousand persons,119
+A3.3,6,twl02,Tax on land used in agriculture (twl02),component,N,,2025,0,,thousand persons,119
+A3.3,7,ils_sicee,Employee Social Insurance Contributions (ils_sicee),aggregate,not_printed,Y,2022,"1,408","1,414",thousand persons,119
+A3.3,7,ils_sicee,Employee Social Insurance Contributions (ils_sicee),aggregate,not_printed,Y,2023,"1,414","1,430",thousand persons,119
+A3.3,7,ils_sicee,Employee Social Insurance Contributions (ils_sicee),aggregate,not_printed,Y,2024,"1,414","1,437",thousand persons,119
+A3.3,8,tsceepi_s,employee SIC: pension (tsceepi_s),component,Y,,2022,"1,408",,thousand persons,119
+A3.3,8,tsceepi_s,employee SIC: pension (tsceepi_s),component,Y,,2023,"1,414",,thousand persons,119
+A3.3,8,tsceepi_s,employee SIC: pension (tsceepi_s),component,Y,,2024,"1,414",,thousand persons,119
+A3.3,8,tsceepi_s,employee SIC: pension (tsceepi_s),component,Y,,2025,"1,414",,thousand persons,119
+A3.3,9,tsceesi_s,employee SIC: sickness & maternity (tsceesi_s),component,Y,,2022,"1,408",,thousand persons,119
+A3.3,9,tsceesi_s,employee SIC: sickness & maternity (tsceesi_s),component,Y,,2023,"1,413",,thousand persons,119
+A3.3,9,tsceesi_s,employee SIC: sickness & maternity (tsceesi_s),component,Y,,2024,"1,413",,thousand persons,119
+A3.3,9,tsceesi_s,employee SIC: sickness & maternity (tsceesi_s),component,Y,,2025,"1,413",,thousand persons,119
+A3.3,10,tsceehl_s,employee SIC: health (tsceehl_s),component,Y,,2022,"1,408",,thousand persons,119
+A3.3,10,tsceehl_s,employee SIC: health (tsceehl_s),component,Y,,2023,"1,414",,thousand persons,119
+A3.3,10,tsceehl_s,employee SIC: health (tsceehl_s),component,Y,,2024,"1,414",,thousand persons,119
+A3.3,10,tsceehl_s,employee SIC: health (tsceehl_s),component,Y,,2025,"1,414",,thousand persons,119
+A3.3,11,tpceepi_s,2nd pillar pension insurance contributions (tpceepi_s),component,Y,,2022,"1,227",,thousand persons,119
+A3.3,11,tpceepi_s,2nd pillar pension insurance contributions (tpceepi_s),component,Y,,2023,"1,215",,thousand persons,119
+A3.3,11,tpceepi_s,2nd pillar pension insurance contributions (tpceepi_s),component,Y,,2024,"1,228",,thousand persons,119
+A3.3,11,tpceepi_s,2nd pillar pension insurance contributions (tpceepi_s),component,Y,,2025,"1,228",,thousand persons,119
+A3.3,12,tscsepi_s,self-employed SIC: pension (socialinio draudimo imokos) (tscsepi_s),component,Y,,2022,348,,thousand persons,119
+A3.3,12,tscsepi_s,self-employed SIC: pension (socialinio draudimo imokos) (tscsepi_s),component,Y,,2023,316,,thousand persons,119
+A3.3,12,tscsepi_s,self-employed SIC: pension (socialinio draudimo imokos) (tscsepi_s),component,Y,,2024,316,,thousand persons,119
+A3.3,12,tscsepi_s,self-employed SIC: pension (socialinio draudimo imokos) (tscsepi_s),component,Y,,2025,316,,thousand persons,119
+A3.3,13,tscsehl_s,self-employed SIC: health (privalomojo sveikatos draudimo imokos) (tscsehl_s),component,Y,,2022,348,,thousand persons,119
+A3.3,13,tscsehl_s,self-employed SIC: health (privalomojo sveikatos draudimo imokos) (tscsehl_s),component,Y,,2023,316,,thousand persons,119
+A3.3,13,tscsehl_s,self-employed SIC: health (privalomojo sveikatos draudimo imokos) (tscsehl_s),component,Y,,2024,316,,thousand persons,119
+A3.3,13,tscsehl_s,self-employed SIC: health (privalomojo sveikatos draudimo imokos) (tscsehl_s),component,Y,,2025,316,,thousand persons,119
+A3.3,14,tscsesi_s,self-employed SIC: sickness/maternity (tscsesi_s),component,Y,,2022,304,,thousand persons,119
+A3.3,14,tscsesi_s,self-employed SIC: sickness/maternity (tscsesi_s),component,Y,,2023,269,,thousand persons,119
+A3.3,14,tscsesi_s,self-employed SIC: sickness/maternity (tscsesi_s),component,Y,,2024,269,,thousand persons,119
+A3.3,14,tscsesi_s,self-employed SIC: sickness/maternity (tscsesi_s),component,Y,,2025,269,,thousand persons,119
+A3.3,15,tpcsepi_s,2nd pillar pension insurance contributions (tpcsepi_s),component,Y,,2022,342,,thousand persons,119
+A3.3,15,tpcsepi_s,2nd pillar pension insurance contributions (tpcsepi_s),component,Y,,2023,318,,thousand persons,119
+A3.3,15,tpcsepi_s,2nd pillar pension insurance contributions (tpcsepi_s),component,Y,,2024,320,,thousand persons,119
+A3.3,15,tpcsepi_s,2nd pillar pension insurance contributions (tpcsepi_s),component,Y,,2025,320,,thousand persons,119
+A3.3,16,tscerpi_s,employer SIC: pension (since 2019 only when floors applied) (tscerpi_s),component,Y,,2022,36,,thousand persons,119
+A3.3,16,tscerpi_s,employer SIC: pension (since 2019 only when floors applied) (tscerpi_s),component,Y,,2023,101,,thousand persons,119
+A3.3,16,tscerpi_s,employer SIC: pension (since 2019 only when floors applied) (tscerpi_s),component,Y,,2024,101,,thousand persons,119
+A3.3,16,tscerpi_s,employer SIC: pension (since 2019 only when floors applied) (tscerpi_s),component,Y,,2025,117,,thousand persons,119
+A3.3,17,tscersi_s,employer SIC: sickness & maternity (since 2019 only when floors applied) (tscersi_s),component,Y,,2022,36,,thousand persons,119
+A3.3,17,tscersi_s,employer SIC: sickness & maternity (since 2019 only when floors applied) (tscersi_s),component,Y,,2023,101,,thousand persons,119
+A3.3,17,tscersi_s,employer SIC: sickness & maternity (since 2019 only when floors applied) (tscersi_s),component,Y,,2024,101,,thousand persons,119
+A3.3,17,tscersi_s,employer SIC: sickness & maternity (since 2019 only when floors applied) (tscersi_s),component,Y,,2025,117,,thousand persons,119
+A3.3,18,tscerui_s,employer SIC: unemployment (tscerui_s),component,Y,,2022,"1,408",,thousand persons,120
+A3.3,18,tscerui_s,employer SIC: unemployment (tscerui_s),component,Y,,2023,"1,413",,thousand persons,120
+A3.3,18,tscerui_s,employer SIC: unemployment (tscerui_s),component,Y,,2024,"1,413",,thousand persons,120
+A3.3,18,tscerui_s,employer SIC: unemployment (tscerui_s),component,Y,,2025,"1,413",,thousand persons,120
+A3.3,19,tscerhl_s,employer SIC: health (since 2019 only when floors applied) (tscerhl_s),component,Y,,2022,36,,thousand persons,120
+A3.3,19,tscerhl_s,employer SIC: health (since 2019 only when floors applied) (tscerhl_s),component,Y,,2023,101,,thousand persons,120
+A3.3,19,tscerhl_s,employer SIC: health (since 2019 only when floors applied) (tscerhl_s),component,Y,,2024,101,,thousand persons,120
+A3.3,19,tscerhl_s,employer SIC: health (since 2019 only when floors applied) (tscerhl_s),component,Y,,2025,117,,thousand persons,120
+A3.3,20,tscerac_s,employer SIC: empl. injuries etc (tscerac_s),component,Y,,2022,"1,406",,thousand persons,120
+A3.3,20,tscerac_s,employer SIC: empl. injuries etc (tscerac_s),component,Y,,2023,"1,413",,thousand persons,120
+A3.3,20,tscerac_s,employer SIC: empl. injuries etc (tscerac_s),component,Y,,2024,"1,413",,thousand persons,120
+A3.3,20,tscerac_s,employer SIC: empl. injuries etc (tscerac_s),component,Y,,2025,"1,413",,thousand persons,120
+A3.3,21,tscersf_s,employer SIC: guarantee fund (tscersf_s),component,Y,,2022,"1,406",,thousand persons,120
+A3.3,21,tscersf_s,employer SIC: guarantee fund (tscersf_s),component,Y,,2023,"1,413",,thousand persons,120
+A3.3,21,tscersf_s,employer SIC: guarantee fund (tscersf_s),component,Y,,2024,"1,413",,thousand persons,120
+A3.3,21,tscersf_s,employer SIC: guarantee fund (tscersf_s),component,Y,,2025,"1,413",,thousand persons,120
+A3.3,22,tscerot_s,employer SIC: long-term employment (tscerot_s),component,Y,,2022,"1,406",,thousand persons,120
+A3.3,22,tscerot_s,employer SIC: long-term employment (tscerot_s),component,Y,,2023,"1,413",,thousand persons,120
+A3.3,22,tscerot_s,employer SIC: long-term employment (tscerot_s),component,Y,,2024,"1,413",,thousand persons,120
+A3.3,22,tscerot_s,employer SIC: long-term employment (tscerot_s),component,Y,,2025,"1,413",,thousand persons,120
+A3.3,23,tscctpi_s,credited contributions: pension (tscctpi_s),component,Y,,2022,10,,thousand persons,120
+A3.3,23,tscctpi_s,credited contributions: pension (tscctpi_s),component,Y,,2023,9,,thousand persons,120
+A3.3,23,tscctpi_s,credited contributions: pension (tscctpi_s),component,Y,,2024,9,,thousand persons,120
+A3.3,23,tscctpi_s,credited contributions: pension (tscctpi_s),component,Y,,2025,9,,thousand persons,120
+A3.3,24,tscctui_s,credited contributions: unemployment (tscctui_s),component,Y,,2022,10,,thousand persons,120
+A3.3,24,tscctui_s,credited contributions: unemployment (tscctui_s),component,Y,,2023,9,,thousand persons,120
+A3.3,24,tscctui_s,credited contributions: unemployment (tscctui_s),component,Y,,2024,9,,thousand persons,120
+A3.3,24,tscctui_s,credited contributions: unemployment (tscctui_s),component,Y,,2025,9,,thousand persons,120
+A3.3,25,tsccthl_s,credited contributions: health (tsccthl_s),component,Y,,2022,"1,124",,thousand persons,120
+A3.3,25,tsccthl_s,credited contributions: health (tsccthl_s),component,Y,,2023,"1,197",,thousand persons,120
+A3.3,25,tsccthl_s,credited contributions: health (tsccthl_s),component,Y,,2024,"1,197",,thousand persons,120
+A3.3,25,tsccthl_s,credited contributions: health (tsccthl_s),component,Y,,2025,"1,197",,thousand persons,120
+A3.3,26,tpcctpi_s,credited 2nd pillar contributions by the state (tpcctpi_s),component,Y,,2022,"1,361",,thousand persons,120
+A3.3,26,tpcctpi_s,credited 2nd pillar contributions by the state (tpcctpi_s),component,Y,,2023,"1,351",,thousand persons,120
+A3.3,26,tpcctpi_s,credited 2nd pillar contributions by the state (tpcctpi_s),component,Y,,2024,"1,365",,thousand persons,120
+A3.3,26,tpcctpi_s,credited 2nd pillar contributions by the state (tpcctpi_s),component,Y,,2025,"1,365",,thousand persons,120
+A3.3,27,thl_s,compulsory health contributions (thl_s),component,Y,,2022,107,,thousand persons,120
+A3.3,27,thl_s,compulsory health contributions (thl_s),component,Y,,2023,121,,thousand persons,120
+A3.3,27,thl_s,compulsory health contributions (thl_s),component,Y,,2024,121,,thousand persons,120
+A3.3,27,thl_s,compulsory health contributions (thl_s),component,Y,,2025,121,,thousand persons,120
+A3.4,1,tin_s,personal income tax (asmens pajamu mokestis) (tin_s),component,Y,,2022,"4,958","5,118",million national currency per year,123
+A3.4,1,tin_s,personal income tax (asmens pajamu mokestis) (tin_s),component,Y,,2023,"5,677","5,700",million national currency per year,123
+A3.4,1,tin_s,personal income tax (asmens pajamu mokestis) (tin_s),component,Y,,2024,"6,352","6,309",million national currency per year,123
+A3.4,1,tin_s,personal income tax (asmens pajamu mokestis) (tin_s),component,Y,,2025,"6,980",,million national currency per year,123
+A3.4,2,tpr,property/wealth taxes | tpr (tpr),component,N,,2022,45,41,million national currency per year,123
+A3.4,2,tpr,property/wealth taxes | tpr (tpr),component,N,,2023,48,60,million national currency per year,123
+A3.4,2,tpr,property/wealth taxes | tpr (tpr),component,N,,2024,48,61,million national currency per year,123
+A3.4,2,tpr,property/wealth taxes | tpr (tpr),component,N,,2025,48,,million national currency per year,123
+A3.4,7,ils_sicee,Employee Social Insurance Contributions (ils_sicee),aggregate,not_printed,Y,2022,"5,629","5,091",million national currency per year,123
+A3.4,7,ils_sicee,Employee Social Insurance Contributions (ils_sicee),aggregate,not_printed,Y,2023,"6,630","5,814",million national currency per year,123
+A3.4,7,ils_sicee,Employee Social Insurance Contributions (ils_sicee),aggregate,not_printed,Y,2024,"7,394","6,474",million national currency per year,123
+A3.4,8,tsceepi_s,employee SIC: pension (tsceepi_s),component,Y,,2022,"2,207",,million national currency per year,123
+A3.4,8,tsceepi_s,employee SIC: pension (tsceepi_s),component,Y,,2023,"2,601",,million national currency per year,123
+A3.4,8,tsceepi_s,employee SIC: pension (tsceepi_s),component,Y,,2024,"2,898",,million national currency per year,123
+A3.4,8,tsceepi_s,employee SIC: pension (tsceepi_s),component,Y,,2025,"3,146",,million national currency per year,123
+A3.4,9,tsceesi_s,employee SIC: sickness & maternity (tsceesi_s),component,Y,,2022,962,,million national currency per year,123
+A3.4,9,tsceesi_s,employee SIC: sickness & maternity (tsceesi_s),component,Y,,2023,"1,133",,million national currency per year,123
+A3.4,9,tsceesi_s,employee SIC: sickness & maternity (tsceesi_s),component,Y,,2024,"1,263",,million national currency per year,123
+A3.4,9,tsceesi_s,employee SIC: sickness & maternity (tsceesi_s),component,Y,,2025,"1,371",,million national currency per year,123
+A3.4,10,tsceehl_s,employee SIC: health (tsceehl_s),component,Y,,2022,"1,803",,million national currency per year,123
+A3.4,10,tsceehl_s,employee SIC: health (tsceehl_s),component,Y,,2023,"2,098",,million national currency per year,123
+A3.4,10,tsceehl_s,employee SIC: health (tsceehl_s),component,Y,,2024,"2,337",,million national currency per year,123
+A3.4,10,tsceehl_s,employee SIC: health (tsceehl_s),component,Y,,2025,"2,536",,million national currency per year,123
+A3.4,11,tpceepi_s,2nd pillar pension insurance contributions (tpceepi_s),component,Y,,2022,656,,million national currency per year,123
+A3.4,11,tpceepi_s,2nd pillar pension insurance contributions (tpceepi_s),component,Y,,2023,798,,million national currency per year,123
+A3.4,11,tpceepi_s,2nd pillar pension insurance contributions (tpceepi_s),component,Y,,2024,896,,million national currency per year,123
+A3.4,11,tpceepi_s,2nd pillar pension insurance contributions (tpceepi_s),component,Y,,2025,973,,million national currency per year,123
+A3.4,12,ils_sicse,Self-employed Social Insurance Contributions (ils_sicse),aggregate,not_printed,Y,2022,546,265,million national currency per year,123
+A3.4,12,ils_sicse,Self-employed Social Insurance Contributions (ils_sicse),aggregate,not_printed,Y,2023,565,323,million national currency per year,123
+A3.4,12,ils_sicse,Self-employed Social Insurance Contributions (ils_sicse),aggregate,not_printed,Y,2024,625,357,million national currency per year,123
+A3.4,13,tscsepi_s,self-employed SIC: pension (socialinio draudimo imokos) (tscsepi_s),component,Y,,2022,212,,million national currency per year,123
+A3.4,13,tscsepi_s,self-employed SIC: pension (socialinio draudimo imokos) (tscsepi_s),component,Y,,2023,221,,million national currency per year,123
+A3.4,13,tscsepi_s,self-employed SIC: pension (socialinio draudimo imokos) (tscsepi_s),component,Y,,2024,245,,million national currency per year,123
+A3.4,13,tscsepi_s,self-employed SIC: pension (socialinio draudimo imokos) (tscsepi_s),component,Y,,2025,267,,million national currency per year,123
+A3.4,14,tscsehl_s,self-employed SIC: health (privalomojo sveikatos draudimo imokos) (tscsehl_s),component,Y,,2022,170,,million national currency per year,123
+A3.4,14,tscsehl_s,self-employed SIC: health (privalomojo sveikatos draudimo imokos) (tscsehl_s),component,Y,,2023,177,,million national currency per year,123
+A3.4,14,tscsehl_s,self-employed SIC: health (privalomojo sveikatos draudimo imokos) (tscsehl_s),component,Y,,2024,196,,million national currency per year,123
+A3.4,14,tscsehl_s,self-employed SIC: health (privalomojo sveikatos draudimo imokos) (tscsehl_s),component,Y,,2025,214,,million national currency per year,123
+A3.4,15,tscsesi_s,self-employed SIC: sickness/maternity (tscsesi_s),component,Y,,2022,80,,million national currency per year,123
+A3.4,15,tscsesi_s,self-employed SIC: sickness/maternity (tscsesi_s),component,Y,,2023,80,,million national currency per year,123
+A3.4,15,tscsesi_s,self-employed SIC: sickness/maternity (tscsesi_s),component,Y,,2024,88,,million national currency per year,123
+A3.4,15,tscsesi_s,self-employed SIC: sickness/maternity (tscsesi_s),component,Y,,2025,96,,million national currency per year,123
+A3.4,16,tpcsepi_s,2nd pillar pension insurance contributions (tpcsepi_s),component,Y,,2022,85,,million national currency per year,123
+A3.4,16,tpcsepi_s,2nd pillar pension insurance contributions (tpcsepi_s),component,Y,,2023,87,,million national currency per year,123
+A3.4,16,tpcsepi_s,2nd pillar pension insurance contributions (tpcsepi_s),component,Y,,2024,96,,million national currency per year,123
+A3.4,16,tpcsepi_s,2nd pillar pension insurance contributions (tpcsepi_s),component,Y,,2025,105,,million national currency per year,123
+A3.4,17,ils_sicer,Employer Social Insurance Contributions (ils_sicer),aggregate,not_printed,Y,2022,464,"1,102",million national currency per year,123
+A3.4,17,ils_sicer,Employer Social Insurance Contributions (ils_sicer),aggregate,not_printed,Y,2023,631,"1,252",million national currency per year,123
+A3.4,17,ils_sicer,Employer Social Insurance Contributions (ils_sicer),aggregate,not_printed,Y,2024,701,"1,365",million national currency per year,123
+A3.4,18,tscerpi_s,employer SIC: pension (since 2019 only when floors applied) (tscerpi_s),component,Y,,2022,3,,million national currency per year,123
+A3.4,18,tscerpi_s,employer SIC: pension (since 2019 only when floors applied) (tscerpi_s),component,Y,,2023,41,,million national currency per year,123
+A3.4,18,tscerpi_s,employer SIC: pension (since 2019 only when floors applied) (tscerpi_s),component,Y,,2024,45,,million national currency per year,123
+A3.4,18,tscerpi_s,employer SIC: pension (since 2019 only when floors applied) (tscerpi_s),component,Y,,2025,52,,million national currency per year,123
+A3.4,19,tscersi_s,employer SIC: sickness & maternity (since 2019 only when floors applied) (tscersi_s),component,Y,,2022,1,,million national currency per year,124
+A3.4,19,tscersi_s,employer SIC: sickness & maternity (since 2019 only when floors applied) (tscersi_s),component,Y,,2023,18,,million national currency per year,124
+A3.4,19,tscersi_s,employer SIC: sickness & maternity (since 2019 only when floors applied) (tscersi_s),component,Y,,2024,19,,million national currency per year,124
+A3.4,19,tscersi_s,employer SIC: sickness & maternity (since 2019 only when floors applied) (tscersi_s),component,Y,,2025,23,,million national currency per year,124
+A3.4,20,tscerui_s,employer SIC: unemployment (tscerui_s),component,Y,,2022,339,,million national currency per year,124
+A3.4,20,tscerui_s,employer SIC: unemployment (tscerui_s),component,Y,,2023,400,,million national currency per year,124
+A3.4,20,tscerui_s,employer SIC: unemployment (tscerui_s),component,Y,,2024,445,,million national currency per year,124
+A3.4,20,tscerui_s,employer SIC: unemployment (tscerui_s),component,Y,,2025,484,,million national currency per year,124
+A3.4,21,tscerhl_s,employer SIC: health (since 2019 only when floors applied) (tscerhl_s),component,Y,,2022,2,,million national currency per year,124
+A3.4,21,tscerhl_s,employer SIC: health (since 2019 only when floors applied) (tscerhl_s),component,Y,,2023,33,,million national currency per year,124
+A3.4,21,tscerhl_s,employer SIC: health (since 2019 only when floors applied) (tscerhl_s),component,Y,,2024,36,,million national currency per year,124
+A3.4,21,tscerhl_s,employer SIC: health (since 2019 only when floors applied) (tscerhl_s),component,Y,,2025,42,,million national currency per year,124
+A3.4,22,tscerac_s,employer SIC: empl. injuries etc (tscerac_s),component,Y,,2022,36,,million national currency per year,124
+A3.4,22,tscerac_s,employer SIC: empl. injuries etc (tscerac_s),component,Y,,2023,43,,million national currency per year,124
+A3.4,22,tscerac_s,employer SIC: empl. injuries etc (tscerac_s),component,Y,,2024,48,,million national currency per year,124
+A3.4,22,tscerac_s,employer SIC: empl. injuries etc (tscerac_s),component,Y,,2025,52,,million national currency per year,124
+A3.4,23,tscersf_s,employer SIC: guarantee fund (tscersf_s),component,Y,,2022,41,,million national currency per year,124
+A3.4,23,tscersf_s,employer SIC: guarantee fund (tscersf_s),component,Y,,2023,49,,million national currency per year,124
+A3.4,23,tscersf_s,employer SIC: guarantee fund (tscersf_s),component,Y,,2024,54,,million national currency per year,124
+A3.4,23,tscersf_s,employer SIC: guarantee fund (tscersf_s),component,Y,,2025,59,,million national currency per year,124
+A3.4,24,tscerot_s,employer SIC: long-term employment (tscerot_s),component,Y,,2022,41,,million national currency per year,124
+A3.4,24,tscerot_s,employer SIC: long-term employment (tscerot_s),component,Y,,2023,49,,million national currency per year,124
+A3.4,24,tscerot_s,employer SIC: long-term employment (tscerot_s),component,Y,,2024,54,,million national currency per year,124
+A3.4,24,tscerot_s,employer SIC: long-term employment (tscerot_s),component,Y,,2025,59,,million national currency per year,124
+A3.4,25,tscctpi_s,credited contributions: pension (tscctpi_s),component,Y,,2022,8,,million national currency per year,124
+A3.4,25,tscctpi_s,credited contributions: pension (tscctpi_s),component,Y,,2023,8,,million national currency per year,124
+A3.4,25,tscctpi_s,credited contributions: pension (tscctpi_s),component,Y,,2024,9,,million national currency per year,124
+A3.4,25,tscctpi_s,credited contributions: pension (tscctpi_s),component,Y,,2025,10,,million national currency per year,124
+A3.4,26,tscctui_s,credited contributions: unemployment (tscctui_s),component,Y,,2022,1,,million national currency per year,124
+A3.4,26,tscctui_s,credited contributions: unemployment (tscctui_s),component,Y,,2023,1,,million national currency per year,124
+A3.4,26,tscctui_s,credited contributions: unemployment (tscctui_s),component,Y,,2024,1,,million national currency per year,124
+A3.4,26,tscctui_s,credited contributions: unemployment (tscctui_s),component,Y,,2025,1,,million national currency per year,124
+A3.4,27,tsccthl_s,credited contributions: health (tsccthl_s),component,Y,,2022,687,,million national currency per year,124
+A3.4,27,tsccthl_s,credited contributions: health (tsccthl_s),component,Y,,2023,842,,million national currency per year,124
+A3.4,27,tsccthl_s,credited contributions: health (tsccthl_s),component,Y,,2024,926,,million national currency per year,124
+A3.4,27,tsccthl_s,credited contributions: health (tsccthl_s),component,Y,,2025,"1,040",,million national currency per year,124
+A3.4,28,tpcctpi_s,credited 2nd pillar contributions by the state (tpcctpi_s),component,Y,,2022,256,,million national currency per year,124
+A3.4,28,tpcctpi_s,credited 2nd pillar contributions by the state (tpcctpi_s),component,Y,,2023,380,,million national currency per year,124
+A3.4,28,tpcctpi_s,credited 2nd pillar contributions by the state (tpcctpi_s),component,Y,,2024,435,,million national currency per year,124
+A3.4,28,tpcctpi_s,credited 2nd pillar contributions by the state (tpcctpi_s),component,Y,,2025,488,,million national currency per year,124
+A3.4,29,thl_s,compulsory health contributions (thl_s),component,Y,,2022,66,,million national currency per year,124
+A3.4,29,thl_s,compulsory health contributions (thl_s),component,Y,,2023,85,,million national currency per year,124
+A3.4,29,thl_s,compulsory health contributions (thl_s),component,Y,,2024,94,,million national currency per year,124
+A3.4,29,thl_s,compulsory health contributions (thl_s),component,Y,,2025,105,,million national currency per year,124
+A3.5,1,boa,old age benefits (boa),component,N,,2022,633,664,thousand persons,125
+A3.5,1,boa,old age benefits (boa),component,N,,2023,643,673,thousand persons,125
+A3.5,1,boa,old age benefits (boa),component,N,,2024,643,677,thousand persons,125
+A3.5,1,boa,old age benefits (boa),component,N,,2025,643,,thousand persons,125
+A3.5,2,bdi,disability benefits (bdi),component,N,,2022,181,,thousand persons,125
+A3.5,2,bdi,disability benefits (bdi),component,N,,2023,204,,thousand persons,125
+A3.5,2,bdi,disability benefits (bdi),component,N,,2024,204,,thousand persons,125
+A3.5,2,bdi,disability benefits (bdi),component,N,,2025,204,,thousand persons,125
+A3.5,3,bsu,survivors' benefits (bsu),component,N,,2022,242,236,thousand persons,125
+A3.5,3,bsu,survivors' benefits (bsu),component,N,,2023,262,234,thousand persons,125
+A3.5,3,bsu,survivors' benefits (bsu),component,N,,2024,262,231,thousand persons,125
+A3.5,3,bsu,survivors' benefits (bsu),component,N,,2025,88,,thousand persons,125
+A3.5,4,byr,early retirement benefit (byr),component,N,,2022,9,7,thousand persons,125
+A3.5,4,byr,early retirement benefit (byr),component,N,,2023,7,8,thousand persons,125
+A3.5,4,byr,early retirement benefit (byr),component,N,,2024,7,8,thousand persons,125
+A3.5,4,byr,early retirement benefit (byr),component,N,,2025,7,,thousand persons,125
+A3.5,5,boa01_s,cuts/ compensations (boa01_s),component,Y,,2022,48,,thousand persons,125
+A3.5,5,boa01_s,cuts/ compensations (boa01_s),component,Y,,2023,94,,thousand persons,125
+A3.5,5,boa01_s,cuts/ compensations (boa01_s),component,Y,,2024,175,,thousand persons,125
+A3.5,5,boa01_s,cuts/ compensations (boa01_s),component,Y,,2025,104,,thousand persons,125
+A3.5,6,bdi01_s,cuts/ compensations (bdi01_s),component,Y,,2022,0,,thousand persons,125
+A3.5,6,bdi01_s,cuts/ compensations (bdi01_s),component,Y,,2023,0,,thousand persons,125
+A3.5,6,bdi01_s,cuts/ compensations (bdi01_s),component,Y,,2024,0,,thousand persons,125
+A3.5,6,bdi01_s,cuts/ compensations (bdi01_s),component,Y,,2025,0,,thousand persons,125
+A3.5,7,bsu01_s,cuts/ compensations (bsu01_s),component,Y,,2022,0,,thousand persons,125
+A3.5,7,bsu01_s,cuts/ compensations (bsu01_s),component,Y,,2023,0,,thousand persons,125
+A3.5,7,bsu01_s,cuts/ compensations (bsu01_s),component,Y,,2024,0,,thousand persons,125
+A3.5,7,bsu01_s,cuts/ compensations (bsu01_s),component,Y,,2025,0,,thousand persons,125
+A3.5,8,byr01_s,cuts/ compensations (byr01_s),component,Y,,2022,0,,thousand persons,125
+A3.5,8,byr01_s,cuts/ compensations (byr01_s),component,Y,,2023,0,,thousand persons,125
+A3.5,8,byr01_s,cuts/ compensations (byr01_s),component,Y,,2024,0,,thousand persons,125
+A3.5,8,byr01_s,cuts/ compensations (byr01_s),component,Y,,2025,0,,thousand persons,125
+A3.5,9,bho,housing allowances (bho),component,N,,2022,61,112,thousand persons,125
+A3.5,9,bho,housing allowances (bho),component,N,,2023,223,131,thousand persons,125
+A3.5,9,bho,housing allowances (bho),component,N,,2024,223,105,thousand persons,125
+A3.5,9,bho,housing allowances (bho),component,N,,2025,223,,thousand persons,125
+A3.5,10,bsa00_s,social benefit (socialine pasalpa) (bsa00_s),component,Y,,2022,58,65,thousand persons,125
+A3.5,10,bsa00_s,social benefit (socialine pasalpa) (bsa00_s),component,Y,,2023,66,69,thousand persons,125
+A3.5,10,bsa00_s,social benefit (socialine pasalpa) (bsa00_s),component,Y,,2024,66,69,thousand persons,125
+A3.5,10,bsa00_s,social benefit (socialine pasalpa) (bsa00_s),component,Y,,2025,75,,thousand persons,125
+A3.5,11,bsals,municipal and NGO support (savivaldybiu ir NVO parama) (bsals),component,N,,2022,75,33,thousand persons,125
+A3.5,11,bsals,municipal and NGO support (savivaldybiu ir NVO parama) (bsals),component,N,,2023,78,24,thousand persons,125
+A3.5,11,bsals,municipal and NGO support (savivaldybiu ir NVO parama) (bsals),component,N,,2024,78,20,thousand persons,125
+A3.5,11,bsals,municipal and NGO support (savivaldybiu ir NVO parama) (bsals),component,N,,2025,78,,thousand persons,125
+A3.5,12,bsaot,admin (bsaot),component,N,,2022,0,,thousand persons,125
+A3.5,12,bsaot,admin (bsaot),component,N,,2023,0,,thousand persons,125
+A3.5,12,bsaot,admin (bsaot),component,N,,2024,0,,thousand persons,125
+A3.5,12,bsaot,admin (bsaot),component,N,,2025,0,,thousand persons,125
+A3.5,13,bch00_s,additional child benefit (papildoma ismoka vaikui) (bch00_s),component,Y,,2022,121,63,thousand persons,125
+A3.5,13,bch00_s,additional child benefit (papildoma ismoka vaikui) (bch00_s),component,Y,,2023,126,85,thousand persons,125
+A3.5,13,bch00_s,additional child benefit (papildoma ismoka vaikui) (bch00_s),component,Y,,2024,126,84,thousand persons,125
+A3.5,13,bch00_s,additional child benefit (papildoma ismoka vaikui) (bch00_s),component,Y,,2025,147,,thousand persons,125
+A3.5,14,bch00_s,additional child benefit (papildoma ismoka vaikui) (bch00_s),component,Y,,2022,123,,thousand persons,125
+A3.5,14,bch00_s,additional child benefit (papildoma ismoka vaikui) (bch00_s),component,Y,,2023,127,,thousand persons,125
+A3.5,14,bch00_s,additional child benefit (papildoma ismoka vaikui) (bch00_s),component,Y,,2024,127,,thousand persons,125
+A3.5,14,bch00_s,additional child benefit (papildoma ismoka vaikui) (bch00_s),component,Y,,2025,149,,thousand persons,125
+A3.5,15,bchba_s,birth grant (vienkartine ismoka gimus vaikui) (bchba_s),component,Y,,2022,21,23,thousand persons,125
+A3.5,15,bchba_s,birth grant (vienkartine ismoka gimus vaikui) (bchba_s),component,Y,,2023,18,21,thousand persons,125
+A3.5,15,bchba_s,birth grant (vienkartine ismoka gimus vaikui) (bchba_s),component,Y,,2024,18,19,thousand persons,125
+A3.5,15,bchba_s,birth grant (vienkartine ismoka gimus vaikui) (bchba_s),component,Y,,2025,18,,thousand persons,125
+A3.5,16,bchmp_s,benefit for multiple birth families (ismoka gimus daugiau nei dviem vaikams) (bchmp_s),component,Y,,2022,0,2,thousand persons,125
+A3.5,16,bchmp_s,benefit for multiple birth families (ismoka gimus daugiau nei dviem vaikams) (bchmp_s),component,Y,,2023,0,1,thousand persons,125
+A3.5,16,bchmp_s,benefit for multiple birth families (ismoka gimus daugiau nei dviem vaikams) (bchmp_s),component,Y,,2024,0,1,thousand persons,125
+A3.5,16,bchmp_s,benefit for multiple birth families (ismoka gimus daugiau nei dviem vaikams) (bchmp_s),component,Y,,2025,0,,thousand persons,125
+A3.5,17,bmaed_s,student's childcare benefit (bmaed_s),component,Y,,2022,0,1,thousand persons,125
+A3.5,17,bmaed_s,student's childcare benefit (bmaed_s),component,Y,,2023,0,1,thousand persons,125
+A3.5,17,bmaed_s,student's childcare benefit (bmaed_s),component,Y,,2024,0,1,thousand persons,125
+A3.5,17,bmaed_s,student's childcare benefit (bmaed_s),component,Y,,2025,0,,thousand persons,125
+A3.5,18,bchnm_s,universal child benefit (universali vaiko ismoka) (bchnm_s),component,Y,,2022,339,329,thousand persons,125
+A3.5,18,bchnm_s,universal child benefit (universali vaiko ismoka) (bchnm_s),component,Y,,2023,350,381,thousand persons,125
+A3.5,18,bchnm_s,universal child benefit (universali vaiko ismoka) (bchnm_s),component,Y,,2024,350,375,thousand persons,125
+A3.5,18,bchnm_s,universal child benefit (universali vaiko ismoka) (bchnm_s),component,Y,,2025,350,,thousand persons,125
+A3.5,19,bchor,guardianship benefit (globos (rupybos) ismoka) (bchor),component,N,,2022,6,8,thousand persons,125
+A3.5,19,bchor,guardianship benefit (globos (rupybos) ismoka) (bchor),component,N,,2023,6,8,thousand persons,125
+A3.5,19,bchor,guardianship benefit (globos (rupybos) ismoka) (bchor),component,N,,2024,6,7,thousand persons,125
+A3.5,19,bchor,guardianship benefit (globos (rupybos) ismoka) (bchor),component,N,,2025,6,,thousand persons,125
+A3.5,20,bchot,admin (bchot),component,N,,2022,0,,thousand persons,125
+A3.5,20,bchot,admin (bchot),component,N,,2023,0,,thousand persons,125
+A3.5,20,bchot,admin (bchot),component,N,,2024,0,,thousand persons,125
+A3.5,20,bchot,admin (bchot),component,N,,2025,0,,thousand persons,125
+A3.5,21,bed,education-related allowances (bed),component,N,,2022,25,,thousand persons,125
+A3.5,21,bed,education-related allowances (bed),component,N,,2023,39,,thousand persons,125
+A3.5,21,bed,education-related allowances (bed),component,N,,2024,39,,thousand persons,125
+A3.5,21,bed,education-related allowances (bed),component,N,,2025,39,,thousand persons,125
+A3.5,22,bhl,sickness benefits (bhl),component,N,,2022,588,"1,238",thousand persons,125
+A3.5,22,bhl,sickness benefits (bhl),component,N,,2023,590,"1,047",thousand persons,125
+A3.5,22,bhl,sickness benefits (bhl),component,N,,2024,590,"1,035",thousand persons,125
+A3.5,22,bhl,sickness benefits (bhl),component,N,,2025,590,,thousand persons,125
+A3.5,23,bhl_s,sickness for childcare during Covid (bhl_s),component,Y,,2022,0,,thousand persons,125
+A3.5,23,bhl_s,sickness for childcare during Covid (bhl_s),component,Y,,2023,0,,thousand persons,125
+A3.5,23,bhl_s,sickness for childcare during Covid (bhl_s),component,Y,,2024,0,,thousand persons,125
+A3.5,23,bhl_s,sickness for childcare during Covid (bhl_s),component,Y,,2025,0,,thousand persons,125
+A3.5,24,bhl01_s,sickness benefits (bhl01_s),component,Y,,2022,0,,thousand persons,126
+A3.5,24,bhl01_s,sickness benefits (bhl01_s),component,Y,,2023,0,,thousand persons,126
+A3.5,24,bhl01_s,sickness benefits (bhl01_s),component,Y,,2024,0,,thousand persons,126
+A3.5,24,bhl01_s,sickness benefits (bhl01_s),component,Y,,2025,0,,thousand persons,126
+A3.5,25,bmaprnc_s,pregnancy grant (vienkartine ismoka nesciai moteriai) (bmaprnc_s),component,Y,,2022,6,3,thousand persons,126
+A3.5,25,bmaprnc_s,pregnancy grant (vienkartine ismoka nesciai moteriai) (bmaprnc_s),component,Y,,2023,4,3,thousand persons,126
+A3.5,25,bmaprnc_s,pregnancy grant (vienkartine ismoka nesciai moteriai) (bmaprnc_s),component,Y,,2024,4,3,thousand persons,126
+A3.5,25,bmaprnc_s,pregnancy grant (vienkartine ismoka nesciai moteriai) (bmaprnc_s),component,Y,,2025,4,,thousand persons,126
+A3.5,26,bmaprct_s,maternity leave benefit (motinystes ismoka) (bmaprct_s),component,Y,,2022,15,19,thousand persons,126
+A3.5,26,bmaprct_s,maternity leave benefit (motinystes ismoka) (bmaprct_s),component,Y,,2023,14,17,thousand persons,126
+A3.5,26,bmaprct_s,maternity leave benefit (motinystes ismoka) (bmaprct_s),component,Y,,2024,14,17,thousand persons,126
+A3.5,26,bmaprct_s,maternity leave benefit (motinystes ismoka) (bmaprct_s),component,Y,,2025,14,,thousand persons,126
+A3.5,27,bmact_s,childcare benefit (vaiko prieziuros ismoka) (bmact_s),component,Y,,2022,49,35,thousand persons,126
+A3.5,27,bmact_s,childcare benefit (vaiko prieziuros ismoka) (bmact_s),component,Y,,2023,44,34,thousand persons,126
+A3.5,27,bmact_s,childcare benefit (vaiko prieziuros ismoka) (bmact_s),component,Y,,2024,44,30,thousand persons,126
+A3.5,27,bmact_s,childcare benefit (vaiko prieziuros ismoka) (bmact_s),component,Y,,2025,44,,thousand persons,126
+A3.5,28,bplct_s,paternity leave benefit (tevystes ismoka) (bplct_s),component,Y,,2022,14,15,thousand persons,126
+A3.5,28,bplct_s,paternity leave benefit (tevystes ismoka) (bplct_s),component,Y,,2023,12,15,thousand persons,126
+A3.5,28,bplct_s,paternity leave benefit (tevystes ismoka) (bplct_s),component,Y,,2024,12,15,thousand persons,126
+A3.5,28,bplct_s,paternity leave benefit (tevystes ismoka) (bplct_s),component,Y,,2025,12,,thousand persons,126
+A3.5,29,bunct_s,unemployment insurance benefit (nedarbo draudimo ismoka) (bunct_s),component,Y,,2022,95,157,thousand persons,126
+A3.5,29,bunct_s,unemployment insurance benefit (nedarbo draudimo ismoka) (bunct_s),component,Y,,2023,164,153,thousand persons,126
+A3.5,29,bunct_s,unemployment insurance benefit (nedarbo draudimo ismoka) (bunct_s),component,Y,,2024,164,159,thousand persons,126
+A3.5,29,bunct_s,unemployment insurance benefit (nedarbo draudimo ismoka) (bunct_s),component,Y,,2025,164,,thousand persons,126
+A3.5,30,bunct01_s,long-term work benefit (bunct01_s),component,Y,,2022,9,,thousand persons,126
+A3.5,30,bunct01_s,long-term work benefit (bunct01_s),component,Y,,2023,33,,thousand persons,126
+A3.5,30,bunct01_s,long-term work benefit (bunct01_s),component,Y,,2024,33,,thousand persons,126
+A3.5,30,bunct01_s,long-term work benefit (bunct01_s),component,Y,,2025,33,,thousand persons,126
+A3.5,31,bunnc_s,temporary Covid-related instrument (bunnc_s),component,Y,,2022,0,,thousand persons,126
+A3.5,31,bunnc_s,temporary Covid-related instrument (bunnc_s),component,Y,,2023,0,,thousand persons,126
+A3.5,31,bunnc_s,temporary Covid-related instrument (bunnc_s),component,Y,,2024,0,,thousand persons,126
+A3.5,31,bunnc_s,temporary Covid-related instrument (bunnc_s),component,Y,,2025,0,,thousand persons,126
+A3.5,32,yunsv,severance pay (yunsv),component,N,,2022,108,,thousand persons,126
+A3.5,32,yunsv,severance pay (yunsv),component,N,,2023,39,,thousand persons,126
+A3.5,32,yunsv,severance pay (yunsv),component,N,,2024,39,,thousand persons,126
+A3.5,32,yunsv,severance pay (yunsv),component,N,,2025,39,,thousand persons,126
+A3.5,33,ysemc_s,Covid compensation for the self-employed (ysemc_s),component,Y,,2022,0,,thousand persons,126
+A3.5,33,ysemc_s,Covid compensation for the self-employed (ysemc_s),component,Y,,2023,0,,thousand persons,126
+A3.5,33,ysemc_s,Covid compensation for the self-employed (ysemc_s),component,Y,,2024,0,,thousand persons,126
+A3.5,33,ysemc_s,Covid compensation for the self-employed (ysemc_s),component,Y,,2025,0,,thousand persons,126
+A3.5,34,bwkmcee1_s,wage compensation paid by the state (bwkmcee1_s),component,Y,,2022,0,,thousand persons,126
+A3.5,34,bwkmcee1_s,wage compensation paid by the state (bwkmcee1_s),component,Y,,2023,0,,thousand persons,126
+A3.5,34,bwkmcee1_s,wage compensation paid by the state (bwkmcee1_s),component,Y,,2024,0,,thousand persons,126
+A3.5,34,bwkmcee1_s,wage compensation paid by the state (bwkmcee1_s),component,Y,,2025,0,,thousand persons,126
+A3.5,35,bwkmcee2_s,wage compensation paid by the state (bwkmcee2_s),component,Y,,2022,0,,thousand persons,126
+A3.5,35,bwkmcee2_s,wage compensation paid by the state (bwkmcee2_s),component,Y,,2023,0,,thousand persons,126
+A3.5,35,bwkmcee2_s,wage compensation paid by the state (bwkmcee2_s),component,Y,,2024,0,,thousand persons,126
+A3.5,35,bwkmcee2_s,wage compensation paid by the state (bwkmcee2_s),component,Y,,2025,0,,thousand persons,126
+A3.5,36,bsg_s,benefit for a single person (bsg_s),component,Y,,2022,278,,thousand persons,126
+A3.5,36,bsg_s,benefit for a single person (bsg_s),component,Y,,2023,316,,thousand persons,126
+A3.5,36,bsg_s,benefit for a single person (bsg_s),component,Y,,2024,316,,thousand persons,126
+A3.5,36,bsg_s,benefit for a single person (bsg_s),component,Y,,2025,490,,thousand persons,126
+A3.5,37,bunct02,Partial employment benefit: admin (bunct02),component,N,,2022,0,,thousand persons,126
+A3.5,37,bunct02,Partial employment benefit: admin (bunct02),component,N,,2023,0,,thousand persons,126
+A3.5,37,bunct02,Partial employment benefit: admin (bunct02),component,N,,2024,0,,thousand persons,126
+A3.5,37,bunct02,Partial employment benefit: admin (bunct02),component,N,,2025,0,,thousand persons,126
+A3.5,38,bhl03,Sickness benefits payed by employer (bhl03),component,N,,2022,0,,thousand persons,126
+A3.5,38,bhl03,Sickness benefits payed by employer (bhl03),component,N,,2023,0,,thousand persons,126
+A3.5,38,bhl03,Sickness benefits payed by employer (bhl03),component,N,,2024,0,,thousand persons,126
+A3.5,38,bhl03,Sickness benefits payed by employer (bhl03),component,N,,2025,0,,thousand persons,126
+A3.5,39,bed45,private education grants from not closely related entities (bed45),component,N,,2022,0,,thousand persons,126
+A3.5,39,bed45,private education grants from not closely related entities (bed45),component,N,,2023,0,,thousand persons,126
+A3.5,39,bed45,private education grants from not closely related entities (bed45),component,N,,2024,0,,thousand persons,126
+A3.5,39,bed45,private education grants from not closely related entities (bed45),component,N,,2025,0,,thousand persons,126
+A3.5,40,bed47,education grants from closely related entities (taxable) (bed47),component,N,,2022,0,,thousand persons,126
+A3.5,40,bed47,education grants from closely related entities (taxable) (bed47),component,N,,2023,0,,thousand persons,126
+A3.5,40,bed47,education grants from closely related entities (taxable) (bed47),component,N,,2024,0,,thousand persons,126
+A3.5,40,bed47,education grants from closely related entities (taxable) (bed47),component,N,,2025,0,,thousand persons,126
+A3.5,41,bednt,education grants from closely related entities (non-taxable) (bednt),component,N,,2022,0,,thousand persons,126
+A3.5,41,bednt,education grants from closely related entities (non-taxable) (bednt),component,N,,2023,0,,thousand persons,126
+A3.5,41,bednt,education grants from closely related entities (non-taxable) (bednt),component,N,,2024,0,,thousand persons,126
+A3.5,41,bednt,education grants from closely related entities (non-taxable) (bednt),component,N,,2025,0,,thousand persons,126
+A3.6,1,boa,old age benefits (boa),component,N,,2022,"3,748","4,297",million national currency per year,129
+A3.6,1,boa,old age benefits (boa),component,N,,2023,"4,292","4,832",million national currency per year,129
+A3.6,1,boa,old age benefits (boa),component,N,,2024,"4,750",,million national currency per year,129
+A3.6,1,boa,old age benefits (boa),component,N,,2025,"5,328",,million national currency per year,129
+A3.6,2,bdi,disability benefits (bdi),component,N,,2022,640,665,million national currency per year,129
+A3.6,2,bdi,disability benefits (bdi),component,N,,2023,888,691,million national currency per year,129
+A3.6,2,bdi,disability benefits (bdi),component,N,,2024,973,,million national currency per year,129
+A3.6,2,bdi,disability benefits (bdi),component,N,,2025,"1,091",,million national currency per year,129
+A3.6,3,bsu,survivors' benefits (bsu),component,N,,2022,155,222,million national currency per year,129
+A3.6,3,bsu,survivors' benefits (bsu),component,N,,2023,202,234,million national currency per year,129
+A3.6,3,bsu,survivors' benefits (bsu),component,N,,2024,223,,million national currency per year,129
+A3.6,3,bsu,survivors' benefits (bsu),component,N,,2025,150,,million national currency per year,129
+A3.6,4,byr,early retirement benefit (byr),component,N,,2022,28,32,million national currency per year,129
+A3.6,4,byr,early retirement benefit (byr),component,N,,2023,29,39,million national currency per year,129
+A3.6,4,byr,early retirement benefit (byr),component,N,,2024,32,45,million national currency per year,129
+A3.6,4,byr,early retirement benefit (byr),component,N,,2025,36,,million national currency per year,129
+A3.6,5,boa01_s,cuts/ compensations (boa01_s),component,Y,,2022,29,,million national currency per year,129
+A3.6,5,boa01_s,cuts/ compensations (boa01_s),component,Y,,2023,44,,million national currency per year,129
+A3.6,5,boa01_s,cuts/ compensations (boa01_s),component,Y,,2024,108,,million national currency per year,129
+A3.6,5,boa01_s,cuts/ compensations (boa01_s),component,Y,,2025,64,,million national currency per year,129
+A3.6,6,bdi01_s,cuts/ compensations (bdi01_s),component,Y,,2022,0,,million national currency per year,129
+A3.6,6,bdi01_s,cuts/ compensations (bdi01_s),component,Y,,2023,0,,million national currency per year,129
+A3.6,6,bdi01_s,cuts/ compensations (bdi01_s),component,Y,,2024,0,,million national currency per year,129
+A3.6,6,bdi01_s,cuts/ compensations (bdi01_s),component,Y,,2025,0,,million national currency per year,129
+A3.6,7,bsu01_s,cuts/ compensations (bsu01_s),component,Y,,2022,0,,million national currency per year,129
+A3.6,7,bsu01_s,cuts/ compensations (bsu01_s),component,Y,,2023,0,,million national currency per year,129
+A3.6,7,bsu01_s,cuts/ compensations (bsu01_s),component,Y,,2024,0,,million national currency per year,129
+A3.6,7,bsu01_s,cuts/ compensations (bsu01_s),component,Y,,2025,0,,million national currency per year,129
+A3.6,8,byr01_s,cuts/ compensations (byr01_s),component,Y,,2022,0,,million national currency per year,129
+A3.6,8,byr01_s,cuts/ compensations (byr01_s),component,Y,,2023,0,,million national currency per year,129
+A3.6,8,byr01_s,cuts/ compensations (byr01_s),component,Y,,2024,0,,million national currency per year,129
+A3.6,8,byr01_s,cuts/ compensations (byr01_s),component,Y,,2025,0,,million national currency per year,129
+A3.6,9,bho,housing allowances (bho),component,N,,2022,8,73,million national currency per year,129
+A3.6,9,bho,housing allowances (bho),component,N,,2023,70,134,million national currency per year,129
+A3.6,9,bho,housing allowances (bho),component,N,,2024,80,70,million national currency per year,129
+A3.6,9,bho,housing allowances (bho),component,N,,2025,87,,million national currency per year,129
+A3.6,10,bsa00_s,social benefit (socialine pasalpa) (bsa00_s),component,Y,,2022,135,90,million national currency per year,129
+A3.6,10,bsa00_s,social benefit (socialine pasalpa) (bsa00_s),component,Y,,2023,142,111,million national currency per year,129
+A3.6,10,bsa00_s,social benefit (socialine pasalpa) (bsa00_s),component,Y,,2024,160,114,million national currency per year,129
+A3.6,10,bsa00_s,social benefit (socialine pasalpa) (bsa00_s),component,Y,,2025,229,,million national currency per year,129
+A3.6,11,bsals,municipal and NGO support (savivaldybiu ir NVO parama) (bsals),component,N,,2022,17,8,million national currency per year,129
+A3.6,11,bsals,municipal and NGO support (savivaldybiu ir NVO parama) (bsals),component,N,,2023,19,7,million national currency per year,129
+A3.6,11,bsals,municipal and NGO support (savivaldybiu ir NVO parama) (bsals),component,N,,2024,20,6,million national currency per year,129
+A3.6,11,bsals,municipal and NGO support (savivaldybiu ir NVO parama) (bsals),component,N,,2025,26,,million national currency per year,129
+A3.6,13,bch00_s,additional child benefit (papildoma ismoka vaikui) (bch00_s),component,Y,,2022,125,80,million national currency per year,129
+A3.6,13,bch00_s,additional child benefit (papildoma ismoka vaikui) (bch00_s),component,Y,,2023,141,90,million national currency per year,129
+A3.6,13,bch00_s,additional child benefit (papildoma ismoka vaikui) (bch00_s),component,Y,,2024,158,100,million national currency per year,129
+A3.6,13,bch00_s,additional child benefit (papildoma ismoka vaikui) (bch00_s),component,Y,,2025,228,,million national currency per year,129
+A3.6,14,bch00_s,additional child benefit (papildoma ismoka vaikui) (bch00_s),component,Y,,2022,125,,million national currency per year,129
+A3.6,14,bch00_s,additional child benefit (papildoma ismoka vaikui) (bch00_s),component,Y,,2023,141,,million national currency per year,129
+A3.6,14,bch00_s,additional child benefit (papildoma ismoka vaikui) (bch00_s),component,Y,,2024,158,,million national currency per year,129
+A3.6,14,bch00_s,additional child benefit (papildoma ismoka vaikui) (bch00_s),component,Y,,2025,228,,million national currency per year,129
+A3.6,15,bchba_s,birth grant (vienkartine ismoka gimus vaikui) (bchba_s),component,Y,,2022,10,11,million national currency per year,129
+A3.6,15,bchba_s,birth grant (vienkartine ismoka gimus vaikui) (bchba_s),component,Y,,2023,10,11,million national currency per year,129
+A3.6,15,bchba_s,birth grant (vienkartine ismoka gimus vaikui) (bchba_s),component,Y,,2024,11,12,million national currency per year,129
+A3.6,15,bchba_s,birth grant (vienkartine ismoka gimus vaikui) (bchba_s),component,Y,,2025,14,,million national currency per year,129
+A3.6,16,bchmp_s,benefit for multiple birth families (ismoka gimus daugiau nei dviem vaikams) (bchmp_s),component,Y,,2022,0,2,million national currency per year,129
+A3.6,16,bchmp_s,benefit for multiple birth families (ismoka gimus daugiau nei dviem vaikams) (bchmp_s),component,Y,,2023,0,2,million national currency per year,129
+A3.6,16,bchmp_s,benefit for multiple birth families (ismoka gimus daugiau nei dviem vaikams) (bchmp_s),component,Y,,2024,0,2,million national currency per year,129
+A3.6,16,bchmp_s,benefit for multiple birth families (ismoka gimus daugiau nei dviem vaikams) (bchmp_s),component,Y,,2025,0,,million national currency per year,129
+A3.6,17,bmaed_s,student's childcare benefit (bmaed_s),component,Y,,2022,0,2,million national currency per year,129
+A3.6,17,bmaed_s,student's childcare benefit (bmaed_s),component,Y,,2023,0,3,million national currency per year,129
+A3.6,17,bmaed_s,student's childcare benefit (bmaed_s),component,Y,,2024,0,3,million national currency per year,129
+A3.6,17,bmaed_s,student's childcare benefit (bmaed_s),component,Y,,2025,0,,million national currency per year,129
+A3.6,18,bchnm_s,universal child benefit (universali vaiko ismoka) (bchnm_s),component,Y,,2022,494,482,million national currency per year,129
+A3.6,18,bchnm_s,universal child benefit (universali vaiko ismoka) (bchnm_s),component,Y,,2023,561,541,million national currency per year,129
+A3.6,18,bchnm_s,universal child benefit (universali vaiko ismoka) (bchnm_s),component,Y,,2024,630,597,million national currency per year,129
+A3.6,18,bchnm_s,universal child benefit (universali vaiko ismoka) (bchnm_s),component,Y,,2025,802,,million national currency per year,129
+A3.6,19,bchor,guardianship benefit (globos (rupybos) ismoka) (bchor),component,N,,2022,14,21,million national currency per year,129
+A3.6,19,bchor,guardianship benefit (globos (rupybos) ismoka) (bchor),component,N,,2023,13,25,million national currency per year,129
+A3.6,19,bchor,guardianship benefit (globos (rupybos) ismoka) (bchor),component,N,,2024,13,27,million national currency per year,129
+A3.6,19,bchor,guardianship benefit (globos (rupybos) ismoka) (bchor),component,N,,2025,13,,million national currency per year,129
+A3.6,21,bed,education-related allowances (bed),component,N,,2022,19,,million national currency per year,129
+A3.6,21,bed,education-related allowances (bed),component,N,,2023,41,,million national currency per year,129
+A3.6,21,bed,education-related allowances (bed),component,N,,2024,41,,million national currency per year,129
+A3.6,21,bed,education-related allowances (bed),component,N,,2025,41,,million national currency per year,129
+A3.6,22,bhl,sickness benefits (bhl),component,N,,2022,580,431,million national currency per year,129
+A3.6,22,bhl,sickness benefits (bhl),component,N,,2023,552,437,million national currency per year,129
+A3.6,22,bhl,sickness benefits (bhl),component,N,,2024,609,505,million national currency per year,129
+A3.6,22,bhl,sickness benefits (bhl),component,N,,2025,661,,million national currency per year,129
+A3.6,23,bhl_s,sickness for childcare during Covid (bhl_s),component,Y,,2022,0,,million national currency per year,129
+A3.6,23,bhl_s,sickness for childcare during Covid (bhl_s),component,Y,,2023,0,,million national currency per year,129
+A3.6,23,bhl_s,sickness for childcare during Covid (bhl_s),component,Y,,2024,0,,million national currency per year,129
+A3.6,23,bhl_s,sickness for childcare during Covid (bhl_s),component,Y,,2025,0,,million national currency per year,129
+A3.6,25,bmaprnc_s,pregnancy grant (vienkartine ismoka nesciai moteriai) (bmaprnc_s),component,Y,,2022,2,1,million national currency per year,130
+A3.6,25,bmaprnc_s,pregnancy grant (vienkartine ismoka nesciai moteriai) (bmaprnc_s),component,Y,,2023,1,1,million national currency per year,130
+A3.6,25,bmaprnc_s,pregnancy grant (vienkartine ismoka nesciai moteriai) (bmaprnc_s),component,Y,,2024,1,1,million national currency per year,130
+A3.6,25,bmaprnc_s,pregnancy grant (vienkartine ismoka nesciai moteriai) (bmaprnc_s),component,Y,,2025,2,,million national currency per year,130
+A3.6,26,bmaprct_s,maternity leave benefit (motinystes ismoka) (bmaprct_s),component,Y,,2022,98,94,million national currency per year,130
+A3.6,26,bmaprct_s,maternity leave benefit (motinystes ismoka) (bmaprct_s),component,Y,,2023,71,99,million national currency per year,130
+A3.6,26,bmaprct_s,maternity leave benefit (motinystes ismoka) (bmaprct_s),component,Y,,2024,80,105,million national currency per year,130
+A3.6,26,bmaprct_s,maternity leave benefit (motinystes ismoka) (bmaprct_s),component,Y,,2025,88,,million national currency per year,130
+A3.6,27,bmact_s,childcare benefit (vaiko prieziuros ismoka) (bmact_s),component,Y,,2022,299,283,million national currency per year,130
+A3.6,27,bmact_s,childcare benefit (vaiko prieziuros ismoka) (bmact_s),component,Y,,2023,264,316,million national currency per year,130
+A3.6,27,bmact_s,childcare benefit (vaiko prieziuros ismoka) (bmact_s),component,Y,,2024,300,333,million national currency per year,130
+A3.6,27,bmact_s,childcare benefit (vaiko prieziuros ismoka) (bmact_s),component,Y,,2025,337,,million national currency per year,130
+A3.6,28,bplct_s,paternity leave benefit (tevystes ismoka) (bplct_s),component,Y,,2022,27,21,million national currency per year,130
+A3.6,28,bplct_s,paternity leave benefit (tevystes ismoka) (bplct_s),component,Y,,2023,26,22,million national currency per year,130
+A3.6,28,bplct_s,paternity leave benefit (tevystes ismoka) (bplct_s),component,Y,,2024,28,24,million national currency per year,130
+A3.6,28,bplct_s,paternity leave benefit (tevystes ismoka) (bplct_s),component,Y,,2025,31,,million national currency per year,130
+A3.6,29,bunct_s,unemployment insurance benefit (nedarbo draudimo ismoka) (bunct_s),component,Y,,2022,190,297,million national currency per year,130
+A3.6,29,bunct_s,unemployment insurance benefit (nedarbo draudimo ismoka) (bunct_s),component,Y,,2023,451,387,million national currency per year,130
+A3.6,29,bunct_s,unemployment insurance benefit (nedarbo draudimo ismoka) (bunct_s),component,Y,,2024,506,467,million national currency per year,130
+A3.6,29,bunct_s,unemployment insurance benefit (nedarbo draudimo ismoka) (bunct_s),component,Y,,2025,560,,million national currency per year,130
+A3.6,30,bunct01_s,long-term work benefit (bunct01_s),component,Y,,2022,9,,million national currency per year,130
+A3.6,30,bunct01_s,long-term work benefit (bunct01_s),component,Y,,2023,44,,million national currency per year,130
+A3.6,30,bunct01_s,long-term work benefit (bunct01_s),component,Y,,2024,50,,million national currency per year,130
+A3.6,30,bunct01_s,long-term work benefit (bunct01_s),component,Y,,2025,55,,million national currency per year,130
+A3.6,31,bunnc_s,temporary Covid-related instrument (bunnc_s),component,Y,,2022,0,,million national currency per year,130
+A3.6,31,bunnc_s,temporary Covid-related instrument (bunnc_s),component,Y,,2023,0,,million national currency per year,130
+A3.6,31,bunnc_s,temporary Covid-related instrument (bunnc_s),component,Y,,2024,0,,million national currency per year,130
+A3.6,31,bunnc_s,temporary Covid-related instrument (bunnc_s),component,Y,,2025,0,,million national currency per year,130
+A3.6,32,yunsv,severance pay (yunsv),component,N,,2022,214,380,million national currency per year,130
+A3.6,32,yunsv,severance pay (yunsv),component,N,,2023,175,440,million national currency per year,130
+A3.6,32,yunsv,severance pay (yunsv),component,N,,2024,194,531,million national currency per year,130
+A3.6,32,yunsv,severance pay (yunsv),component,N,,2025,210,,million national currency per year,130
+A3.6,33,ysemc_s,Covid compensation for the self-employed (ysemc_s),component,Y,,2022,0,,million national currency per year,130
+A3.6,33,ysemc_s,Covid compensation for the self-employed (ysemc_s),component,Y,,2023,0,,million national currency per year,130
+A3.6,33,ysemc_s,Covid compensation for the self-employed (ysemc_s),component,Y,,2024,0,,million national currency per year,130
+A3.6,33,ysemc_s,Covid compensation for the self-employed (ysemc_s),component,Y,,2025,0,,million national currency per year,130
+A3.6,34,bwkmcee1_s,wage compensation paid by the state (bwkmcee1_s),component,Y,,2022,0,,million national currency per year,130
+A3.6,34,bwkmcee1_s,wage compensation paid by the state (bwkmcee1_s),component,Y,,2023,0,,million national currency per year,130
+A3.6,34,bwkmcee1_s,wage compensation paid by the state (bwkmcee1_s),component,Y,,2024,0,,million national currency per year,130
+A3.6,34,bwkmcee1_s,wage compensation paid by the state (bwkmcee1_s),component,Y,,2025,0,,million national currency per year,130
+A3.6,36,bsg_s,benefit for a single person (bsg_s),component,Y,,2022,99,,million national currency per year,130
+A3.6,36,bsg_s,benefit for a single person (bsg_s),component,Y,,2023,124,,million national currency per year,130
+A3.6,36,bsg_s,benefit for a single person (bsg_s),component,Y,,2024,136,,million national currency per year,130
+A3.6,36,bsg_s,benefit for a single person (bsg_s),component,Y,,2025,238,,million national currency per year,130

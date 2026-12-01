@@ -37,7 +37,11 @@ from evaluation_harness.full_run import (
     load_snapshot_facts,
     scope_facts_to_jurisdictions,
 )
-from evaluation_harness.frontend_bundle import publish_frontend_bundle
+from evaluation_harness.frontend_bundle import (
+    is_microcosm_source_id,
+    publish_frontend_bundle,
+    verify_frontend_bundle,
+)
 from evaluation_harness.integration import load_integration_overview
 from evaluation_harness.mappings import MappingRegistry
 from evaluation_harness.microcosm_aging import (
@@ -96,9 +100,18 @@ EVALUATION_EXCLUDED_GEOGRAPHY_IDS = frozenset(
     }
 )
 
-BE_SOURCE_IDS = (
+# Belgium always runs its two Microcosm checkpoints, which share one Chronicle
+# row surface and the Microcosm release's calibration targets.  Alongside them
+# it runs one or more standalone checkpoints (any source ID that names neither
+# Microcosm nor populace), each on its own row surface and out of sample.
+BE_MICROCOSM_SOURCE_IDS = (
     "microcosm_be_v04_axiom",
     "microcosm_be_v04_euromod",
+)
+# The Belgium plan as first published: the Microcosm pair plus EUROMOD BE_2025
+# on EU-SILC.
+BE_SOURCE_IDS = (
+    *BE_MICROCOSM_SOURCE_IDS,
     "euromod_be2025_jrc_silc",
 )
 SOURCE_PLAN_REGISTRY = {
@@ -110,6 +123,17 @@ SOURCE_PLAN_REGISTRY = {
     ),
     "BE": BE_SOURCE_IDS,
 }
+# The six countries with JRC EUROMOD checkpoints are BE, ES, FR, IE, LT and NL
+# (integrations/euromod_jrc_2026/reports.yaml).  Belgium runs with its
+# Microcosm pair (SOURCE_PLAN_REGISTRY above).  A country among the six with
+# no Microcosm build runs standalone: its plan is exactly the checkpoints given
+# on the command line, compared without a calibration sample.  This set holds
+# those countries; tests/test_eu_standalone_run.py keeps it equal to
+# reports.yaml's countries without BE.
+STANDALONE_JURISDICTIONS = frozenset({"ES", "FR", "IE", "LT", "NL"})
+EVALUATION_JURISDICTION_CHOICES = tuple(
+    sorted(set(SOURCE_PLAN_REGISTRY) | STANDALONE_JURISDICTIONS)
+)
 
 
 @dataclass(frozen=True)
@@ -728,7 +752,7 @@ def _run_us(
     return manifest
 
 
-def _be_source_manifest(
+def _precomputed_source_manifest(
     checkpoint: PrecomputedCheckpoint,
     facts,
 ) -> EvaluationSourceManifest:
@@ -758,19 +782,86 @@ def _be_source_manifest(
     )
 
 
+def _checkpoint_source_id(path: Path) -> str:
+    """Read a checkpoint's source ID before choosing its calibration targets."""
+
+    try:
+        payload = json.loads(path.read_bytes())
+    except json.JSONDecodeError as error:
+        raise ValueError(f"invalid precomputed checkpoint JSON: {path}") from error
+    source_id = payload.get("source_id") if isinstance(payload, dict) else None
+    if not isinstance(source_id, str) or not source_id.strip():
+        raise ValueError(f"precomputed checkpoint {path} has no source_id")
+    return source_id
+
+
+def _load_standalone_checkpoints(
+    checkpoint_paths,
+    facts,
+    jurisdiction: str,
+) -> tuple[PrecomputedCheckpoint, ...]:
+    """Load standalone checkpoints with no calibration targets.
+
+    A standalone source has no Microcosm calibration sample, so its rows are
+    loaded against an empty target set and are therefore out of sample.  Each
+    checkpoint keeps its own row surface.
+    """
+
+    loaded_by_source: dict[str, PrecomputedCheckpoint] = {}
+    for path in checkpoint_paths:
+        checkpoint = load_precomputed_checkpoint(
+            path,
+            facts,
+            calibration_target_record_ids=(),
+        )
+        if is_microcosm_source_id(checkpoint.source_id):
+            raise ValueError(
+                f"standalone checkpoint {checkpoint.source_id} must not name "
+                "Microcosm or populace in its source_id"
+            )
+        if checkpoint.benchmark_sources is None:
+            # benchmark_sources makes the adapter refuse survey, model-output
+            # and census benchmarks, so every standalone source declares it.
+            raise ValueError(
+                f"standalone checkpoint {checkpoint.source_id} must declare "
+                "benchmark_sources"
+            )
+        if checkpoint.source_id in loaded_by_source:
+            raise ValueError(
+                f"{jurisdiction} evaluation has duplicate checkpoint source_id: "
+                f"{checkpoint.source_id}"
+            )
+        if checkpoint.jurisdiction != jurisdiction:
+            raise ValueError(
+                f"{jurisdiction} checkpoint {checkpoint.source_id} declares "
+                f"{checkpoint.jurisdiction}"
+            )
+        loaded_by_source[checkpoint.source_id] = checkpoint
+    return tuple(loaded_by_source[source_id] for source_id in sorted(loaded_by_source))
+
+
 def _load_be_checkpoints(
     checkpoint_paths,
     facts,
     release: ResolvedMicrocosmRelease,
 ) -> tuple[PrecomputedCheckpoint, ...]:
     paths = tuple(Path(path) for path in checkpoint_paths)
-    if len(paths) != len(BE_SOURCE_IDS):
+    microcosm_paths = []
+    standalone_paths = []
+    for path in paths:
+        if is_microcosm_source_id(_checkpoint_source_id(path)):
+            microcosm_paths.append(path)
+        else:
+            standalone_paths.append(path)
+    if len(microcosm_paths) != len(BE_MICROCOSM_SOURCE_IDS) or not standalone_paths:
         raise ValueError(
-            "Belgium evaluation requires exactly three --precomputed-checkpoint "
-            "artifacts"
+            "Belgium evaluation requires the two Microcosm checkpoints "
+            f"({', '.join(BE_MICROCOSM_SOURCE_IDS)}) and at least one standalone "
+            "--precomputed-checkpoint artifact"
         )
     loaded_by_source: dict[str, PrecomputedCheckpoint] = {}
-    for path in paths:
+    for path in microcosm_paths:
+        # Only Microcosm checkpoints share the release's calibration targets.
         checkpoint = load_precomputed_checkpoint(
             path,
             facts,
@@ -785,17 +876,19 @@ def _load_be_checkpoints(
             )
         loaded_by_source[checkpoint.source_id] = checkpoint
 
-    missing = sorted(set(BE_SOURCE_IDS) - set(loaded_by_source))
-    unexpected = sorted(set(loaded_by_source) - set(BE_SOURCE_IDS))
+    missing = sorted(set(BE_MICROCOSM_SOURCE_IDS) - set(loaded_by_source))
+    unexpected = sorted(set(loaded_by_source) - set(BE_MICROCOSM_SOURCE_IDS))
     if missing or unexpected:
         raise ValueError(
             "Belgium checkpoint source IDs do not match the source-plan registry; "
             f"missing={missing}, unexpected={unexpected}"
         )
-    checkpoints = tuple(loaded_by_source[source_id] for source_id in BE_SOURCE_IDS)
+    microcosm_checkpoints = tuple(
+        loaded_by_source[source_id] for source_id in BE_MICROCOSM_SOURCE_IDS
+    )
 
     reference_surface: dict[str, tuple[str, ...] | None] | None = None
-    for checkpoint in checkpoints:
+    for checkpoint in microcosm_checkpoints:
         if checkpoint.jurisdiction != "BE":
             raise ValueError(
                 f"Belgium checkpoint {checkpoint.source_id} declares "
@@ -817,49 +910,42 @@ def _load_be_checkpoints(
             reference_surface = surface
         elif surface != reference_surface:
             raise ValueError(
-                "Belgium checkpoints do not describe the same Chronicle row surface"
+                "Belgium Microcosm checkpoints do not describe the same "
+                "Chronicle row surface"
             )
 
     release_commit = release.build_manifest.get("chronicle", {}).get("commit")
     if release_commit:
-        for checkpoint in checkpoints:
+        for checkpoint in microcosm_checkpoints:
             checkpoint_commit = checkpoint.inputs.get("chronicle_commit")
             if checkpoint_commit and checkpoint_commit != release_commit:
                 raise ValueError(
                     f"checkpoint {checkpoint.source_id} Chronicle commit "
                     f"{checkpoint_commit} differs from release {release_commit}"
                 )
-    return checkpoints
+    standalone_checkpoints = _load_standalone_checkpoints(
+        standalone_paths, facts, "BE"
+    )
+    overlap = {checkpoint.source_id for checkpoint in standalone_checkpoints} & set(
+        BE_MICROCOSM_SOURCE_IDS
+    )
+    if overlap:
+        raise ValueError(
+            f"Belgium standalone checkpoints reuse Microcosm source IDs: {sorted(overlap)}"
+        )
+    return (*microcosm_checkpoints, *standalone_checkpoints)
 
 
-def run_be(
-    snapshot: Path,
-    checkpoint_paths,
-    output: Path,
+def _evaluate_checkpoints(
+    facts,
+    checkpoints: tuple[PrecomputedCheckpoint, ...],
     *,
-    microcosm_release_dir: Path | None = None,
-    microcosm_release_repository: str = BELGIUM_MICROCOSM_REPOSITORY,
-    microcosm_release_revision: str = "main",
-) -> dict:
-    """Run the Belgium registry using only reviewed precomputed checkpoints."""
+    snapshot_id: str,
+):
+    """Classify every fact/source pair and materialize checkpoint estimates."""
 
-    snapshot_facts, snapshot_manifest = load_snapshot_facts(snapshot)
-    facts = scope_facts_to_jurisdictions(snapshot_facts, {"BE"})
-    snapshot_id = snapshot_manifest["snapshot_id"]
-    print(
-        f"Loaded {len(facts):,} BE facts from immutable snapshot {snapshot_id}; "
-        f"excluded {len(snapshot_facts) - len(facts):,} non-BE or unknown facts.",
-        flush=True,
-    )
-
-    release = resolve_microcosm_release(
-        microcosm_release_dir,
-        repository=microcosm_release_repository,
-        revision=microcosm_release_revision,
-    )
-    checkpoints = _load_be_checkpoints(checkpoint_paths, facts, release)
     source_manifests = {
-        checkpoint.source_id: _be_source_manifest(checkpoint, facts)
+        checkpoint.source_id: _precomputed_source_manifest(checkpoint, facts)
         for checkpoint in checkpoints
     }
     plans = tuple(
@@ -892,92 +978,85 @@ def run_be(
             source=source_manifests[checkpoint.source_id],
         )
         results.extend(source_results)
-    results = tuple(results)
     aligned_facts = tuple(
         alignment
         for checkpoint in checkpoints
         for alignment in checkpoint.aligned_facts
     )
-    print(
-        "Classified every BE fact/source pair: "
-        + json.dumps(
-            {
-                source_id: _source_counts(capabilities, source_id)
-                for source_id in BE_SOURCE_IDS
-            },
-            sort_keys=True,
-        ),
-        flush=True,
-    )
-    print(
-        "Loaded precomputed Belgium estimates: "
-        + json.dumps(
-            dict(sorted(Counter(row.source_id for row in results).items())),
-            sort_keys=True,
-        ),
-        flush=True,
-    )
+    return capabilities, tuple(results), aligned_facts
 
-    scores = build_scored_results(facts, capabilities, results, aligned_facts)
-    summary = build_run_summary(facts, capabilities, results, scores)
-    summary["evaluation_scope"] = {
-        "jurisdictions": ["BE"],
+
+def _evaluation_scope(jurisdiction: str, snapshot_facts, facts) -> dict:
+    return {
+        "jurisdictions": [jurisdiction],
         "source_snapshot_fact_count": len(snapshot_facts),
         "included_fact_count": len(facts),
         "excluded_fact_count": len(snapshot_facts) - len(facts),
         "excluded_geography_ids": [],
         "excluded_geography_fact_count": 0,
     }
-    summary["microcosm_be_release"] = {
-        "release_id": release.release_id,
-        "resolver_provenance": release.provenance,
-        "artifact_paths": release.artifact_paths,
-        "artifact_sha256": release.artifact_sha256,
-        "calibration_target_count": len(
-            release.calibration_diagnostics.get("targets", ())
-        ),
-        "calibration_target_record_id_count": len(
-            release.calibration_target_record_ids
-        ),
-        "role": (
-            "Defines calibration exposure only; checkpoint estimates remain "
-            "the authoritative source values."
-        ),
-    }
-    summary["precomputed_checkpoints"] = {
-        checkpoint.source_id: {
-            "label": checkpoint.label,
-            "provenance": checkpoint.provenance,
-            "checkpoint_sha256": checkpoint.checkpoint_sha256,
-            "surface_row_count": checkpoint.row_count,
-            "resolved_row_count": checkpoint.resolved_row_count,
-            "supported_row_count": checkpoint.supported_row_count,
-            "unsupported_row_count": sum(
-                not entry.supported for entry in checkpoint.entries
-            ),
-            "estimate_basis_counts": dict(
-                sorted(
-                    Counter(
-                        entry.estimate_basis for entry in checkpoint.entries
-                    ).items()
-                )
-            ),
-            "calibration_exposure_counts": dict(
-                sorted(
-                    Counter(
-                        entry.calibration_exposure.value
-                        for entry in checkpoint.entries
-                    ).items()
-                )
-            ),
-            "unresolved_record_ids": dict(
-                sorted(checkpoint.unresolved_record_ids.items())
-            ),
-            "unresolved_rows": dict(sorted(checkpoint.unresolved_rows.items())),
-        }
-        for checkpoint in checkpoints
-    }
 
+
+def _checkpoint_summary(checkpoint: PrecomputedCheckpoint) -> dict:
+    summary = {
+        "label": checkpoint.label,
+        "provenance": checkpoint.provenance,
+        "checkpoint_sha256": checkpoint.checkpoint_sha256,
+        "surface_row_count": checkpoint.row_count,
+        "resolved_row_count": checkpoint.resolved_row_count,
+        "supported_row_count": checkpoint.supported_row_count,
+        "unsupported_row_count": sum(
+            not entry.supported for entry in checkpoint.entries
+        ),
+        "estimate_basis_counts": dict(
+            sorted(
+                Counter(
+                    entry.estimate_basis for entry in checkpoint.entries
+                ).items()
+            )
+        ),
+        "calibration_exposure_counts": dict(
+            sorted(
+                Counter(
+                    entry.calibration_exposure.value
+                    for entry in checkpoint.entries
+                ).items()
+            )
+        ),
+        "unresolved_record_ids": dict(
+            sorted(checkpoint.unresolved_record_ids.items())
+        ),
+        "unresolved_rows": dict(sorted(checkpoint.unresolved_rows.items())),
+    }
+    # Optional checkpoint fields stay out of the summary when absent, so runs
+    # whose checkpoints do not use them keep their summary bytes and run IDs.
+    if checkpoint.presentation is not None:
+        summary["presentation"] = dict(checkpoint.presentation)
+    if checkpoint.benchmark_sources is not None:
+        summary["benchmark_sources"] = list(checkpoint.benchmark_sources)
+    # Each row's comparison object, keyed by the anchor fact the bundle cell
+    # addresses.  The run summary carries it rather than estimates.jsonl, so
+    # it is display text only and never changes a result.
+    row_annotations = {
+        entry.anchor_fact_key: dict(entry.comparison)
+        for entry in checkpoint.entries
+        if entry.comparison is not None
+    }
+    if row_annotations:
+        summary["row_annotations"] = dict(sorted(row_annotations.items()))
+    return summary
+
+
+def _publish_checkpoint_run(
+    snapshot: Path,
+    output: Path,
+    checkpoints: tuple[PrecomputedCheckpoint, ...],
+    capabilities,
+    results,
+    aligned_facts,
+    scores,
+    summary: dict,
+) -> dict:
     manifest = publish_run(
         output,
         capabilities,
@@ -995,6 +1074,7 @@ def run_be(
             for checkpoint in checkpoints
         },
     )
+    verify_frontend_bundle(output / "frontend")
     print(
         f"Published immutable run {manifest['run_id']} to {output}.",
         flush=True,
@@ -1007,6 +1087,162 @@ def run_be(
     )
     print(json.dumps(summary, indent=2, sort_keys=True), flush=True)
     return manifest
+
+
+def _print_checkpoint_counts(
+    jurisdiction: str,
+    checkpoints: tuple[PrecomputedCheckpoint, ...],
+    capabilities,
+    results,
+) -> None:
+    print(
+        f"Classified every {jurisdiction} fact/source pair: "
+        + json.dumps(
+            {
+                checkpoint.source_id: _source_counts(
+                    capabilities, checkpoint.source_id
+                )
+                for checkpoint in checkpoints
+            },
+            sort_keys=True,
+        ),
+        flush=True,
+    )
+    print(
+        f"Loaded precomputed {jurisdiction} estimates: "
+        + json.dumps(
+            dict(sorted(Counter(row.source_id for row in results).items())),
+            sort_keys=True,
+        ),
+        flush=True,
+    )
+
+
+def run_be(
+    snapshot: Path,
+    checkpoint_paths,
+    output: Path,
+    *,
+    microcosm_release_dir: Path | None = None,
+    microcosm_release_repository: str = BELGIUM_MICROCOSM_REPOSITORY,
+    microcosm_release_revision: str = "main",
+) -> dict:
+    """Run the Belgium registry using only reviewed precomputed checkpoints."""
+
+    snapshot_facts, snapshot_manifest = load_snapshot_facts(snapshot)
+    facts = scope_facts_to_jurisdictions(snapshot_facts, {"BE"})
+    snapshot_id = snapshot_manifest["snapshot_id"]
+    print(
+        f"Loaded {len(facts):,} BE facts from immutable snapshot {snapshot_id}; "
+        f"excluded {len(snapshot_facts) - len(facts):,} non-BE or unknown facts.",
+        flush=True,
+    )
+
+    release = resolve_microcosm_release(
+        microcosm_release_dir,
+        repository=microcosm_release_repository,
+        revision=microcosm_release_revision,
+    )
+    checkpoints = _load_be_checkpoints(checkpoint_paths, facts, release)
+    capabilities, results, aligned_facts = _evaluate_checkpoints(
+        facts, checkpoints, snapshot_id=snapshot_id
+    )
+    _print_checkpoint_counts("BE", checkpoints, capabilities, results)
+
+    scores = build_scored_results(facts, capabilities, results, aligned_facts)
+    summary = build_run_summary(facts, capabilities, results, scores)
+    summary["evaluation_scope"] = _evaluation_scope("BE", snapshot_facts, facts)
+    summary["microcosm_be_release"] = {
+        "release_id": release.release_id,
+        "resolver_provenance": release.provenance,
+        "artifact_paths": release.artifact_paths,
+        "artifact_sha256": release.artifact_sha256,
+        "calibration_target_count": len(
+            release.calibration_diagnostics.get("targets", ())
+        ),
+        "calibration_target_record_id_count": len(
+            release.calibration_target_record_ids
+        ),
+        "role": (
+            "Defines calibration exposure only; checkpoint estimates remain "
+            "the authoritative source values."
+        ),
+        # Standalone checkpoints are compared out of sample, never against
+        # the Microcosm release's calibration targets.
+        "calibration_exposure_source_ids": list(BE_MICROCOSM_SOURCE_IDS),
+    }
+    summary["precomputed_checkpoints"] = {
+        checkpoint.source_id: _checkpoint_summary(checkpoint)
+        for checkpoint in checkpoints
+    }
+    return _publish_checkpoint_run(
+        snapshot,
+        output,
+        checkpoints,
+        capabilities,
+        results,
+        aligned_facts,
+        scores,
+        summary,
+    )
+
+
+def run_precomputed(
+    jurisdiction: str,
+    snapshot: Path,
+    checkpoint_paths,
+    output: Path,
+) -> dict:
+    """Run standalone checkpoints for an EU member state with no Microcosm build.
+
+    The plan is exactly the checkpoints given.  No Microcosm release is read:
+    every row is compared out of sample, and the frontend bundle has no
+    calibration-sample groups.
+    """
+
+    if jurisdiction not in STANDALONE_JURISDICTIONS:
+        raise ValueError(
+            f"{jurisdiction} is not a standalone-only evaluation jurisdiction"
+        )
+    paths = tuple(Path(path) for path in checkpoint_paths)
+    if not paths:
+        raise ValueError(
+            f"{jurisdiction} evaluation requires at least one --checkpoint artifact"
+        )
+    snapshot_facts, snapshot_manifest = load_snapshot_facts(snapshot)
+    facts = scope_facts_to_jurisdictions(snapshot_facts, {jurisdiction})
+    snapshot_id = snapshot_manifest["snapshot_id"]
+    print(
+        f"Loaded {len(facts):,} {jurisdiction} facts from immutable snapshot "
+        f"{snapshot_id}; excluded {len(snapshot_facts) - len(facts):,} other or "
+        "unknown facts.",
+        flush=True,
+    )
+    checkpoints = _load_standalone_checkpoints(paths, facts, jurisdiction)
+    capabilities, results, aligned_facts = _evaluate_checkpoints(
+        facts, checkpoints, snapshot_id=snapshot_id
+    )
+    _print_checkpoint_counts(jurisdiction, checkpoints, capabilities, results)
+
+    scores = build_scored_results(facts, capabilities, results, aligned_facts)
+    summary = build_run_summary(facts, capabilities, results, scores)
+    summary["evaluation_scope"] = _evaluation_scope(
+        jurisdiction, snapshot_facts, facts
+    )
+    summary["precomputed_checkpoints"] = {
+        checkpoint.source_id: _checkpoint_summary(checkpoint)
+        for checkpoint in checkpoints
+    }
+    return _publish_checkpoint_run(
+        snapshot,
+        output,
+        checkpoints,
+        capabilities,
+        results,
+        aligned_facts,
+        scores,
+        summary,
+    )
 
 
 def run(
@@ -1030,7 +1266,7 @@ def run(
         if isinstance(jurisdictions, str)
         else frozenset(jurisdictions)
     )
-    unknown = sorted(selected - set(SOURCE_PLAN_REGISTRY))
+    unknown = sorted(selected - set(EVALUATION_JURISDICTION_CHOICES))
     if unknown:
         raise ValueError(f"unregistered evaluation jurisdictions: {unknown}")
     if len(selected) != 1:
@@ -1046,6 +1282,18 @@ def run(
             microcosm_release_dir=microcosm_release_dir,
             microcosm_release_repository=microcosm_release_repository,
             microcosm_release_revision=microcosm_release_revision,
+        )
+    if jurisdiction in STANDALONE_JURISDICTIONS:
+        if microcosm_release_dir is not None:
+            raise ValueError(
+                f"{jurisdiction} has no Microcosm release; drop "
+                "--microcosm-release-dir"
+            )
+        return run_precomputed(
+            jurisdiction,
+            snapshot,
+            precomputed_checkpoints,
+            output,
         )
     if microcosm_dataset is None or acs_pums_aggregates is None:
         raise ValueError(
@@ -1066,8 +1314,10 @@ def main() -> None:
     parser.add_argument("--snapshot", required=True, type=Path)
     parser.add_argument(
         "--jurisdictions",
+        "--jurisdiction",
+        dest="jurisdictions",
         nargs="+",
-        choices=sorted(SOURCE_PLAN_REGISTRY),
+        choices=EVALUATION_JURISDICTION_CHOICES,
         default=["US"],
     )
     parser.add_argument("--microcosm-dataset", type=Path)
@@ -1076,6 +1326,8 @@ def main() -> None:
     parser.add_argument("--acs-pums-aggregates", type=Path)
     parser.add_argument(
         "--precomputed-checkpoint",
+        "--checkpoint",
+        dest="precomputed_checkpoint",
         action="append",
         type=Path,
         default=[],

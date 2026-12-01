@@ -1,9 +1,47 @@
 import { ArtifactError, CrossDatasetArtifactReader } from "./artifact";
-import type { FactSort } from "./artifact";
+import type { CrossDatasetSummary, FactSort } from "./artifact";
+import { httpsUrl, isReportedTotalsSource, sourcePresentation } from "./presentation";
+import { resolveFactRows, resolveGroupList, resolveSummary, withheldSourceIds } from "./resolve";
 
 export interface ApiResponse {
   status: number;
   body: unknown;
+}
+
+// The report address a source's figures name. The summary needs only the
+// manifest and summary.json, so a fact index or fact page that cannot be read
+// leaves the source without its report link, never without its summary; the
+// facts view still reports the unreadable page.
+async function optionalFigureReportUrl(
+  reader: CrossDatasetArtifactReader,
+  sourceId: string,
+): Promise<string | undefined> {
+  try {
+    return await reader.figureReportUrl(sourceId);
+  } catch {
+    return undefined;
+  }
+}
+
+// The summary the API serves (resolve.ts): each source with its resolved
+// presentation, a reported-totals source with no summary measures and, when
+// its presentation names no report, the report address its figures name.
+async function servedSummary(reader: CrossDatasetArtifactReader): Promise<CrossDatasetSummary> {
+  const summary = await reader.summary();
+  const resolved = resolveSummary(summary);
+  const unlinked = resolved.sources.filter(
+    (source) => isReportedTotalsSource(source) && !httpsUrl(sourcePresentation(source).report_url),
+  );
+  if (!unlinked.length) return resolved;
+  const figureReportUrls = Object.fromEntries(
+    await Promise.all(
+      unlinked.map(
+        async (source) =>
+          [source.source_id, await optionalFigureReportUrl(reader, source.source_id)] as const,
+      ),
+    ),
+  );
+  return resolveSummary(summary, figureReportUrls);
 }
 
 function clientError(detail: string, status = 400): ApiResponse {
@@ -24,21 +62,31 @@ export async function crossDatasetApiResponse(
   const params = new URL(requestUrl).searchParams;
   const view = params.get("view") || "summary";
   try {
-    if (view === "summary") return { status: 200, body: await reader.summary() };
+    if (view === "summary") return { status: 200, body: await servedSummary(reader) };
     if (view === "groups") {
+      const document = await reader.groups({
+        dimension: params.get("dimension") || undefined,
+        source: params.get("source") || undefined,
+      });
+      const withheld = withheldSourceIds(await reader.summary());
       return {
         status: 200,
-        body: await reader.groups({
-          dimension: params.get("dimension") || undefined,
-          source: params.get("source") || undefined,
-        }),
+        body: { ...document, groups: resolveGroupList(document.groups, withheld) },
       };
     }
     if (view === "source") {
       const sourceId = params.get("source")?.trim();
       if (!sourceId) return clientError("Provide a source via ?source=.");
       const source = await reader.source(sourceId);
-      return source ? { status: 200, body: source } : clientError(`Unknown source ${sourceId}.`, 404);
+      if (!source) return clientError(`Unknown source ${sourceId}.`, 404);
+      const summary = await servedSummary(reader);
+      return {
+        status: 200,
+        body: {
+          source: summary.sources.find((item) => item.source_id === sourceId) ?? source.source,
+          groups: resolveGroupList(source.groups, withheldSourceIds(await reader.summary())),
+        },
+      };
     }
     if (view === "facts") {
       const page = positiveInteger(params.get("page"), 1);
@@ -62,29 +110,32 @@ export async function crossDatasetApiResponse(
           "Filtering by status, period_treatment, or calibration_exposure also requires ?source=.",
         );
       }
+      const factsPage = await reader.facts({
+        page,
+        pageSize,
+        source: params.get("source") || undefined,
+        status: params.get("status") || undefined,
+        chronicleSource: params.get("ledger_source") || undefined,
+        measure: params.get("measure") || undefined,
+        period: params.get("period") || undefined,
+        geography: params.get("geography") || undefined,
+        periodTreatment: params.get("period_treatment") || undefined,
+        calibrationExposure: params.get("calibration_exposure") || undefined,
+        search: params.get("search") || undefined,
+        sort: sort as FactSort,
+      });
       return {
         status: 200,
-        body: await reader.facts({
-          page,
-          pageSize,
-          source: params.get("source") || undefined,
-          status: params.get("status") || undefined,
-          chronicleSource: params.get("ledger_source") || undefined,
-          measure: params.get("measure") || undefined,
-          period: params.get("period") || undefined,
-          geography: params.get("geography") || undefined,
-          periodTreatment: params.get("period_treatment") || undefined,
-          calibrationExposure: params.get("calibration_exposure") || undefined,
-          search: params.get("search") || undefined,
-          sort: sort as FactSort,
-        }),
+        body: { ...factsPage, rows: resolveFactRows(factsPage.rows, await reader.summary()) },
       };
     }
     if (view === "fact") {
       const factKey = params.get("fact_key")?.trim();
       if (!factKey) return clientError("Provide a fact via ?fact_key=.");
       const fact = await reader.fact(factKey);
-      return fact ? { status: 200, body: { fact } } : clientError(`Unknown fact ${factKey}.`, 404);
+      if (!fact) return clientError(`Unknown fact ${factKey}.`, 404);
+      const [served] = resolveFactRows([fact], await reader.summary());
+      return { status: 200, body: { fact: served } };
     }
     return clientError(`Unknown Cross-dataset view ${view}.`);
   } catch (error) {
