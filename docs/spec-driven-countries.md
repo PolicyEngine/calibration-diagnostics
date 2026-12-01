@@ -121,8 +121,8 @@ Capabilities: `calibration`, `targets`, `compare`, `cross_dataset`, `staging`,
 staging loaders and hooks, and the staging page gate on capability membership.
 
 A registration with `fixture: true` (the conformance country `zz`) is a valid
-country for parsers and builders but is never listed in selectors or the
-release-alert allowlist.
+country for parsers and builders but is never listed in selectors or among the
+Hugging Face webhook's registered repositories.
 
 The Cross-dataset page compares EUROMOD's published EU-SILC-based totals with
 Chronicle facts for six countries, in country-code order: Belgium, Spain,

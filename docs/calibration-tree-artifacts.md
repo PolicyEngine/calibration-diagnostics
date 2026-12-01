@@ -188,63 +188,32 @@ release repository update
 
 #### Slack release alerts
 
-The webhook posts release alerts to the country's Slack channel: the webhook in
-`SLACK_WEBHOOK_MICROCOSM_US` or `SLACK_WEBHOOK_MICROCOSM_UK` or, when the
-environment lacks that name, in the former `SLACK_WEBHOOK_POPULACE_US` or
-`SLACK_WEBHOOK_POPULACE_UK`, which the Vercel project's Production environment
-held on 2026-10-26 (`frontend/HOSTED_RUNTIME.md`). <!-- compat: populace alias, remove after 0.2.0 -->
-A country with neither gets none. A Slack failure is logged and never fails the
-delivery.
+The telemetry collector posts the release alerts to each country's Slack
+channel (tracker task 6b · 15). For each update of a release repository's
+`main`, the webhook asks it to, after the calibration-tree build request:
 
-- **New tags:** one "New Microcosm … release" message per new tag, as before,
-  after the collector request.
-- **`releases.json`:** for an update to the `main` of a release repository
-  whose country has a Slack channel, the webhook first reads `releases.json`
-  at the commits before and after the update (only after, for a new `main`),
-  with `HF_TOKEN`, or `HUGGINGFACE_TOKEN` when `HF_TOKEN` is unset. A country
-  without a channel (Belgium today) reads none. Both the token and which
-  countries have a channel are read when the server starts, so a change to
-  `HF_TOKEN` or to either Slack webhook variable takes effect only with the
-  next `Deploy production` run.
-  After the collector request, it posts one message for each change:
-  - a newly published build: "New Microcosm UK build `<release>/<build>`: now
-    current", or "...: published, not current (current stays `<build>`)";
-  - a change of current build: "Microcosm UK `<release>`: current build
-    changed from `<old>` to `<new>`";
-  - a withdrawal: "Microcosm UK build `<release>/<build>` withdrawn".
+```text
+release repository main update
+  -> POST <basePath>/api/hf-webhook
+  -> POST /v1/calibration-tree-builds to the telemetry collector (above)
+  -> POST /v1/release-alerts to the telemetry collector, with the country,
+     the repository and the commits before and after the update
+     (see "Release alerts in the collector" below)
+  -> the collector compares releases.json at the two commits and posts each
+     change to the country's Slack channel
+```
 
-  Each message carries the repository and the dashboard link; new-build
-  messages also carry the build's `published_at`. Values the dashboard does
-  not check, such as `published_at` and tag names, are escaped for Slack's
-  formatted text. The update that first creates `releases.json` gets one
-  summary message ("Microcosm UK now records its releases in `releases.json`:
-  N builds in M releases", with each release's current build, split to stay
-  within Slack's block limits) instead of one per listed build. A repository
-  without `releases.json` on both sides gets none of these.
-- **When `releases.json` cannot be read:**
-  - A transient failure (Hugging Face answers 5xx or 429, or the request or
-    its body fails or times out) is logged and the delivery is answered 503
-    before the collector request and before anything is posted. Hugging Face
-    retries the delivery, so the collector request, the tag alerts and the
-    record alerts each happen once, when a retry succeeds. A retry that comes
-    late can post after newer messages, so its "current stays `<build>`" may
-    already be out of date.
-  - Any other failure, such as a token that cannot read the repository, a
-    missing revision or a record the release writer's rules refuse, on
-    either side, is logged and named in the answer as
-    `release_record_problem`. The collector request and the tag alerts go
-    ahead, and no record alert is posted for that update.
-- **When the collector request fails in a way that may pass,** the delivery is
-  also answered 503 before anything is posted, with the same effect (see
-  "Calibration-tree builds in the collector" below). A lasting failure does not
-  stop the alerts.
+- The webhook reads nothing from Hugging Face and posts nothing to Slack. The
+  Slack webhook addresses, which countries have a channel and the messages are
+  the collector's (see the collector's README). The webhook asks for every
+  release repository, Belgium included, and the collector posts only where a
+  country has a channel.
+- A new tag gets no alert of its own: `releases.json` records every build.
+- A staging repository's update asks for no alerts.
 - One Hugging Face webhook serves all five watched datasets. If a long run of
   503 answers makes Hugging Face suspend it, deliveries stop for every
   repository, release and staging alike. To recover, see "Hugging Face webhook"
   below.
-- **Changes with no alert:** a deleted `releases.json` (the release picker then
-  lists the repository's folders), a change of default release and a build that is
-  no longer withdrawn are logged as warnings, and nothing is posted.
 
 #### Microcosm release lines
 
@@ -513,20 +482,17 @@ rotating the value, keep the webhook disabled, update Vercel, deploy and promote
 the application, then update the Hugging Face setting before re-enabling the
 webhook.
 
-After enabling the webhook, replay a release-repository `main` update from the
-Hugging Face Activity page. Prefer a branch update that did not change
-`releases.json`, rather than a release tag or an update that published,
-promoted or withdrew a build, so the verification does not repeat a Slack
-release alert. Require an HTTP 200 delivery whose answer has no
-`release_record_problem`: for a US or UK release repository, that shows the
-token can read its `releases.json` (a 404 for a repository without one counts as
-readable). Also require its `tree_build.status` to be `queued` or
-`already_queued`. If the webhook has no prior delivery to replay, send an
-authenticated release `main`-update payload with the repository's current commit
-SHA as both `oldSha` and `newSha`, so that it announces nothing. Then send one
-authenticated staging `main`-update payload and require the same `tree_build`
-statuses. Both requests are safe to repeat: a run builds
-only what the collector's store lacks.
+After enabling the webhook, send an authenticated release `main`-update
+payload with the repository's current commit SHA as both `oldSha` and
+`newSha`, so that it announces nothing: the collector compares `releases.json`
+at the same commit twice. Require an HTTP 200 answer whose `tree_build.status`
+and `release_alerts.status` are each `queued` or `already_queued`. Don't
+replay an earlier delivery from the Hugging Face Activity page for this: a
+replay of an update that published, promoted or withdrew a build asks the
+collector for its alerts again, and the collector may post them again (see
+"Release alerts in the collector" below). Then send one authenticated staging
+`main`-update payload and require the same `tree_build` statuses. Both requests
+are safe to repeat: a run builds only what the collector's store lacks.
 
 Failure meanings and recovery:
 
@@ -535,105 +501,102 @@ Failure meanings and recovery:
   instead of the public production domain.
 - A `tree_build` with `status: "failed"` in a 200 answer (see "Calibration-tree
   builds in the collector" below) means the collector did not queue the build,
-  for a reason a retry cannot change, and the delivery's Slack alerts were
-  posted. The function log names the cause. A 401 or 403 from the collector means
-  it refused the deployment's Vercel OIDC token or does not list the deployment
-  as a tree-build caller; a 404 means its tree-build endpoint is not enabled; a
-  422 `repo_not_registered` means the dashboard's configured repository differs
-  from the collector's. Don't replay a delivery answered 200 to retry its
-  collector request: a replay posts its Slack alerts again, the alert for each
-  new tag and, for a US or UK release repository's `main` update, its
-  `releases.json` record alerts. Once the cause is corrected, any of these queues
-  a build of everything the collector's store lacks for that country and kind,
-  without a repeated alert:
+  for a reason a retry cannot change, and the delivery's release-alert request
+  was still sent. The function log names the cause. A 401 or 403 from the
+  collector means it refused the deployment's Vercel OIDC token or does not list
+  the deployment as a tree-build caller; a 404 means its tree-build endpoint is
+  not enabled; a 422 `repo_not_registered` means the dashboard's configured
+  repository differs from the collector's. Don't replay a delivery answered 200
+  to retry its build request: for a release repository's `main` update, a replay
+  also asks for its release alerts again. Once the cause is corrected, any of
+  these queues a build of everything the collector's store lacks for that
+  country and kind, without a repeated alert:
   1. Wait for the next delivery for that country and kind.
   2. For a staging repository, replay one of its `main`-update deliveries. A
-     staging delivery posts no Slack alert.
+     staging delivery asks for no alerts.
   3. For a release repository, send one authenticated release payload whose
      only entry is a `refs/heads/main` update with the repository's current
-     head commit as both `oldSha` and `newSha`. It queues a release build and
-     posts no alert: it has no new tag, and `releases.json` is the same before
-     and after the update.
+     head commit as both `oldSha` and `newSha`. It queues a release build, and
+     its release-alert request announces nothing, since `releases.json` is the
+     same at both commits.
+- A `release_alerts` with `status: "failed"` in a 200 answer (see "Release
+  alerts in the collector" below) means the collector did not take the
+  release-alert request, for a reason a retry cannot change, so that update's
+  alerts were not posted. The collector's answers mean what they mean for the
+  build request above. Once the cause is corrected, replay that delivery: the
+  collector did not queue its alerts, and the repeated build request is safe.
+- A `release_alerts` with `status: "not_sent"` means a commit of the `main`
+  update is not 40 lower-case hexadecimal characters, which the collector would
+  refuse, so the webhook did not ask. To announce such an update, send one
+  authenticated release payload with a `main` entry from the last commit before
+  it to its new commit.
 - `503` from the application means a failure that may pass, and its `detail`
-  says which: "Unable to read releases.json; retry the delivery." (a Hugging Face
-  5xx or 429, or a failed or timed-out request or body) or "Unable to queue the
-  calibration tree build; retry the delivery." (the collector answered 5xx or
-  429, could not be reached, did not answer in time, or its 202 answer's body
-  could not be read). No Slack alert was posted, and Hugging Face retries the
-  delivery. Hugging Face documents no limit on those retries and no guarantee
-  that the Activity page shows an event's last answer, so follow these steps
-  whenever deliveries were answered 503, whether or not the webhook was
-  suspended. The function logs are the record of each answer: every delivery
-  that starts a build logs "Answered 503 to" or "Answered 200 to", followed by
-  its `Webhook-Id`, repository, ref and commit and, when it updates `main`, the
-  range of `main` commits it covered. A 200 entry ends with the `tree_build` status. A retry
-  or replay keeps the delivery's `Webhook-Id`, so the latest entry for an ID is
-  its latest answer. The 503 entries are at error level and the 200 entries at
-  info level, so do not filter the logs by level. Vercel keeps function logs for
-  a limited time that depends on the plan. For older deliveries step 3 has only
-  the Activity page's status codes to go on, which may not show an event's last
-  answer, so alerts can then be lost or repeated. Say so when reporting the
-  incident.
+  says which: "Unable to queue the calibration tree build; retry the delivery."
+  or "Unable to ask the collector to post the release alerts; retry the
+  delivery." (the collector answered 5xx or 429, could not be reached, did not
+  answer in time, or its 202 answer's body could not be read). Hugging Face
+  retries the delivery, which sends its requests again. Hugging Face documents
+  no limit on those retries and no guarantee that the Activity page shows an
+  event's last answer, so follow these steps whenever deliveries were answered
+  503, whether or not the webhook was suspended. The function logs are the
+  record of each answer: every delivery that starts a build logs "Answered 503
+  to" or "Answered 200 to", followed by its `Webhook-Id`, repository, ref and
+  commit and, when it updates `main`, the range of `main` commits it covered. A
+  200 entry ends with the `tree_build` status and, for a release repository's
+  `main` update, the `release_alerts` status. A retry or replay keeps the
+  delivery's `Webhook-Id`, so the latest entry for an ID is its latest answer.
+  The 503 entries are at error level and the 200 entries at info level, so do
+  not filter the logs by level. Vercel keeps function logs for a limited time
+  that depends on the plan. For older deliveries step 3 has only the Activity
+  page's status codes to go on, which may not show an event's last answer, so
+  alerts can then be lost or repeated. Say so when reporting the incident.
   1. Correct the cause, and if the webhook is suspended, re-enable it.
   2. Give Hugging Face's own retries time to run, then read the logs again. The
-     webhook keeps no record of the deliveries it has handled, so a replay that
-     overlaps a pending retry posts that delivery's alerts twice. Hugging Face
-     publishes no retry schedule and does not say whether a replay cancels a
-     retry, so this cannot be ruled out. A repeated alert is the lesser failure:
-     a delivery that is never answered 200 posts none.
+     collector answers a repeated release-alert request `already_queued` only
+     while Cloud Tasks still reserves the first request's task name, which it
+     does for a while after the task has run, so a replay that comes after that
+     can post the delivery's alerts twice. Hugging Face publishes no retry
+     schedule and does not say whether a replay cancels a retry, so this cannot
+     be ruled out. A repeated alert is the lesser failure: a delivery that is
+     never answered 200 may post none.
   3. Find the deliveries whose latest entry is "Answered 503 to". For a release
-     repository whose country has a Slack channel, replay every one of them,
-     oldest first, from the Activity page. Each covers its own pair of
-     commits, so replaying only the latest would lose the earlier updates'
-     alerts. Don't replay a delivery once it has been answered 200: its
-     alerts were posted. A staging repository, or a release repository whose
-     country has no Slack channel (Belgium today), has no alerts to lose, and
-     one request covers everything the store lacks: if no later delivery from
-     that repository was answered 200, replay only its newest such delivery.
-     A delivery that failed before reaching this code, such as a `401`, a Vercel
-     authentication response or a platform error, leaves no log entry. Find those
-     by their status on the Activity page and treat them the same way.
-  4. Cover the updates no delivery announced: those of failed deliveries that step
-     3 could not recover, and, if the webhook was suspended, those made during the
-     suspension. Assume Hugging Face delivered nothing for the latter: its
-     documentation does not say. Take the time of the suspension from Hugging
-     Face's notification email or the Activity page. For each release repository
-     with such updates, whether or not its country has a Slack channel, send one
-     authenticated release payload with the repository as `repo.name` and these
-     `updatedRefs`:
-     - a `main` entry, unless no such update moved `main`. Its `oldSha` is where the
-       earliest such update starts: the `oldSha` of that failed delivery, from its
-       log entry or its payload on the Activity page, or else the last `main` commit
-       before the suspension. Its `newSha` is the last `main` commit made before you
-       re-enabled the webhook, or the current head if the webhook was not suspended.
-       The first new delivery after re-enabling logs the commit it starts from,
-       which should be this `newSha`. The entry announces the net change once, so a
-       build both published and withdrawn in that range is announced only as
-       published;
-     - one `refs/tags/<tag>` entry, with `oldSha` null and the tag's commit as
-       `newSha`, for each tag in those failed deliveries and each tag created during
-       the suspension. A tag can be created without moving `main`. It has no creation
-       date and may point at a commit outside `main`'s history, so list the
-       repository's tags and use the date of each tag's commit. A tag placed on an
-       older commit cannot be found this way.
+     repository, replay every one of them, oldest first, from the Activity
+     page. Each covers its own
+     pair of commits, so replaying only the latest would lose the earlier
+     updates' alerts. Don't replay a delivery once it has been answered 200: the
+     collector was asked for its alerts. A staging repository has no alerts to
+     lose, and one request covers everything the store lacks: if no later
+     delivery from that repository was answered 200, replay only its newest
+     such delivery. A delivery that failed before reaching this code, such as a
+     `401`, a Vercel authentication response or a platform error, leaves no log
+     entry. Find those by their status on the Activity page and treat them the
+     same way.
+  4. Cover the updates no delivery announced: those of failed deliveries that
+     step 3 could not recover, and, if the webhook was suspended, those made
+     during the suspension. Assume Hugging Face delivered nothing for the
+     latter: its documentation does not say. Take the time of the suspension
+     from Hugging Face's notification email or the Activity page. For each
+     release repository with such updates that moved `main`, send one
+     authenticated release payload with the repository as `repo.name` and one
+     `main` entry in `updatedRefs`. Its `oldSha` is where the earliest such
+     update starts: the `oldSha` of that failed delivery, from its log entry or
+     its payload on the Activity page, or else the last `main` commit before the
+     suspension. Its `newSha` is the last `main` commit made before you
+     re-enabled the webhook, or the current head if the webhook was not
+     suspended. The first new delivery after re-enabling logs the commit it
+     starts from, which should be this `newSha`. The collector announces the net
+     change once, so a build both published and withdrawn in that range is
+     announced only as published. New tags need no entry: they get no alert of
+     their own, and the `main` entry queues the build.
 
-     The payload also queues one build. For each staging repository with such
-     updates, send one `main`-update payload with its current head as both `oldSha`
-     and `newSha` to queue its build. Require a 200 whose `tree_build.status` is
-     `queued` or `already_queued` and that has no `release_record_problem`. Hugging
-     Face does not retry a payload sent by hand, so send it again after a 503. After
-     a `release_record_problem`, correct the cause and send only the `main` entry
-     again, because the tag alerts were posted. One payload covers one range, so
-     updates already announced inside it are announced again. Accept that, and never
-     start `oldSha` later than the earliest unannounced update: a repeated alert is
-     the lesser failure.
-- An answer with `release_record_problem` means `releases.json` could not be
-  read for a lasting reason, such as a token without access or a record the
-  release writer's rules refuse. The collector request and the tag alerts went
-  ahead, but no record alert was posted. Once the cause is corrected, replay
-  that delivery to post its record alerts. A replay also repeats any tag alert
-  the delivery carried, and asks the collector for the build again, which is
-  safe to repeat.
+     For each staging repository with such updates, send one `main`-update
+     payload with its current head as both `oldSha` and `newSha` to queue its
+     build. Require a 200 whose `tree_build.status` (and, for a release
+     repository, `release_alerts.status`) is `queued` or `already_queued`.
+     Hugging Face does not retry a payload sent by hand, so send it again after
+     a 503. One payload covers one range, so updates already announced inside
+     it are announced again. Accept that, and never start `oldSha` later than
+     the earliest unannounced update: a repeated alert is the lesser failure.
 - A queued build that fails is reported by the collector, not by the webhook:
   see the worker job's logs and the `calibration_tree_build_requests` table, which
   the collector's README describes under "Queuing calibration tree builds".
@@ -682,9 +645,8 @@ Content-Type: application/json
   request, never when the server starts. It is sent whatever
   `MICROCOSM_TELEMETRY_VERCEL_OIDC` says: that setting chooses only how the
   build monitor reads the collector.
-- The request runs after the `releases.json` reads, so a delivery they answer
-  503 sends none, and before the Slack alerts. One 15-second deadline covers the
-  token read, the request and its answer.
+- The request is the delivery's first, before the release-alert request. One
+  15-second deadline covers the token read, the request and its answer.
 - The collector queues one build of everything its store lacks for the country
   and kind, and answers 202 with `queued`, or with `already_queued` when the
   build of that country and kind for the current 10-minute window is already
@@ -695,7 +657,7 @@ setting, read when the server starts, with the build monitor's rules: HTTPS,
 except on `localhost` or `127.0.0.1`, no credentials, query or fragment, and
 any trailing slash removed. The webhook needs no read credential. Unset, the
 webhook sends no request. An invalid value does not stop the webhook: each
-delivery reports it as a failed request, and its Slack alerts still post.
+delivery reports its requests as failed.
 
 The answer's `tree_build` reports the request:
 
@@ -716,16 +678,17 @@ The answer's `tree_build` reports the request:
 A delivery that starts no build has no `tree_build`. Otherwise the request's
 result decides the webhook's status:
 
-- **503, before any Slack alert,** when the failure may pass: the collector
+- **503, before the release-alert request,** when the failure may pass: the collector
   answered 5xx or 429, could not be reached or did not answer within the
   deadline, or the body of its 202 answer could not be read. The answer is
   `{"detail": "Unable to queue the calibration tree build; retry the delivery.", "tree_build":
   {...}}`, and the log entry says "answering 503". Hugging Face retries the
-  delivery, which requests the build again and then posts each alert once.
+  delivery, which requests the build again and, for a release repository's
+  `main` update, then sends the release-alert request.
 - **200** otherwise: the build was queued, no address is configured, or the
   failure is lasting (any other collector status, a 202 that is not a queued
   build, an invalid address or a token that could not be read). A lasting failure
-  is logged and does not stop the alerts.
+  is logged and does not stop the release-alert request.
 
 Repeating the request is safe. Within one 10-minute window the collector answers
 `already_queued`, and a later request queues one more run, which builds only what
@@ -740,6 +703,62 @@ is unset, or while the collector's artifact intake is off, the collector
 answers 404. Those settings belong to the collector's deployment
 ([PolicyEngine/microcosm-collector](https://github.com/PolicyEngine/microcosm-collector)),
 not to this repository.
+
+#### Release alerts in the collector
+
+For each update of a release repository's `main`, after the tree-build request,
+the webhook asks the telemetry collector to post the update's Slack release
+alerts:
+
+```text
+POST <MICROCOSM_TELEMETRY_COLLECTOR_URL>/v1/release-alerts
+Authorization: Bearer <the deployment's Vercel OIDC token>
+Content-Type: application/json
+
+{"country": "uk", "hf_repo": "policyengine/populace-uk-private",
+ "old_commit": "<40 lower-case hex, or null>", "new_commit": "<40 lower-case hex>"}
+```
+
+- `country` and `hf_repo` are as in the tree-build request. `old_commit` and
+  `new_commit` are the `main` update's `oldSha` and `newSha`; `old_commit` is
+  null for a `main` that had no commit before the update. A delivery with
+  several `main` updates asks for its last one.
+- An update with a commit that is not 40 lower-case hexadecimal characters
+  sends no request, since the collector would refuse it. A warning is logged.
+- The address, the token and the 15-second deadline are those of the tree-build
+  request, with the token read again and a deadline of its own.
+- The collector queues one job at once, its Cloud Task named after the country
+  and the two commits, that reads `releases.json` at both commits and posts
+  each change to the country's channel. It answers 202 with
+  `{"status": "queued" | "already_queued", "task_id", "country"}`:
+  `already_queued` while Cloud Tasks still reserves the name of a task for the
+  same commits, which it does for a while after the task has run.
+- The collector must serve this endpoint before a dashboard deployment that
+  sends the request. Until then it answers 404, a failure a retry cannot
+  change, and each update's alerts are not posted.
+
+The answer's `release_alerts` reports the request with the shapes of
+`tree_build` above, except that a queued request is `{"status": "queued" |
+"already_queued", "task_id"}`, with no `not_before`, and one more:
+`{"status": "not_sent", "detail"}` for an update that sent no request. The log names a failure as "Release alert request
+to the collector failed". A release repository's `main` update has
+`release_alerts`; any other delivery has none.
+
+The request's result decides the webhook's status as the tree-build request's
+does:
+
+- **503** when the failure may pass. The answer is `{"detail": "Unable to ask
+  the collector to post the release alerts; retry the delivery.", "tree_build":
+  {...}, "release_alerts": {...}}`, and the log entry says "answering 503".
+  Hugging Face retries the delivery, which sends both requests again. While
+  Cloud Tasks still reserves the first request's task name, the collector
+  answers the repeat `already_queued`, so the retry posts no alert twice.
+- **200** otherwise. A lasting failure is logged, and that update's alerts are
+  not posted (see "Hugging Face webhook" above).
+
+The collector accepts the request from the callers it accepts tree-build
+requests from (`TELEMETRY_VERCEL_OIDC_TREE_BUILD_CALLERS`). Its Slack settings,
+and what it posts, belong to its deployment and are described in its README.
 
 ## Checking what a run would build
 

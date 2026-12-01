@@ -31,7 +31,9 @@ silent run that resumed, the run is asked for again.
   authenticates with either the collector's independent read credential or
   the deployment's own Vercel OIDC token (`MICROCOSM_TELEMETRY_VERCEL_OIDC`,
   see `frontend/HOSTED_RUNTIME.md`). None of these values belongs in
-  documentation or browser-visible configuration.
+  documentation or browser-visible configuration. The collector's source,
+  tests and deployment are in
+  [PolicyEngine/microcosm-collector](https://github.com/PolicyEngine/microcosm-collector).
 
   A missing credential, a user outside the PolicyEngine Hugging Face
   organization, or an unavailable network does not stop a build. Events remain

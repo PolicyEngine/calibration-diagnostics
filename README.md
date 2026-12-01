@@ -233,8 +233,9 @@ and `POPULACE_BE_HF_REPO`, `POPULACE_BE_HF_REVISION` for Belgium. The Belgium
 repository defaults in code to `policyengine/populace-be-private`. The release and
 staging calibration views read the collector's calibration tree store, which keeps a
 copy of each build's original files, each country's `releases.json` and the files of
-every staging run, so they need no Hugging Face token; the Hugging Face webhook reads
-`releases.json` with `HF_TOKEN` or `HUGGINGFACE_TOKEN`. Each country with the
+every staging run, so they need no Hugging Face token. The Hugging Face webhook reads
+nothing from Hugging Face either: it asks the collector to queue calibration-tree builds
+and to post the Slack release alerts. Each country with the
 `staging` capability declares its own staging repository in the country
 registry; it never falls back to another country's repository. US staging
 defaults to `policyengine/populace-us-staging`; override it with the
@@ -264,3 +265,18 @@ manifest, the collector's copy and both repositories' contract tests, then
 release a new package version and raise the dashboard's pinned version. The
 build monitor's tests read copies of three version 3 runs, in
 `frontend/lib/microcosm/fixtures/staging-contract/`; update those too.
+
+## License
+
+PolicyEngine releases its code in this repository under the [MIT
+License](LICENSE), and the documentation and other prose it wrote here under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Third-party
+reports, data and vendored files keep their own terms.
+
+The hosted backend and the optional `microcosm` extra depend on `policyengine`
+with its `us` extra, which brings in `policyengine-us` and
+`policyengine-core`; all three carry
+[AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html). The MIT License covers
+PolicyEngine's code in this repository on its own. A combined work that
+includes any of those packages, such as a deployed application, falls under
+AGPL-3.0 as a whole.

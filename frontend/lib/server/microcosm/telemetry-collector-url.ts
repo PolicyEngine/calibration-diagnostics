@@ -3,7 +3,8 @@
  * MICROCOSM_TELEMETRY_COLLECTOR_URL, without its trailing slash. The one rule
  * for that setting, used by the build monitor's collector client
  * (telemetry-collector-client.ts) and by the Hugging Face webhook's
- * calibration-tree build requests (lib/microcosm/hf-webhook-config.ts).
+ * calibration-tree build and release-alert requests
+ * (lib/microcosm/hf-webhook-config.ts).
  *
  * The address must use HTTPS, except HTTP on localhost or 127.0.0.1, and must
  * not contain credentials, a query or a fragment. A value that breaks a rule
