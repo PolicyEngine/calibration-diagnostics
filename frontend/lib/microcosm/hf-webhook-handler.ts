@@ -58,17 +58,22 @@ interface TreeBuildRequestBody {
  * one update of a release repository's main. The collector compares the
  * repository's releases.json at the two commits and posts the changes to the
  * country's Slack channel, if its settings give the country one.
+ * `old_commit` is null when main had no commit before the update.
  */
 interface ReleaseAlertsRequestBody {
   country: MicrocosmCountry;
   hf_repo: string;
-  old_commit: string;
+  old_commit: string | null;
   new_commit: string;
 }
 
-/** What became of a collector request: the answer's tree_build or release_alerts. */
+/**
+ * What became of a collector request: the answer's tree_build or
+ * release_alerts. A queued tree build carries the time its run starts; a
+ * release-alert job runs at once, and its answer has no such time.
+ */
 type CollectorRequestOutcome =
-  | { status: "queued" | "already_queued"; task_id: string; not_before: string }
+  | { status: "queued" | "already_queued"; task_id: string; not_before?: string }
   | { status: "failed"; detail: string }
   | { status: "not_configured" };
 
@@ -84,25 +89,30 @@ interface CollectorRequestResult<Outcome = CollectorRequestOutcome> {
   retry: boolean;
 }
 
-/** One kind of collector request: its path, and how its failures are named. */
+/** One kind of collector request: its path, its 202 answer, and how its failures are named. */
 interface CollectorRequestKind {
   path: string;
   /** Starts the log entry of a failure. */
   logName: string;
   /** What the collector's 202 answer queues, for the answer of one that is not that. */
   queued: string;
+  /** The 202 answer must carry `not_before`, which the outcome copies. */
+  answerHasNotBefore: boolean;
 }
 
 const TREE_BUILD_REQUEST: CollectorRequestKind = {
   path: "/v1/calibration-tree-builds",
   logName: "Calibration tree build request",
   queued: "a queued build",
+  answerHasNotBefore: true,
 };
 
+// The collector answers {status, task_id, country}: its job runs at once.
 const RELEASE_ALERTS_REQUEST: CollectorRequestKind = {
   path: "/v1/release-alerts",
   logName: "Release alert request",
   queued: "a queued release-alert job",
+  answerHasNotBefore: false,
 };
 
 const COMMIT_SHA = /^[0-9a-f]{40}$/;
@@ -115,8 +125,6 @@ const RETRY_LOG_NOTE = "answering 503 so that Hugging Face retries the delivery"
 const TREE_BUILD_RETRY_DETAIL = "Unable to queue the calibration tree build; retry the delivery.";
 const RELEASE_ALERTS_RETRY_DETAIL =
   "Unable to ask the collector to post the release alerts; retry the delivery.";
-const NO_COMMIT_BEFORE_DETAIL =
-  "The main update has no commit before it, so the collector was not asked for release alerts.";
 const MALFORMED_COMMIT_DETAIL =
   "A commit of the main update is not 40 lower-case hexadecimal characters, so the collector was not asked for release alerts.";
 
@@ -222,8 +230,11 @@ const isTimeout = (error: unknown) =>
   error !== null &&
   (error as { name?: unknown }).name === "TimeoutError";
 
-/** The result of the collector's 202 answer, or null when it is not a queued request. */
-function queuedRequest(text: string): CollectorRequestResult | null {
+/**
+ * The result of the collector's 202 answer, or null when it is not a queued
+ * request of `kind`.
+ */
+function queuedRequest(kind: CollectorRequestKind, text: string): CollectorRequestResult | null {
   let answer: unknown;
   try {
     answer = JSON.parse(text);
@@ -234,6 +245,7 @@ function queuedRequest(text: string): CollectorRequestResult | null {
   const { status, task_id: taskId, not_before: notBefore } = answer as Record<string, unknown>;
   if (status !== "queued" && status !== "already_queued") return null;
   if (typeof taskId !== "string" || !taskId) return null;
+  if (!kind.answerHasNotBefore) return { outcome: { status, task_id: taskId }, retry: false };
   if (typeof notBefore !== "string" || !notBefore) return null;
   return { outcome: { status, task_id: taskId, not_before: notBefore }, retry: false };
 }
@@ -330,7 +342,7 @@ async function requestFromCollector(
     );
   }
   return (
-    queuedRequest(text) ??
+    queuedRequest(kind, text) ??
     failedRequest(
       kind,
       `The collector's HTTP 202 answer is not ${kind.queued}.`,
@@ -341,9 +353,9 @@ async function requestFromCollector(
 
 /**
  * Asks the collector to post the release alerts of one update of a release
- * repository's main. An update without a commit before it, or with a commit
- * the collector's pattern refuses, is logged and sends no request: the
- * collector could compare nothing for it.
+ * repository's main: `old_commit` null for a main that had no commit before
+ * it. An update with a commit the collector's pattern refuses is logged and
+ * sends no request, since the collector would refuse the whole request.
  */
 async function requestReleaseAlerts(
   registration: WebhookRepositoryRegistration,
@@ -357,8 +369,7 @@ async function requestReleaseAlerts(
     return { outcome: { status: "not_sent", detail }, retry: false };
   };
   const { oldSha, newSha } = update;
-  if (oldSha == null) return notSent(NO_COMMIT_BEFORE_DETAIL);
-  if (!COMMIT_SHA.test(oldSha) || newSha == null || !COMMIT_SHA.test(newSha)) {
+  if ((oldSha != null && !COMMIT_SHA.test(oldSha)) || newSha == null || !COMMIT_SHA.test(newSha)) {
     return notSent(MALFORMED_COMMIT_DETAIL);
   }
   return requestFromCollector(
@@ -439,8 +450,9 @@ export function createHfWebhookHandler(
     // retry of the delivery sends both. Repeating either is safe: the
     // collector answers already_queued to a build request of the same country
     // and kind within its 10-minute window, and a later run builds only what
-    // is missing; its release-alert task is named after the repository and
-    // the two commits, so a repeat posts no alert twice.
+    // is missing. Its release-alert task is named after the country and the
+    // two commits, so a repeat posts nothing twice while Cloud Tasks still
+    // reserves that name, which it does for a while after the task has run.
     // A lasting failure is logged, reported in the answer, and stops nothing.
     const treeBuild = trigger
       ? await requestFromCollector(

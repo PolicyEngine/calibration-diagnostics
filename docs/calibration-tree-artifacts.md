@@ -525,9 +525,9 @@ Failure meanings and recovery:
   alerts were not posted. The collector's answers mean what they mean for the
   build request above. Once the cause is corrected, replay that delivery: the
   collector did not queue its alerts, and the repeated build request is safe.
-- A `release_alerts` with `status: "not_sent"` means the `main` update had no
-  commit before it, or a commit that is not 40 lower-case hexadecimal
-  characters, so the webhook did not ask. To announce such an update, send one
+- A `release_alerts` with `status: "not_sent"` means a commit of the `main`
+  update is not 40 lower-case hexadecimal characters, which the collector would
+  refuse, so the webhook did not ask. To announce such an update, send one
   authenticated release payload with a `main` entry from the last commit before
   it to its new commit.
 - `503` from the application means a failure that may pass, and its `detail`
@@ -535,7 +535,7 @@ Failure meanings and recovery:
   or "Unable to ask the collector to post the release alerts; retry the
   delivery." (the collector answered 5xx or 429, could not be reached, did not
   answer in time, or its 202 answer's body could not be read). Hugging Face
-  retries the delivery, which sends both requests again. Hugging Face documents
+  retries the delivery, which sends its requests again. Hugging Face documents
   no limit on those retries and no guarantee that the Activity page shows an
   event's last answer, so follow these steps whenever deliveries were answered
   503, whether or not the webhook was suspended. The function logs are the
@@ -553,7 +553,8 @@ Failure meanings and recovery:
   1. Correct the cause, and if the webhook is suspended, re-enable it.
   2. Give Hugging Face's own retries time to run, then read the logs again. The
      collector answers a repeated release-alert request `already_queued` only
-     while it keeps the first request's task, so a replay that comes after that
+     while Cloud Tasks still reserves the first request's task name, which it
+     does for a while after the task has run, so a replay that comes after that
      can post the delivery's alerts twice. Hugging Face publishes no retry
      schedule and does not say whether a replay cancels a retry, so this cannot
      be ruled out. A repeated alert is the lesser failure: a delivery that is
@@ -682,7 +683,8 @@ result decides the webhook's status:
   deadline, or the body of its 202 answer could not be read. The answer is
   `{"detail": "Unable to queue the calibration tree build; retry the delivery.", "tree_build":
   {...}}`, and the log entry says "answering 503". Hugging Face retries the
-  delivery, which sends both requests.
+  delivery, which requests the build again and, for a release repository's
+  `main` update, then sends the release-alert request.
 - **200** otherwise: the build was queued, no address is configured, or the
   failure is lasting (any other collector status, a 202 that is not a queued
   build, an invalid address or a token that could not be read). A lasting failure
@@ -714,24 +716,31 @@ Authorization: Bearer <the deployment's Vercel OIDC token>
 Content-Type: application/json
 
 {"country": "uk", "hf_repo": "policyengine/populace-uk-private",
- "old_commit": "<40 lower-case hex>", "new_commit": "<40 lower-case hex>"}
+ "old_commit": "<40 lower-case hex, or null>", "new_commit": "<40 lower-case hex>"}
 ```
 
 - `country` and `hf_repo` are as in the tree-build request. `old_commit` and
-  `new_commit` are the `main` update's `oldSha` and `newSha`; a delivery with
+  `new_commit` are the `main` update's `oldSha` and `newSha`; `old_commit` is
+  null for a `main` that had no commit before the update. A delivery with
   several `main` updates asks for its last one.
-- An update without an `oldSha` (a new `main`), or with a commit that is not 40
-  lower-case hexadecimal characters, sends no request. A warning is logged.
+- An update with a commit that is not 40 lower-case hexadecimal characters
+  sends no request, since the collector would refuse it. A warning is logged.
 - The address, the token and the 15-second deadline are those of the tree-build
-  request, with the token read again for this request.
-- The collector queues one job, named after the repository and the two commits,
-  that reads `releases.json` at both commits and posts each change to the
-  country's channel. It answers 202 with `queued`, or with `already_queued`
-  while it still holds the job of the same repository and commits.
+  request, with the token read again and a deadline of its own.
+- The collector queues one job at once, its Cloud Task named after the country
+  and the two commits, that reads `releases.json` at both commits and posts
+  each change to the country's channel. It answers 202 with
+  `{"status": "queued" | "already_queued", "task_id", "country"}`:
+  `already_queued` while Cloud Tasks still reserves the name of a task for the
+  same commits, which it does for a while after the task has run.
+- The collector must serve this endpoint before a dashboard deployment that
+  sends the request. Until then it answers 404, a failure a retry cannot
+  change, and each update's alerts are not posted.
 
 The answer's `release_alerts` reports the request with the shapes of
-`tree_build` above, and one more: `{"status": "not_sent", "detail"}` for an
-update that sent no request. The log names a failure as "Release alert request
+`tree_build` above, except that a queued request is `{"status": "queued" |
+"already_queued", "task_id"}`, with no `not_before`, and one more:
+`{"status": "not_sent", "detail"}` for an update that sent no request. The log names a failure as "Release alert request
 to the collector failed". A release repository's `main` update has
 `release_alerts`; any other delivery has none.
 
@@ -741,9 +750,9 @@ does:
 - **503** when the failure may pass. The answer is `{"detail": "Unable to ask
   the collector to post the release alerts; retry the delivery.", "tree_build":
   {...}, "release_alerts": {...}}`, and the log entry says "answering 503".
-  Hugging Face retries the delivery, which sends both requests again. While the
-  collector holds the first request's job, it answers the repeat
-  `already_queued`, so the retry posts no alert twice.
+  Hugging Face retries the delivery, which sends both requests again. While
+  Cloud Tasks still reserves the first request's task name, the collector
+  answers the repeat `already_queued`, so the retry posts no alert twice.
 - **200** otherwise. A lasting failure is logged, and that update's alerts are
   not posted (see "Hugging Face webhook" above).
 
