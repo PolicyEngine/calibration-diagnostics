@@ -415,7 +415,7 @@ Vercel project still stores `HF_TOKEN` (Production and Preview) and
 `POPULACE_UK_STAGING_HF_TOKEN` (Production and Preview), listed on 2026-12-01; they stay,
 and nothing in the dashboard reads them. The repository Actions secret
 `HF_RELEASE_READ_TOKEN` also stays: the deploy no longer reads it, and the
-release-history workflow that draft #304 adds reads it.
+release-history workflow that #304 adds reads it.
 
 Each registered country's release and staging repositories can be overridden on the
 dashboard server by the settings its registration names (`repo_env` and `revision_env`
