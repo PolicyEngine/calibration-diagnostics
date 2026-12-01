@@ -132,10 +132,11 @@ performs these steps in order:
    (`.github/scripts/deploy-dashboard.sh require-configuration`). A missing one stops
    the job before anything is deployed.
 2. Authenticate to Google Cloud through GitHub OIDC and Workload Identity Federation
-   as the dashboard deploy's own service account, which may only read the metadata of
-   the collector's read secret (read 2026-12-01; see
-   [The read-secret check's service account](#the-read-secret-checks-service-account)),
-   then confirm that the secret exists with a metadata-only
+   as the dashboard deploy's own service account, whose only access found on
+   2026-12-01 was to read the metadata and access policy of the collector's read
+   secret, never its value (see
+   [The read-secret check's service account](#the-read-secret-checks-service-account)).
+   Then confirm that the secret exists with a metadata-only
    `gcloud secrets describe` call
    (`.github/scripts/deploy-dashboard.sh check-read-secret-exists`). A missing secret,
    or an unset or empty `TELEMETRY_GCP_PROJECT_ID` or `TELEMETRY_READ_SECRET_NAME`,
@@ -243,25 +244,29 @@ sends that token to the collector.
 #### The read-secret check's service account
 
 `TELEMETRY_GCP_DEPLOY_SERVICE_ACCOUNT` holds the address of the dashboard deploy's own
-service account, used only by the read-secret existence check. It is in the Google
-Cloud project that hosts API v1, PolicyEngine's main API service (not the collector's
-read API v1 that [Reading the telemetry collector](#reading-the-telemetry-collector)
-describes), and the Workload Identity provider that `TELEMETRY_GCP_WIF_PROVIDER` names
-is in the same project. When read on 2026-12-01:
+service account, used only by the read-secret existence check. The account is in the
+Google Cloud project that hosts API v1, PolicyEngine's main API service (not the
+collector's API v1, which
+[Reading the telemetry collector](#reading-the-telemetry-collector) describes), and the
+Workload Identity provider that `TELEMETRY_GCP_WIF_PROVIDER` names is in the same
+project. When read on 2026-12-01:
 
 - The account's only access in API v1's project or the collector's project was
   `roles/secretmanager.viewer` on the collector's read secret. That role lets it read
   the secret's metadata, its access policy and its versions' metadata, but never the
   secret's value.
 - The account's own access policy let any workflow in this repository that may request
-  a GitHub OIDC token act as it, on any branch. Principals with the Owner, Editor or
-  Service Account User role on API v1's project, granted there or inherited from the
-  organization, could act as it too.
+  a GitHub OIDC token act as it, on any branch. Others could act as it too, among them
+  principals with the Owner, Editor or Service Account User role on API v1's project,
+  granted there or inherited from the organization.
 
-The secret keeps its earlier name: until 2026-11-30 (UTC) it held the address of the
-collector's former deploy service account, in API v1's project. That account had much
-wider access and has since been deleted. The collector's current deploy service
-account, in the collector's own project, is a different account.
+The GitHub secret `TELEMETRY_GCP_DEPLOY_SERVICE_ACCOUNT` kept its name when its value
+changed: until 2026-11-30 (UTC) it held the address of the collector's former deploy
+service account, in API v1's project. That account had much wider access and has
+since been deleted. The collector's current deploy service account, in the
+collector's own project, is a different account. PolicyEngine/microcosm-collector's
+`staging` and `production` environments have their own secrets of the same name,
+which the collector's own deploys use.
 
 ## Reading the telemetry collector
 
