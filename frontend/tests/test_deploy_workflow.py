@@ -239,18 +239,8 @@ def test_vercel_disables_only_automatic_main_deployment():
     assert config["git"]["deploymentEnabled"] == {"main": False}
 
 
-def test_deployment_supplies_private_release_secret_and_checks_views_before_promotion():
+def test_deployment_checks_calibration_views_before_promotion():
     steps = _workflow()["jobs"]["deploy"]["steps"]
-    for name in (
-        "Require deployment credentials",
-        "Build unaliased Vercel production candidate",
-    ):
-        step = next(step for step in steps if step.get("name") == name)
-        assert (
-            step["env"]["HF_RELEASE_READ_TOKEN"]
-            == "${{ secrets.HF_RELEASE_READ_TOKEN }}"
-        )
-        assert "HF_TOKEN" not in step["env"]
     names = [step.get("name") for step in steps]
     check_name = "Verify staged calibration releases and staging"
     assert names.index(check_name) < names.index("Promote verified Vercel deployment")
@@ -529,6 +519,60 @@ def test_no_workflow_reads_the_former_tree_publisher_settings():
         for workflow_file in _workflow_files()
         for read in _former_tree_publisher_setting_reads(workflow_file.read_text())
     ] == []
+
+
+# The names under which the dashboard's deploy and code used Hugging Face
+# tokens. The dashboard reads no Hugging Face token, so the deploy passes none
+# to Vercel. Other workflows may still read HF_RELEASE_READ_TOKEN.
+HUGGING_FACE_TOKEN_SECRETS = {
+    "HF_RELEASE_READ_TOKEN",
+    "HF_TOKEN",
+    "HUGGINGFACE_TOKEN",
+    "POPULACE_UK_STAGING_HF_TOKEN",
+}
+
+
+def _secrets_read_by_name(workflow_text):
+    """The names, upper-cased, of the secrets a workflow reads by name.
+
+    A read that could name any secret (the whole context, a `.*` filter, a
+    computed index or `secrets: inherit`) is reported for every workflow by
+    _former_tree_publisher_setting_reads instead.
+    """
+    workflow = yaml.load(workflow_text, Loader=yaml.BaseLoader)
+    secret_names = set()
+    for key, value in _string_values(workflow):
+        expressions = [value] if key == "if" else _workflow_expressions(value)
+        for expression in expressions:
+            for reference in CONTEXT_REFERENCE.finditer(expression):
+                name = reference.group("property") or reference.group("index")
+                if reference.group("context").lower() == "secrets" and name:
+                    secret_names.add(name.upper())
+    return secret_names
+
+
+def test_secret_name_detection_covers_the_forms_github_accepts():
+    fragments = {
+        "env:\n  TOKEN: ${{ secrets.HF_RELEASE_READ_TOKEN }}\n": {"HF_RELEASE_READ_TOKEN"},
+        "env:\n  TOKEN: ${{ secrets['hf_release_read_token'] }}\n": {"HF_RELEASE_READ_TOKEN"},
+        'env:\n  TOKEN: "${{ secrets.\\x48F_TOKEN }}"\n': {"HF_TOKEN"},
+        "env:\n  TOKEN: ${{ Secrets . Hf_Release_Read_Token }}\n": {"HF_RELEASE_READ_TOKEN"},
+        "jobs:\n  deploy:\n    if: secrets.HF_TOKEN != ''\n": {"HF_TOKEN"},
+        'env:\n  "${{ secrets.HF_TOKEN }}": present\n': {"HF_TOKEN"},
+        "jobs:\n  call:\n    uses: ./.github/workflows/other.yml\n    secrets:\n      TOKEN: ${{ secrets.HF_RELEASE_READ_TOKEN }}\n": {"HF_RELEASE_READ_TOKEN"},
+        "env:\n  TOKEN: ${{ env.HF_TOKEN }}\n": set(),
+        "steps:\n  - run: echo HF_RELEASE_READ_TOKEN\n": set(),
+    }
+    assert {
+        fragment: _secrets_read_by_name(fragment) for fragment in fragments
+    } == fragments
+
+
+def test_deploy_workflow_reads_no_hugging_face_secret():
+    secret_names = _secrets_read_by_name(
+        (ROOT / ".github/workflows/deploy.yml").read_text()
+    )
+    assert secret_names & HUGGING_FACE_TOKEN_SECRETS == set()
 
 
 def test_publisher_detection_reads_every_file_except_its_own_guard():
