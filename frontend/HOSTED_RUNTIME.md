@@ -13,7 +13,7 @@ separate from this runtime.
 The dashboard server also reads:
 
 - the collector's copies of Microcosm's release and staging files, for calibration
-  releases and staging runs, rather than Hugging Face; it holds no Hugging Face token
+  releases and staging runs, rather than Hugging Face; it reads no Hugging Face token
   ([Hugging Face reads](#hugging-face-reads));
 - the hosted Microcosm telemetry collector, for build progress
   ([Reading the telemetry collector](#reading-the-telemetry-collector)). The
@@ -130,7 +130,7 @@ reviewers or branch policy when read on 2026-10-26, with a 45-minute limit and
 permission to request a GitHub OIDC token. It checks out the exact commit CI tested and
 performs these steps in order:
 
-1. Require the Modal, Vercel and Hugging Face credentials and the collector address
+1. Require the Modal and Vercel credentials and the collector address
    (`.github/scripts/deploy-dashboard.sh require-configuration`). A missing one stops
    the job before anything is deployed.
 2. Authenticate to Google Cloud through GitHub OIDC and Workload Identity Federation
@@ -240,7 +240,9 @@ deletes them), and
 `CROSS_DATASET_ARTIFACT_BASE_URL` and `CROSS_DATASET_ARTIFACT_BASE_URL_BE`. Each name
 was listed on 2026-10-26. The project also stores its own Production
 `MICROCOSM_TELEMETRY_COLLECTOR_URL`, which the workflow also passes with `--env`; which
-of the two values a deployment uses was not verified. Vercel
+of the two values a deployment uses was not verified. It also still stores `HF_TOKEN` and
+`POPULACE_UK_STAGING_HF_TOKEN`, which no code reads
+([Hugging Face reads](#hugging-face-reads)). Vercel
 provides `VERCEL=1` and the deployment's OIDC token itself; the Hugging Face webhook
 sends that token to the collector.
 

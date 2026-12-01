@@ -4,7 +4,7 @@ Interactive dashboard for PolicyEngine's calibrated **Microcosm** synthetic
 populations for the US, UK, and Belgium. Each country is published as its own
 Hugging Face dataset; the US repository is public, and the UK and Belgium
 repositories are private. The dashboard reads the telemetry collector's copies of
-their files, so it holds no Hugging Face token.
+their files, so it reads no Hugging Face token.
 
 > Deprecated upstream identifiers: Microcosm's current Hugging Face slugs,
 > release/file names, deployment variables, and Chronicle wire contracts still
