@@ -131,8 +131,12 @@ performs these steps in order:
 1. Require the Modal, Vercel and Hugging Face credentials and the collector address
    (`.github/scripts/deploy-dashboard.sh require-configuration`). A missing one stops
    the job before anything is deployed.
-2. Authenticate to Google Cloud through GitHub OIDC and Workload Identity Federation,
-   then confirm that the collector's read secret exists with a metadata-only
+2. Authenticate to Google Cloud through GitHub OIDC and Workload Identity Federation
+   as the dashboard deploy's own service account, whose only access found on
+   2026-12-01 was to read the metadata and access policy of the collector's read
+   secret, never its value (see
+   [The read-secret check's service account](#the-read-secret-checks-service-account)).
+   Then confirm that the secret exists with a metadata-only
    `gcloud secrets describe` call
    (`.github/scripts/deploy-dashboard.sh check-read-secret-exists`). A missing secret,
    or an unset or empty `TELEMETRY_GCP_PROJECT_ID` or `TELEMETRY_READ_SECRET_NAME`,
@@ -213,7 +217,7 @@ present when listed on 2026-10-26; no value was read.
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | `Production` environment secret | The checks of the unaliased candidate, which send it as `x-vercel-protection-bypass` because Vercel protects generated deployment URLs. |
 | `HF_RELEASE_READ_TOKEN` | Repository Actions secret | `vercel deploy --env`, as the candidate's runtime `HF_TOKEN` ([Hugging Face reads](#hugging-face-reads)). |
 | `MICROCOSM_TELEMETRY_COLLECTOR_URL` | `Production` environment variable | `vercel deploy --env`, for the candidate's collector client and its Hugging Face webhook's calibration-tree build requests. |
-| `TELEMETRY_GCP_WIF_PROVIDER`, `TELEMETRY_GCP_DEPLOY_SERVICE_ACCOUNT` | `Production` environment secrets | `google-github-actions/auth`, used only by the read-secret existence check. The service account is the collector's deploy service account. |
+| `TELEMETRY_GCP_WIF_PROVIDER`, `TELEMETRY_GCP_DEPLOY_SERVICE_ACCOUNT` | `Production` environment secrets | `google-github-actions/auth`, used only by the read-secret existence check. `TELEMETRY_GCP_DEPLOY_SERVICE_ACCOUNT` holds the address of the dashboard deploy's own service account ([The read-secret check's service account](#the-read-secret-checks-service-account)). |
 | `TELEMETRY_GCP_PROJECT_ID`, `TELEMETRY_READ_SECRET_NAME` | `Production` environment variables | The read-secret existence check, as `PROJECT_ID` and `READ_SECRET_NAME`. |
 | `CALIBRATION_MODAL_APP_NAME` | Output of the backend-name step: `calibration-diagnostics-<first 12 characters of the commit>` | The Modal deploy step, where `backend/modal_app.py` names the application and records the name in the image, and the URL-resolution step. |
 | `MODAL_ENVIRONMENT`, `VERCEL_CLI_VERSION`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | Fixed values in the workflow's top-level `env:` | The Modal deploy and URL-resolution steps (`main`), every Vercel CLI call (`58.8.0`), and the Vercel CLI's choice of team and project. |
@@ -236,6 +240,33 @@ was listed on 2026-10-26. The project also stores its own Production `HF_TOKEN` 
 `--env`; which of the two values a deployment uses was not verified for either. Vercel
 provides `VERCEL=1` and the deployment's OIDC token itself; the Hugging Face webhook
 sends that token to the collector.
+
+#### The read-secret check's service account
+
+`TELEMETRY_GCP_DEPLOY_SERVICE_ACCOUNT` holds the address of the dashboard deploy's own
+service account, used only by the read-secret existence check. The account is in the
+Google Cloud project that hosts API v1, PolicyEngine's main API service (not the
+collector's API v1, which
+[Reading the telemetry collector](#reading-the-telemetry-collector) describes), and the
+Workload Identity provider that `TELEMETRY_GCP_WIF_PROVIDER` names is in the same
+project. When read on 2026-12-01:
+
+- The account's only access in API v1's project or the collector's project was
+  `roles/secretmanager.viewer` on the collector's read secret. That role lets it read
+  the secret's metadata, its access policy and its versions' metadata, but never the
+  secret's value.
+- The account's own access policy let any workflow in this repository that may request
+  a GitHub OIDC token act as it, on any branch. Others could act as it too, among them
+  principals with the Owner, Editor or Service Account User role on API v1's project,
+  granted there or inherited from the organization.
+
+The GitHub secret `TELEMETRY_GCP_DEPLOY_SERVICE_ACCOUNT` kept its name when its value
+changed: until 2026-11-30 (UTC) it held the address of the collector's former deploy
+service account, in API v1's project. That account had much wider access and has
+since been deleted. The collector's current deploy service account, in the
+collector's own project, is a different account. PolicyEngine/microcosm-collector's
+`staging` and `production` environments have their own secrets of the same name,
+which the collector's own deploys use.
 
 ## Reading the telemetry collector
 
