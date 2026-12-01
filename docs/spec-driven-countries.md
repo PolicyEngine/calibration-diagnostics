@@ -174,9 +174,9 @@ break the manifest-backed routes for every country.
    smoke check skips the country, and production can now read a manifest that
    names it. Add the country's repositories to the Hugging Face webhook's watched
    datasets (see [Hugging Face webhook](calibration-tree-artifacts.md#hugging-face-webhook)),
-   or it gets no webhook-triggered builds. A private repository must also be
-   readable by the dashboard: with `HF_RELEASE_READ_TOKEN`, or, for a repository
-   whose registration names `token_env`, with that variable set in Vercel.
+   or it gets no webhook-triggered builds. The dashboard reads the collector's copies
+   of the country's files, so a private repository needs no dashboard credential;
+   the collector's Hugging Face read token must be able to read it (step 2).
 2. Add the country to the collector: its repository lists, its dataset list and
    what its Hugging Face read token may read. Then have the collector build the
    release. The release repository needs a `releases.json`: without the file a

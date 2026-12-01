@@ -48,7 +48,6 @@ jobs:
 
       - name: Require deployment credentials
         env:
-          HF_RELEASE_READ_TOKEN: ${{ secrets.HF_RELEASE_READ_TOKEN }}
           MODAL_TOKEN_ID: ${{ secrets.MODAL_TOKEN_ID }}
           MODAL_TOKEN_SECRET: ${{ secrets.MODAL_TOKEN_SECRET }}
           MICROCOSM_MODAL_KEY: ${{ secrets.MICROCOSM_MODAL_KEY }}
@@ -117,7 +116,6 @@ jobs:
       - name: Build unaliased Vercel production candidate
         id: frontend
         env:
-          HF_RELEASE_READ_TOKEN: ${{ secrets.HF_RELEASE_READ_TOKEN }}
           MICROCOSM_MODAL_KEY: ${{ secrets.MICROCOSM_MODAL_KEY }}
           MICROCOSM_MODAL_SECRET: ${{ secrets.MICROCOSM_MODAL_SECRET }}
           MICROCOSM_TELEMETRY_COLLECTOR_URL: ${{ vars.MICROCOSM_TELEMETRY_COLLECTOR_URL }}

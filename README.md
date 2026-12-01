@@ -2,15 +2,17 @@
 
 Interactive dashboard for PolicyEngine's calibrated **Microcosm** synthetic
 populations for the US, UK, and Belgium. Each country is published as its own
-Hugging Face dataset; the US repository is public, while the UK and Belgium
-repositories require a server-side Hugging Face token.
+Hugging Face dataset; the US repository is public, and the UK and Belgium
+repositories are private. The dashboard reads the telemetry collector's copies of
+their files, so it holds no Hugging Face token.
 
 > Deprecated upstream identifiers: Microcosm's current Hugging Face slugs,
 > release/file names, deployment variables, and Chronicle wire contracts still
 > retain their published spellings; see
 > [upstream identifier compatibility](docs/upstream-identifier-compatibility.md).
 
-Release metadata and diagnostics are read from exact Hugging Face commits. The
+Release metadata and diagnostics are the collector's copies of files at exact
+Hugging Face commits. The
 calibration explorer instead downloads a precomputed tree bundle from private
 Vercel Blob storage through a public, same-origin Next.js API route. It renders
 the roots first and then loads deeper hierarchy levels in increasing depth
