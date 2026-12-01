@@ -241,7 +241,7 @@ deletes them), and
 was listed on 2026-10-26. The project also stores its own Production
 `MICROCOSM_TELEMETRY_COLLECTOR_URL`, which the workflow also passes with `--env`; which
 of the two values a deployment uses was not verified. It also still stores `HF_TOKEN` and
-`POPULACE_UK_STAGING_HF_TOKEN`, which no code reads
+`POPULACE_UK_STAGING_HF_TOKEN`, which no code the dashboard runs reads
 ([Hugging Face reads](#hugging-face-reads)). Vercel
 provides `VERCEL=1` and the deployment's OIDC token itself; the Hugging Face webhook
 sends that token to the collector.
@@ -411,10 +411,10 @@ this repository's, and are not verified here.
 
 So the dashboard server reads no Hugging Face token (`HF_TOKEN`, `HUGGINGFACE_TOKEN` or
 `POPULACE_UK_STAGING_HF_TOKEN`), and the production workflow passes none to Vercel. The
-copies still stored on 2026-12-01, the Vercel project's `HF_TOKEN` (Production and
-Preview) and `POPULACE_UK_STAGING_HF_TOKEN` (Production and Preview) and the repository
-Actions secret `HF_RELEASE_READ_TOKEN`, are deleted by hand (tracker tasks 6b · 17a
-and 6b · 17b).
+copies still stored on 2026-12-01 are deleted by hand: the repository Actions secret
+`HF_RELEASE_READ_TOKEN` by tracker task 6b · 17a, and the Vercel project's `HF_TOKEN`
+(Production and Preview) and `POPULACE_UK_STAGING_HF_TOKEN` (Production and Preview) by
+6b · 17b.
 
 Each registered country's release and staging repositories can be overridden on the
 dashboard server by the settings its registration names (`repo_env` and `revision_env`
@@ -427,7 +427,8 @@ Vercel's Git integration builds a preview of every pull request. A preview reads
 settings from the Vercel project's Preview environment, which on 2026-10-26 held
 `MICROCOSM_CALCULATION_URL`, `MICROCOSM_MODAL_KEY`, `MICROCOSM_MODAL_SECRET`,
 `BLOB_STORE_ID`, `BLOB_READ_WRITE_TOKEN`, the three collector settings and
-`VERCEL_SUPPORT_LARGE_FUNCTIONS`, and Hugging Face tokens that no code reads any more
+`VERCEL_SUPPORT_LARGE_FUNCTIONS`, and Hugging Face tokens that no code the dashboard runs
+reads any more
 ([Hugging Face reads](#hugging-face-reads)). A Git preview's
 `VERCEL_GIT_COMMIT_SHA` is its own commit, so its variable lookups succeed only when the
 configured backend was deployed from that same commit; otherwise the proxy answers 409.

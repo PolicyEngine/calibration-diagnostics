@@ -366,7 +366,7 @@ def test_calibration_smoke_invocation_reads_only_the_words_before_the_script():
 #   instead;
 # - `HF_RELEASE_READ_TOKEN`, the Hugging Face token the deployment passed to the
 #   Vercel candidate. The dashboard reads calibration data from the collector's
-#   store and holds no Hugging Face token.
+#   store and reads no Hugging Face token.
 FORMER_SETTINGS = {
     "secrets": {
         "HF_TOKEN",
