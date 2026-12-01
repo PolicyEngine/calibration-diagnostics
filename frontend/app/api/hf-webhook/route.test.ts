@@ -232,7 +232,7 @@ function treeBuildTaskId(country: string, kind: string): string {
 }
 
 function releaseAlertsTaskId(country: string): string {
-  return `release-alerts-${country}-test`;
+  return `release-alerts-${country}-none-${"b".repeat(40)}`;
 }
 
 /** The collector's 202 answer for a queued request (#66's route). */
@@ -254,14 +254,17 @@ function queuedTreeBuild(
     );
 }
 
-/** The collector's 202 answer for a queued release-alert request. */
+/**
+ * The collector's 202 answer for a queued release-alert request (6b · 15's
+ * route): its task runs at once, so the answer has no not_before.
+ */
 function queuedReleaseAlerts(
   outcome: "queued" | "already_queued" = "queued",
   country = "uk",
 ): () => Response {
   return () =>
     Response.json(
-      { status: outcome, task_id: releaseAlertsTaskId(country), not_before: NOT_BEFORE },
+      { status: outcome, task_id: releaseAlertsTaskId(country), country },
       { status: 202 },
     );
 }
@@ -658,8 +661,6 @@ const LASTING_COLLECTOR_FAILURES: CollectorAnswer[] = [
 // -- Release alerts, posted by the collector ------------------------------------
 
 const UK_SLACK_WEBHOOK = "https://hooks.slack.example/services/uk-placeholder";
-const NO_COMMIT_BEFORE_DETAIL =
-  "The main update has no commit before it, so the collector was not asked for release alerts.";
 const MALFORMED_COMMIT_DETAIL =
   "A commit of the main update is not 40 lower-case hexadecimal characters, so the collector was not asked for release alerts.";
 
@@ -686,6 +687,9 @@ test("a release repository's main update asks the collector to post its release 
       old_commit: before,
       new_commit: after,
     });
+    // The release-alert request has its own deadline.
+    const alertRequest = result.collectorRequests.find((sent) => sent.url === RELEASE_ALERTS_URL);
+    expect(alertRequest?.init.signal).toBeInstanceOf(AbortSignal);
     expect(result.tokenReads).toBe(2);
     expect(result.body).toEqual({
       ok: true,
@@ -695,11 +699,7 @@ test("a release repository's main update asks the collector to post its release 
         task_id: treeBuildTaskId(country, "release"),
         not_before: NOT_BEFORE,
       },
-      release_alerts: {
-        status: "queued",
-        task_id: releaseAlertsTaskId(country),
-        not_before: NOT_BEFORE,
-      },
+      release_alerts: { status: "queued", task_id: releaseAlertsTaskId(country) },
     });
     expect(result.logged).toEqual([]);
   }
@@ -718,8 +718,8 @@ test("the collector's already_queued answer to a repeated release-alert request 
   expect(result.body.release_alerts).toEqual({
     status: "already_queued",
     task_id: releaseAlertsTaskId("uk"),
-    not_before: NOT_BEFORE,
   });
+  expect(result.logged).toEqual([]);
 });
 
 test("even with the former Hugging Face token and Slack settings, the webhook reads nothing from Hugging Face and posts nothing to Slack", async () => {
@@ -808,21 +808,40 @@ test("a staging repository's main update and a release tag without a main update
   expect(tagOnly.body).not.toHaveProperty("release_alerts");
 });
 
-test("a main update without a commit before it, or with a malformed commit, sends no release-alert request, and the answer and the log say why", async () => {
-  const cases: Array<[UpdatedRefPayload, string]> = [
-    [mainUpdate(testSha(98), null), NO_COMMIT_BEFORE_DETAIL],
-    [mainUpdate("A".repeat(40), testSha(99)), MALFORMED_COMMIT_DETAIL],
-    [mainUpdate(testSha(100), "abc123"), MALFORMED_COMMIT_DETAIL],
-  ];
-  for (const [update, detail] of cases) {
+test("a main update without a commit before it asks for its release alerts with a null old commit", async () => {
+  // A new main: the collector compares an empty record with the new one.
+  const after = testSha(98);
+  const result = await deliver(delivery(REPOSITORIES.ukRelease, [mainUpdate(after, null)]), {
+    collector: queuedTreeBuild("queued", "uk", "release"),
+  });
+
+  expect(result.status).toBe(200);
+  expectCollectorRequest(result.collectorRequests, RELEASE_ALERTS_URL, {
+    country: "uk",
+    hf_repo: REPOSITORIES.ukRelease,
+    old_commit: null,
+    new_commit: after,
+  });
+  expect(result.body.release_alerts).toMatchObject({ status: "queued" });
+  expect(result.warned).toEqual([]);
+});
+
+test("a main update with a malformed commit sends no release-alert request, and the answer and the log say why", async () => {
+  for (const update of [
+    mainUpdate("A".repeat(40), testSha(99)),
+    mainUpdate(testSha(100), "abc123"),
+  ]) {
     const result = await deliver(delivery(REPOSITORIES.ukRelease, [update]), {
       collector: queuedTreeBuild("queued", "uk", "release"),
     });
 
     expect(result.status).toBe(200);
     expect(requestedUrls(result.collectorRequests)).toEqual([TREE_BUILDS_URL]);
-    expect(result.body.release_alerts).toEqual({ status: "not_sent", detail });
-    expect(result.warned.some((entry) => entry.includes(detail))).toBe(true);
+    expect(result.body.release_alerts).toEqual({
+      status: "not_sent",
+      detail: MALFORMED_COMMIT_DETAIL,
+    });
+    expect(result.warned.some((entry) => entry.includes(MALFORMED_COMMIT_DETAIL))).toBe(true);
   }
 });
 
@@ -1010,7 +1029,7 @@ test("the log shows the main range a delivery covered, including an unchanged ma
     "new-main-delivery",
   );
   expect(newMain.answersLogged).toEqual([
-    `Answered 200 to Hugging Face delivery new-main-delivery for ${REPOSITORIES.ukRelease} refs/heads/main at ${head}, main from none to ${head} (tree build: queued, release alerts: not_sent).`,
+    `Answered 200 to Hugging Face delivery new-main-delivery for ${REPOSITORIES.ukRelease} refs/heads/main at ${head}, main from none to ${head} (tree build: queued, release alerts: queued).`,
   ]);
 });
 
