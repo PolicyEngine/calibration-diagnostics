@@ -1,4 +1,4 @@
-"""The deployment requires and supplies its private-release credential."""
+"""The deployment requires its configuration and passes no Hugging Face token."""
 
 from __future__ import annotations
 
@@ -19,18 +19,38 @@ CONFIGURATION = (
     "MICROCOSM_TELEMETRY_COLLECTOR_URL",
     "VERCEL_TOKEN",
     "VERCEL_AUTOMATION_BYPASS_SECRET",
-    "HF_RELEASE_READ_TOKEN",
 )
+# The Hugging Face token settings the deployment once read or passed on. The
+# dashboard reads calibration data from the collector's store, so it needs none.
+HUGGING_FACE_TOKEN_SETTINGS = (
+    "HF_RELEASE_READ_TOKEN",
+    "HF_TOKEN",
+    "HUGGINGFACE_TOKEN",
+    "POPULACE_UK_STAGING_HF_TOKEN",
+)
+# The settings the Vercel candidate receives with `vercel deploy --env`.
+CANDIDATE_ENVIRONMENT = {
+    "MICROCOSM_CALCULATION_URL",
+    "MICROCOSM_MODAL_KEY",
+    "MICROCOSM_MODAL_SECRET",
+    "MICROCOSM_TELEMETRY_COLLECTOR_URL",
+    "MICROCOSM_BACKEND_SOURCE_COMMIT",
+}
 
 
 def _environment():
-    return {**os.environ, **{name: f"test-{name}" for name in CONFIGURATION}}
+    """The complete configuration, without any Hugging Face token the shell has."""
+    environment = {
+        name: value
+        for name, value in os.environ.items()
+        if name not in HUGGING_FACE_TOKEN_SETTINGS
+    }
+    return {**environment, **{name: f"test-{name}" for name in CONFIGURATION}}
 
 
-def test_missing_release_credential_stops_deployment_without_printing_secrets():
+def test_missing_configuration_stops_deployment_without_printing_secrets():
     environment = _environment()
-    environment.pop("HF_RELEASE_READ_TOKEN")
-    environment["HF_TOKEN"] = "test-other-hf-token"
+    environment.pop("VERCEL_TOKEN")
     result = subprocess.run(
         ["bash", str(SCRIPT), "require-configuration"],
         env=environment,
@@ -39,11 +59,11 @@ def test_missing_release_credential_stops_deployment_without_printing_secrets():
         check=False,
     )
     assert result.returncode != 0
-    assert "HF_RELEASE_READ_TOKEN" in result.stderr
+    assert "VERCEL_TOKEN" in result.stderr
     assert "test-" not in result.stdout + result.stderr
 
 
-def test_complete_configuration_passes():
+def test_complete_configuration_without_a_hugging_face_token_passes():
     result = subprocess.run(
         ["bash", str(SCRIPT), "require-configuration"],
         env=_environment(),
@@ -51,10 +71,10 @@ def test_complete_configuration_passes():
         text=True,
         check=False,
     )
-    assert result.returncode == 0
+    assert result.returncode == 0, result.stderr
 
 
-def test_frontend_receives_release_token_as_server_environment(tmp_path):
+def test_frontend_receives_no_hugging_face_token(tmp_path):
     arguments_file = tmp_path / "arguments.json"
     stub = tmp_path / "bunx"
     stub.write_text(
@@ -67,6 +87,8 @@ def test_frontend_receives_release_token_as_server_environment(tmp_path):
     stub.chmod(0o755)
     environment = {
         **_environment(),
+        # A former token still present in the job's environment is not passed on.
+        **{name: f"test-former-{name}" for name in HUGGING_FACE_TOKEN_SETTINGS},
         "PATH": f"{tmp_path}:{os.environ['PATH']}",
         "ARGUMENTS_FILE": str(arguments_file),
         "GITHUB_OUTPUT": str(tmp_path / "output"),
@@ -84,11 +106,18 @@ def test_frontend_receives_release_token_as_server_environment(tmp_path):
     )
     assert result.returncode == 0
     arguments = json.loads(arguments_file.read_text())
-    token_argument = "HF_TOKEN=test-HF_RELEASE_READ_TOKEN"
-    assert token_argument in arguments
-    assert arguments[arguments.index(token_argument) - 1] == "--env"
-    assert not any("NEXT_PUBLIC_HF" in argument for argument in arguments)
-    assert "test-HF_RELEASE_READ_TOKEN" not in result.stdout + result.stderr
+    passed_environment_names = {
+        arguments[position + 1].split("=", 1)[0]
+        for position, argument in enumerate(arguments)
+        if argument == "--env"
+    }
+    assert passed_environment_names == CANDIDATE_ENVIRONMENT
+    assert not any("test-former-" in argument for argument in arguments)
+    assert not any(
+        name in argument
+        for argument in arguments
+        for name in HUGGING_FACE_TOKEN_SETTINGS
+    )
 
 
 READ_SECRET_METADATA_CALL = [

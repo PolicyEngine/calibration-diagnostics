@@ -239,18 +239,8 @@ def test_vercel_disables_only_automatic_main_deployment():
     assert config["git"]["deploymentEnabled"] == {"main": False}
 
 
-def test_deployment_supplies_private_release_secret_and_checks_views_before_promotion():
+def test_deployment_checks_calibration_views_before_promotion():
     steps = _workflow()["jobs"]["deploy"]["steps"]
-    for name in (
-        "Require deployment credentials",
-        "Build unaliased Vercel production candidate",
-    ):
-        step = next(step for step in steps if step.get("name") == name)
-        assert (
-            step["env"]["HF_RELEASE_READ_TOKEN"]
-            == "${{ secrets.HF_RELEASE_READ_TOKEN }}"
-        )
-        assert "HF_TOKEN" not in step["env"]
     names = [step.get("name") for step in steps]
     check_name = "Verify staged calibration releases and staging"
     assert names.index(check_name) < names.index("Promote verified Vercel deployment")
@@ -368,12 +358,22 @@ def test_calibration_smoke_invocation_reads_only_the_words_before_the_script():
         assert invocation.group("bun_words").split() == bun_words, command
 
 
-# The repository secrets and variable that only the dashboard's GitHub Actions
-# tree publisher read. The telemetry collector builds and stores calibration
-# trees instead. These settings are to be deleted from the repository's
-# settings, after which a workflow that read one would get an empty value.
-FORMER_TREE_PUBLISHER_SETTINGS = {
-    "secrets": {"HF_TOKEN", "POPULACE_UK_STAGING_HF_TOKEN", "BLOB_READ_WRITE_TOKEN"},
+# Repository settings no workflow may read any more, because they are deleted
+# from the repository's settings or are to be, after which a workflow that read
+# one would get an empty value:
+# - the secrets and variable that only the dashboard's GitHub Actions tree
+#   publisher read. The telemetry collector builds and stores calibration trees
+#   instead;
+# - `HF_RELEASE_READ_TOKEN`, the Hugging Face token the deployment passed to the
+#   Vercel candidate. The dashboard reads calibration data from the collector's
+#   store and holds no Hugging Face token.
+FORMER_SETTINGS = {
+    "secrets": {
+        "HF_TOKEN",
+        "POPULACE_UK_STAGING_HF_TOKEN",
+        "BLOB_READ_WRITE_TOKEN",
+        "HF_RELEASE_READ_TOKEN",
+    },
     "vars": {"CALIBRATION_TREE_BUILD_ENABLED"},
 }
 # A use of the secrets or vars context, with the name it reads when that name
@@ -426,9 +426,9 @@ def _workflow_expressions(text):
     return expressions
 
 
-def _former_tree_publisher_setting_reads(workflow_text):
-    """Each read of a former tree publisher setting in a workflow, and each use
-    of the secrets or vars context that could read any setting.
+def _former_setting_reads(workflow_text):
+    """Each read of a former setting in a workflow, and each use of the
+    secrets or vars context that could read any setting.
 
     It reads the parsed values, so YAML quoting and escapes are decoded first.
     """
@@ -443,7 +443,7 @@ def _former_tree_publisher_setting_reads(workflow_text):
                 name = reference.group("property") or reference.group("index")
                 if name is None:
                     reads.append(f"any {context} setting: {expression.strip()}")
-                elif name.upper() in FORMER_TREE_PUBLISHER_SETTINGS[context]:
+                elif name.upper() in FORMER_SETTINGS[context]:
                     reads.append(f"{context}.{name.upper()}")
     jobs = workflow.get("jobs", {}) if isinstance(workflow, dict) else {}
     for job_name, job in jobs.items():
@@ -483,10 +483,12 @@ def _checkout_files():
             yield relative_path, file_path.read_text(errors="ignore")
 
 
-# Workflow fragments that read one of the former tree publisher's settings, or
-# could read any setting, in the forms GitHub accepts.
-READS_A_FORMER_TREE_PUBLISHER_SETTING = (
+# Workflow fragments that read one of the former settings, or could read any
+# setting, in the forms GitHub accepts.
+READS_A_FORMER_SETTING = (
     "env:\n  TOKEN: ${{ secrets.HF_TOKEN }}\n",
+    "env:\n  TOKEN: ${{ secrets.HF_RELEASE_READ_TOKEN }}\n",
+    "jobs:\n  call:\n    uses: ./.github/workflows/other.yml\n    secrets:\n      TOKEN: ${{ secrets.HF_RELEASE_READ_TOKEN }}\n",
     "env:\n  TOKEN: ${{ secrets['hf_token'] }}\n",
     "env:\n  TOKEN: ${{ Secrets . Blob_Read_Write_Token }}\n",
     "jobs:\n  publish:\n    if: vars.CALIBRATION_TREE_BUILD_ENABLED != 'FALSE'\n",
@@ -502,32 +504,32 @@ READS_A_FORMER_TREE_PUBLISHER_SETTING = (
     'env:\n  "${{ secrets.HF_TOKEN }}": present\n',
 )
 # Workflow fragments that read none of them.
-READS_NO_FORMER_TREE_PUBLISHER_SETTING = (
-    "env:\n  TOKEN: ${{ secrets.HF_RELEASE_READ_TOKEN }}\n",
+READS_NO_FORMER_SETTING = (
+    "env:\n  TOKEN: ${{ secrets.VERCEL_TOKEN }}\n",
     "env:\n  TOKEN: ${{ secrets.HF_TOKEN_2 }}\n",
     "env:\n  TOKEN: ${{ env.HF_TOKEN }}\n",
     "env:\n  NAME: ${{ vars.TELEMETRY_SERVICE }}\n",
     "steps:\n  - run: gcloud secrets versions access latest --secret=HF_TOKEN\n",
-    "jobs:\n  call:\n    uses: ./.github/workflows/other.yml\n    secrets:\n      TOKEN: ${{ secrets.HF_RELEASE_READ_TOKEN }}\n",
+    "jobs:\n  call:\n    uses: ./.github/workflows/other.yml\n    secrets:\n      TOKEN: ${{ secrets.VERCEL_TOKEN }}\n",
 )
 
 
 def test_setting_detection_covers_the_forms_github_accepts():
     assert {
-        fragment: bool(_former_tree_publisher_setting_reads(fragment))
-        for fragment in READS_A_FORMER_TREE_PUBLISHER_SETTING
-    } == {fragment: True for fragment in READS_A_FORMER_TREE_PUBLISHER_SETTING}
+        fragment: bool(_former_setting_reads(fragment))
+        for fragment in READS_A_FORMER_SETTING
+    } == {fragment: True for fragment in READS_A_FORMER_SETTING}
     assert {
-        fragment: _former_tree_publisher_setting_reads(fragment)
-        for fragment in READS_NO_FORMER_TREE_PUBLISHER_SETTING
-    } == {fragment: [] for fragment in READS_NO_FORMER_TREE_PUBLISHER_SETTING}
+        fragment: _former_setting_reads(fragment)
+        for fragment in READS_NO_FORMER_SETTING
+    } == {fragment: [] for fragment in READS_NO_FORMER_SETTING}
 
 
-def test_no_workflow_reads_the_former_tree_publisher_settings():
+def test_no_workflow_reads_a_former_setting():
     assert [
         f"{workflow_file.name}: {read}"
         for workflow_file in _workflow_files()
-        for read in _former_tree_publisher_setting_reads(workflow_file.read_text())
+        for read in _former_setting_reads(workflow_file.read_text())
     ] == []
 
 
