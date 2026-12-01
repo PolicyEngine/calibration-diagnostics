@@ -25,39 +25,47 @@ const TEST_REPOSITORIES: HfWebhookConfig["repositories"] = new Map([
   [REPOSITORIES.beRelease, { country: "be", kind: "release", repo: REPOSITORIES.beRelease }],
 ]);
 
-function webhookConfig(
-  overrides: Partial<HfWebhookConfig> = {},
-): HfWebhookConfig {
+// The collector and the Vercel OIDC token are placeholders: the collector's
+// address is answered by a fake, and the token is a fake value.
+const COLLECTOR_URL = "https://collector.example";
+const TREE_BUILDS_URL = `${COLLECTOR_URL}/v1/calibration-tree-builds`;
+const RELEASE_ALERTS_URL = `${COLLECTOR_URL}/v1/release-alerts`;
+const OIDC_TOKEN = "test-vercel-oidc-token";
+
+interface WebhookConfigOptions {
+  /** HF_WEBHOOK_SECRET; "test-webhook-secret" unless given (undefined for none). */
+  secret?: string;
+  /** MICROCOSM_TELEMETRY_COLLECTOR_URL; COLLECTOR_URL unless given (undefined for none). */
+  collectorUrl?: string;
+  /** The registrations; the test repositories unless given. */
+  repositories?: HfWebhookConfig["repositories"];
+  /** Further deployment settings, such as the former Slack and Hugging Face ones. */
+  environment?: Record<string, string>;
+}
+
+/**
+ * The webhook's configuration as the route resolves it from the deployment's
+ * settings, with the test repositories in place of the registered ones.
+ */
+function webhookConfig(options: WebhookConfigOptions = {}): HfWebhookConfig {
   return {
-    secret: "test-webhook-secret",
-    huggingFaceToken: undefined,
-    // The countries whose Slack channel is configured, as in production.
-    releaseAlertCountries: new Set(["us", "uk"]),
-    repositories: new Map(TEST_REPOSITORIES),
-    ...overrides,
+    ...resolveHfWebhookConfig({
+      ...options.environment,
+      HF_WEBHOOK_SECRET: "secret" in options ? options.secret : "test-webhook-secret",
+      MICROCOSM_TELEMETRY_COLLECTOR_URL:
+        "collectorUrl" in options ? options.collectorUrl : COLLECTOR_URL,
+    }),
+    repositories: options.repositories ?? new Map(TEST_REPOSITORIES),
   };
 }
 
-// These tests' repositories have no releases.json: the webhook's reads of it
-// get Hugging Face's "entry not found" 404 and never reach the test's own
-// fetch, which sees every other request.
 function handler(
   fetchImplementation: HfWebhookHandlerDependencies["fetch"],
-  overrides: Partial<HfWebhookConfig> = {},
+  options: WebhookConfigOptions = {},
 ) {
-  return createHfWebhookHandler(webhookConfig(overrides), {
-    fetch: async (input, init) =>
-      String(input).endsWith("/releases.json")
-        ? missingReleasesRecord()
-        : fetchImplementation(input, init),
-    postReleaseAlert: async () => false,
-  });
-}
-
-function missingReleasesRecord(): Response {
-  return new Response("Entry not found", {
-    status: 404,
-    headers: { "X-Error-Code": "EntryNotFound" },
+  return createHfWebhookHandler(webhookConfig(options), {
+    fetch: fetchImplementation,
+    vercelOidcToken: async () => OIDC_TOKEN,
   });
 }
 
@@ -184,514 +192,26 @@ test("staging tag updates are acknowledged without a tree build request", async 
 
   expect(response.status).toBe(200);
   expect(fetched).toBe(false);
-  expect(await response.json()).toEqual({ ok: true, country: "us", alerted: [] });
+  expect(await response.json()).toEqual({ ok: true, country: "us" });
 });
 
-// -- Slack alerts from releases.json -----------------------------------------
-//
-// A release repository with build folders records every build in
-// releases.json (microcosm-emitter#24). Each update to main is compared
-// before and after: one Slack message per newly published build, per change
-// of current build and per withdrawal. All values are synthetic; the Slack
-// incoming webhook is a placeholder address answered by a fake.
-
-const UK_SLACK_WEBHOOK = "https://hooks.slack.example/services/uk-placeholder";
-const NATIONAL = "microcosm-uk-2024-25-national";
-const DENSE = "microcosm-uk-2024-25-dense";
-const OLDER = "uk-frs-calibration-attempt-20261014T214443Z-d12ff9b3";
-const CURRENT = "uk-frs-calibration-attempt-20261019T083323Z-6cba5d71";
-const NEWEST = "uk-frs-calibration-attempt-20261104T101500Z-0e0e0e0e";
-const DENSE_BUILD = "uk-local-candidate-f100-s42-20261019T000432Z-ee5c2dbe";
-const BEFORE_SHA = "a".repeat(40);
-const AFTER_SHA = "b".repeat(40);
-const PUBLISHED_AT: Record<string, string> = {
-  [OLDER]: "2026-10-14T21:44:43+00:00",
-  [CURRENT]: "2026-10-19T08:33:23+00:00",
-  [NEWEST]: "2026-11-04T10:15:00+00:00",
-  [DENSE_BUILD]: "2026-10-19T00:04:32+00:00",
-};
-
-function nationalRecord(
-  current: string | null,
-  builds: string[],
-  withdrawn: string[] = [],
-): Record<string, unknown> {
-  return {
-    schema_version: 1,
-    default: NATIONAL,
-    releases: {
-      [NATIONAL]: {
-        role: "national",
-        current,
-        builds: Object.fromEntries(builds.map((build) => [
-          build,
-          { published_at: PUBLISHED_AT[build], withdrawn: withdrawn.includes(build) },
-        ])),
-      },
-    },
-  };
-}
-
-type RecordAnswer = Record<string, unknown> | null | (() => Response);
-
-async function postMainUpdate(options: {
-  before: RecordAnswer;
-  after: RecordAnswer;
-  repo?: string;
-  newTag?: string;
-  /** The update's oldSha; BEFORE_SHA unless given (null for a new main). */
-  oldSha?: string | null;
-  /** The configured Hugging Face token; "test-hf-token" unless given. */
-  token?: string;
-  /** Messages the Slack fake refuses with a 500. */
-  slackRefuses?: (text: string) => boolean;
-}) {
-  const repo = options.repo ?? REPOSITORIES.ukRelease;
-  const oldSha = "oldSha" in options ? options.oldSha ?? null : BEFORE_SHA;
-  const token = "token" in options ? options.token : "test-hf-token";
-  const hfRequests: Array<{ url: string; headers: HeadersInit | undefined }> = [];
-  const treeBuildRequests: string[] = [];
-  const tagAlerts: string[] = [];
-  const slackPayloads: Array<{ text: string; blocks: unknown[] }> = [];
-  const answer = (value: RecordAnswer) =>
-    typeof value === "function"
-      ? value()
-      : value == null
-        ? missingReleasesRecord()
-        : Response.json(value);
-  const fetchImplementation: HfWebhookHandlerDependencies["fetch"] = async (input, init) => {
-    const url = String(input);
-    if (url === TREE_BUILDS_URL) {
-      treeBuildRequests.push(String(init?.body));
-      return queuedTreeBuild("queued", "uk", "release")();
-    }
-    const revision = /\/resolve\/([0-9a-f]{40})\/releases\.json$/.exec(url)?.[1];
-    if (revision) {
-      hfRequests.push({ url, headers: init?.headers });
-      return answer(revision === BEFORE_SHA ? options.before : options.after);
-    }
-    throw new Error(`Unexpected URL ${url}`);
-  };
-  const originalFetch = globalThis.fetch;
-  const priorWebhook = process.env.SLACK_WEBHOOK_MICROCOSM_UK;
-  process.env.SLACK_WEBHOOK_MICROCOSM_UK = UK_SLACK_WEBHOOK;
-  globalThis.fetch = (async (input: string | URL | Request, init?: RequestInit) => {
-    if (String(input) !== UK_SLACK_WEBHOOK) throw new Error(`Unexpected URL ${String(input)}`);
-    const payload = JSON.parse(String(init?.body));
-    if (options.slackRefuses?.(payload.text)) return new Response("invalid_blocks", { status: 500 });
-    slackPayloads.push(payload);
-    return new Response("ok");
-  }) as typeof fetch;
-  const logged = spyOn(console, "error").mockImplementation(() => {});
-  const warned = spyOn(console, "warn").mockImplementation(() => {});
-  const answerLog = spyOn(console, "info").mockImplementation(() => {});
-  try {
-    const response = await createHfWebhookHandler(
-      webhookConfig({
-        huggingFaceToken: token,
-        treeBuildCollector: { baseUrl: COLLECTOR_URL },
-      }),
-      {
-        fetch: fetchImplementation,
-        vercelOidcToken: async () => OIDC_TOKEN,
-        postReleaseAlert: async ({ releaseId }) => {
-          tagAlerts.push(releaseId);
-          return true;
-        },
-      },
-    )(request({
-      repo: { name: repo },
-      updatedRefs: [
-        ...(options.newTag
-          ? [{ ref: `refs/tags/${options.newTag}`, oldSha: null, newSha: AFTER_SHA }]
-          : []),
-        { ref: "refs/heads/main", oldSha, newSha: AFTER_SHA },
-      ],
-    }));
-    return {
-      status: response.status,
-      body: await response.json(),
-      hfRequests,
-      treeBuildRequests,
-      tagAlerts,
-      slackPayloads,
-      slackTexts: slackPayloads.map((payload) => payload.text),
-      logged: logged.mock.calls.map((call) => call.map(String).join(" ")),
-      warned: warned.mock.calls.map((call) => call.map(String).join(" ")),
-    };
-  } finally {
-    logged.mockRestore();
-    warned.mockRestore();
-    answerLog.mockRestore();
-    globalThis.fetch = originalFetch;
-    if (priorWebhook == null) delete process.env.SLACK_WEBHOOK_MICROCOSM_UK;
-    else process.env.SLACK_WEBHOOK_MICROCOSM_UK = priorWebhook;
-  }
-}
-
-async function postMainUpdateResponse(options: Parameters<typeof postMainUpdate>[0]) {
-  return (await postMainUpdate(options)).body;
-}
-
-test("a newly published build that becomes current is announced as now current", async () => {
-  const result = await postMainUpdate({
-    before: nationalRecord(CURRENT, [OLDER, CURRENT]),
-    after: nationalRecord(NEWEST, [OLDER, CURRENT, NEWEST]),
-  });
-
-  expect(result.status).toBe(200);
-  expect(result.slackTexts).toEqual([`New Microcosm UK build \`${NATIONAL}/${NEWEST}\`: now current`]);
-  // The existing context text: the repository, the publication time and the
-  // dashboard link.
-  const context = JSON.stringify(result.slackPayloads[0].blocks);
-  expect(context).toContain(REPOSITORIES.ukRelease);
-  expect(context).toContain(`published ${PUBLISHED_AT[NEWEST]}`);
-  expect(context).toContain("calibration diagnostics");
-  // The collector is asked to queue a tree build as well.
-  expect(result.treeBuildRequests).toHaveLength(1);
-});
-
-test("a newly published build that does not become current names the build that stays current", async () => {
-  const result = await postMainUpdate({
-    before: nationalRecord(CURRENT, [OLDER, CURRENT]),
-    after: nationalRecord(CURRENT, [OLDER, CURRENT, NEWEST]),
-  });
-
-  expect(result.slackTexts).toEqual([
-    `New Microcosm UK build \`${NATIONAL}/${NEWEST}\`: published, not current (current stays \`${CURRENT}\`)`,
-  ]);
-});
-
-test("a change of current build is announced with the builds before and after", async () => {
-  const result = await postMainUpdate({
-    before: nationalRecord(OLDER, [OLDER, CURRENT]),
-    after: nationalRecord(CURRENT, [OLDER, CURRENT]),
-  });
-
-  expect(result.slackTexts).toEqual([
-    `Microcosm UK \`${NATIONAL}\`: current build changed from \`${OLDER}\` to \`${CURRENT}\``,
-  ]);
-});
-
-test("a withdrawal is announced", async () => {
-  const result = await postMainUpdate({
-    before: nationalRecord(CURRENT, [OLDER, CURRENT]),
-    after: nationalRecord(CURRENT, [OLDER, CURRENT], [OLDER]),
-  });
-
-  expect(result.slackTexts).toEqual([`Microcosm UK build \`${NATIONAL}/${OLDER}\` withdrawn`]);
-});
-
-test("a build published and withdrawn between the two commits is announced only as published", async () => {
-  const result = await postMainUpdate({
-    before: nationalRecord(CURRENT, [OLDER, CURRENT]),
-    after: nationalRecord(CURRENT, [OLDER, CURRENT, NEWEST], [NEWEST]),
-  });
-
-  expect(result.slackTexts).toEqual([
-    `New Microcosm UK build \`${NATIONAL}/${NEWEST}\`: published, not current (current stays \`${CURRENT}\`)`,
-  ]);
-});
-
-test("the update that first creates releases.json posts one summary message", async () => {
-  const after = nationalRecord(CURRENT, [OLDER, CURRENT]);
-  (after.releases as Record<string, unknown>)[DENSE] = {
-    role: "local_area",
-    current: DENSE_BUILD,
-    builds: { [DENSE_BUILD]: { published_at: PUBLISHED_AT[DENSE_BUILD], withdrawn: false } },
-  };
-  const result = await postMainUpdate({ before: null, after });
-
-  expect(result.slackTexts).toEqual([
-    "Microcosm UK now records its releases in `releases.json`: 3 builds in 2 releases",
-  ]);
-  const summary = JSON.stringify(result.slackPayloads[0].blocks);
-  expect(summary).toContain(`\`${NATIONAL}\`: current build \`${CURRENT}\``);
-  expect(summary).toContain(`\`${DENSE}\`: current build \`${DENSE_BUILD}\``);
-});
-
-test("an update that leaves releases.json unchanged posts nothing", async () => {
-  const record = nationalRecord(CURRENT, [OLDER, CURRENT]);
-  const result = await postMainUpdate({ before: record, after: record });
-
-  expect(result.hfRequests).toHaveLength(2);
-  expect(result.slackTexts).toEqual([]);
-  expect(result.logged).toEqual([]);
-});
-
-test("releases.json is read at the commits before and after the update, with the configured Hugging Face token", async () => {
-  const result = await postMainUpdate({
-    before: nationalRecord(CURRENT, [OLDER, CURRENT]),
-    after: nationalRecord(CURRENT, [OLDER, CURRENT]),
-  });
-
-  expect(result.hfRequests.map((read) => read.url).sort()).toEqual([
-    `https://huggingface.co/datasets/${REPOSITORIES.ukRelease}/resolve/${BEFORE_SHA}/releases.json`,
-    `https://huggingface.co/datasets/${REPOSITORIES.ukRelease}/resolve/${AFTER_SHA}/releases.json`,
-  ]);
-  for (const read of result.hfRequests) {
-    expect(read.headers).toMatchObject({ Authorization: "Bearer test-hf-token" });
-  }
-});
-
-test("an invalid releases.json before or after the update is logged, and nothing is posted", async () => {
-  const valid = nationalRecord(CURRENT, [OLDER, CURRENT]);
-  // A record the release writer refuses: its current build is withdrawn.
-  const invalid = nationalRecord(CURRENT, [OLDER, CURRENT, NEWEST], [CURRENT]);
-  for (const [before, after] of [[valid, invalid], [invalid, valid]]) {
-    const result = await postMainUpdate({ before, after });
-    expect(result.status).toBe(200);
-    expect(result.slackTexts).toEqual([]);
-    expect(result.logged.some((line) => line.includes("releases.json"))).toBe(true);
-  }
-});
-
-test("a releases.json that cannot be read for a lasting reason is logged, and nothing is posted", async () => {
-  const valid = nationalRecord(CURRENT, [OLDER, CURRENT, NEWEST]);
-  const unreadable = [
-    // A missing revision is not a repository without releases.json.
-    () => new Response("Revision not found", {
-      status: 404,
-      headers: { "X-Error-Code": "RevisionNotFound" },
-    }),
-    // A token that cannot read the repository.
-    () => new Response("Unauthorized", { status: 401 }),
-  ];
-  for (const after of unreadable) {
-    const result = await postMainUpdate({ before: valid, after, newTag: `${NATIONAL}-20261104T101500Z-0e0e0e0e` });
-    expect(result.status).toBe(200);
-    expect(result.slackTexts).toEqual([]);
-    expect(result.logged.some((line) => line.includes("releases.json"))).toBe(true);
-    // Retrying would not help, so the collector request and the tag alert go ahead.
-    expect(result.treeBuildRequests).toHaveLength(1);
-    expect(result.tagAlerts).toHaveLength(1);
-  }
-});
-
-test("a transient failure reading releases.json answers 503 before requesting a tree build or posting anything, so Hugging Face's retry posts each alert once", async () => {
-  const before = nationalRecord(CURRENT, [OLDER, CURRENT]);
-  const after = nationalRecord(NEWEST, [OLDER, CURRENT, NEWEST]);
-  const newTag = `${NATIONAL}-20261104T101500Z-0e0e0e0e`;
-  const transient: Array<() => Response> = [
-    () => new Response("unavailable", { status: 503 }),
-    () => new Response("rate limited", { status: 429 }),
-    () => {
-      throw new TypeError("fetch failed");
-    },
-    () => {
-      throw new DOMException("The operation timed out.", "TimeoutError");
-    },
-  ];
-  for (const failure of transient) {
-    const result = await postMainUpdate({ before, after: failure, newTag });
-    expect(result.status).toBe(503);
-    expect(result.treeBuildRequests).toEqual([]);
-    expect(result.tagAlerts).toEqual([]);
-    expect(result.slackTexts).toEqual([]);
-    expect(result.logged.some((line) => line.includes("releases.json"))).toBe(true);
-  }
-  // The retried delivery, once Hugging Face answers, does everything once.
-  const retried = await postMainUpdate({ before, after, newTag });
-  expect(retried.status).toBe(200);
-  expect(retried.treeBuildRequests).toHaveLength(1);
-  expect(retried.tagAlerts).toEqual([newTag]);
-  expect(retried.slackTexts).toEqual([`New Microcosm UK build \`${NATIONAL}/${NEWEST}\`: now current`]);
-});
-
-test("a connection that fails while the body of releases.json is read is transient, so the delivery is retried", async () => {
-  const before = nationalRecord(CURRENT, [OLDER, CURRENT]);
-  const after = nationalRecord(NEWEST, [OLDER, CURRENT, NEWEST]);
-  // The headers arrive, then the body fails, as a timeout or a dropped
-  // connection does.
-  const failingBody = () => new Response(new ReadableStream({
-    start(controller) {
-      controller.error(new TypeError("terminated"));
-    },
-  }), { status: 200 });
-
-  const result = await postMainUpdate({ before, after: failingBody, newTag: `${NATIONAL}-20261104T101500Z-0e0e0e0e` });
-
-  expect(result.status).toBe(503);
-  expect(result.treeBuildRequests).toEqual([]);
-  expect(result.tagAlerts).toEqual([]);
-  expect(result.slackTexts).toEqual([]);
-});
-
-test("when one side fails for a lasting reason and the other transiently, the lasting failure decides: no retry", async () => {
-  // A record the release writer refuses before the update cannot become
-  // readable by retrying, so the delivery is not retried for the other side.
-  const refused = nationalRecord(CURRENT, [OLDER, CURRENT], [CURRENT]);
-  const result = await postMainUpdate({
-    before: refused,
-    after: () => new Response("unavailable", { status: 503 }),
-  });
-
-  expect(result.status).toBe(200);
-  expect(result.treeBuildRequests).toHaveLength(1);
-  expect(result.slackTexts).toEqual([]);
-  expect(result.body.release_record_problem ?? "").toContain("is withdrawn");
-});
-
-test("a lasting failure is named in the answer, and a record that did not change is not", async () => {
-  const record = nationalRecord(CURRENT, [OLDER, CURRENT]);
-  const lasting = await postMainUpdate({
-    before: record,
-    after: () => new Response("Unauthorized", { status: 401 }),
-  });
-  expect(lasting.body.release_record_alerted).toEqual([]);
-  expect(lasting.body.release_record_problem ?? "").toContain("401");
-
-  const unchanged = await postMainUpdate({ before: record, after: record });
-  expect(unchanged.body.release_record_alerted).toEqual([]);
-  expect(unchanged.body).not.toHaveProperty("release_record_problem");
-});
-
-test("a release repository whose country has no Slack channel reads no releases.json, so that read cannot answer 503", async () => {
-  const result = await postMainUpdate({
-    before: nationalRecord(CURRENT, [OLDER, CURRENT]),
-    after: () => new Response("unavailable", { status: 503 }),
-    repo: REPOSITORIES.beRelease,
-  });
-
-  expect(result.status).toBe(200);
-  expect(result.hfRequests).toEqual([]);
-  expect(result.treeBuildRequests).toHaveLength(1);
-  expect(result.body).not.toHaveProperty("release_record_alerted");
-});
-
-test("a deleted releases.json, a change of default release and an un-withdrawal are logged and post nothing", async () => {
-  const record = nationalRecord(CURRENT, [OLDER, CURRENT], [OLDER]);
-  const deleted = await postMainUpdate({ before: record, after: null });
-  expect(deleted.slackTexts).toEqual([]);
-  expect(deleted.warned.join("\n")).toContain(`releases.json was removed from ${REPOSITORIES.ukRelease}`);
-  // Only the release picker's folder listing takes its place: no reader goes
-  // to tags or pointer files, and the collector builds no new release tree.
-  expect(deleted.warned.join("\n")).toContain("lists its folders");
-  expect(deleted.warned.join("\n")).not.toContain("pointer files");
-
-  const otherDefault = nationalRecord(CURRENT, [OLDER, CURRENT], [OLDER]);
-  (otherDefault.releases as Record<string, unknown>)[DENSE] = {
-    role: "local_area",
-    current: null,
-    builds: {},
-  };
-  otherDefault.default = DENSE;
-  const defaultChanged = await postMainUpdate({ before: record, after: otherDefault });
-  expect(defaultChanged.slackTexts).toEqual([]);
-  expect(defaultChanged.warned.join("\n")).toContain(`default release changed from ${NATIONAL} to ${DENSE}`);
-
-  const restored = await postMainUpdate({ before: record, after: nationalRecord(CURRENT, [OLDER, CURRENT]) });
-  expect(restored.slackTexts).toEqual([]);
-  expect(restored.warned.join("\n")).toContain(`${NATIONAL}/${OLDER} is no longer withdrawn`);
-});
-
-test("a main created by the update (oldSha null) reads releases.json only after it", async () => {
-  const result = await postMainUpdate({
-    before: null,
-    after: nationalRecord(CURRENT, [OLDER, CURRENT]),
-    oldSha: null,
-  });
-
-  expect(result.hfRequests.map((read) => read.url)).toEqual([
-    `https://huggingface.co/datasets/${REPOSITORIES.ukRelease}/resolve/${AFTER_SHA}/releases.json`,
-  ]);
-  expect(result.slackTexts).toEqual([
-    "Microcosm UK now records its releases in `releases.json`: 2 builds in 1 release",
-  ]);
-});
-
-test("a Slack failure for one alert is logged, and the update's other alerts are still posted", async () => {
-  const result = await postMainUpdate({
-    before: nationalRecord(CURRENT, [OLDER, CURRENT]),
-    after: nationalRecord(CURRENT, [OLDER, CURRENT, NEWEST], [OLDER]),
-    slackRefuses: (text) => text.startsWith("New Microcosm"),
-  });
-
-  expect(result.status).toBe(200);
-  expect(result.slackTexts).toEqual([`Microcosm UK build \`${NATIONAL}/${OLDER}\` withdrawn`]);
-  expect(result.logged.some((line) => line.includes(`published ${NATIONAL}/${NEWEST}`))).toBe(true);
-  expect(result.body.release_record_alerted).toEqual([`withdrawn ${NATIONAL}/${OLDER}`]);
-});
-
-test("without a Hugging Face token, releases.json is requested with no Authorization header", async () => {
-  const result = await postMainUpdate({
-    before: nationalRecord(CURRENT, [OLDER, CURRENT]),
-    after: nationalRecord(CURRENT, [OLDER, CURRENT]),
-    token: undefined,
-  });
-
-  expect(result.hfRequests).toHaveLength(2);
-  for (const read of result.hfRequests) {
-    expect(new Headers(read.headers).has("Authorization")).toBe(false);
-  }
-});
-
-test("a repository without releases.json gets no releases.json alert, and its new tags still alert", async () => {
-  const tag = `${NATIONAL}-20261104T101500Z-0e0e0e0e`;
-  const result = await postMainUpdate({ before: null, after: null, newTag: tag });
-
-  expect(result.hfRequests).toHaveLength(2);
-  expect(result.slackTexts).toEqual([]);
-  expect(result.logged).toEqual([]);
-  expect(result.tagAlerts).toEqual([tag]);
-});
-
-test("a staging repository's main update reads no releases.json", async () => {
-  const result = await postMainUpdate({
-    before: nationalRecord(CURRENT, [OLDER, CURRENT]),
-    after: nationalRecord(NEWEST, [OLDER, CURRENT, NEWEST]),
-    repo: REPOSITORIES.ukStaging,
-  });
-
-  expect(result.hfRequests).toEqual([]);
-  expect(result.slackTexts).toEqual([]);
-});
-
-test("a delivery without a main update answers as before, naming no releases.json alerts", async () => {
-  const POST = handler(async () => new Response(null, { status: 204 }));
-
-  const response = await POST(
-    request({
-      repo: { name: REPOSITORIES.ukRelease },
-      updatedRefs: [
-        { ref: "refs/tags/microcosm-uk-release", oldSha: null, newSha: "1".repeat(40) },
-      ],
-    }),
-  );
-
-  expect(response.status).toBe(200);
-  expect(await response.json()).toEqual({
-    ok: true,
-    country: "uk",
-    alerted: [],
-    tree_build: { status: "not_configured" },
-  });
-});
-
-test("a main update's answer lists the releases.json alerts it posted", async () => {
-  const result = await postMainUpdateResponse({
-    before: nationalRecord(CURRENT, [OLDER, CURRENT]),
-    after: nationalRecord(CURRENT, [OLDER, CURRENT], [OLDER]),
-  });
-
-  expect(result.release_record_alerted).toEqual([`withdrawn ${NATIONAL}/${OLDER}`]);
-});
-
-// -- Calibration-tree builds queued in the collector -------------------------
+// -- Requests to the collector ------------------------------------------------
 //
 // Each delivery that starts a build asks the telemetry collector to queue a
 // calibration-tree build of the country and kind,
-// `POST /v1/calibration-tree-builds` (microcosm-collector#66). All values are
-// synthetic: the collector is a placeholder address answered by a fake, and
-// the Vercel OIDC token is a fake value.
+// `POST /v1/calibration-tree-builds` (microcosm-collector#66). A release
+// repository's main update also asks it to post the update's Slack release
+// alerts, `POST /v1/release-alerts` (tracker task 6b · 15): the collector
+// compares releases.json at the two commits and posts to the country's
+// channel, so the webhook itself reads nothing from Hugging Face and posts
+// nothing to Slack.
 
-const COLLECTOR_URL = "https://collector.example";
-const TREE_BUILDS_URL = `${COLLECTOR_URL}/v1/calibration-tree-builds`;
-const OIDC_TOKEN = "test-vercel-oidc-token";
 const NOT_BEFORE = "2026-11-13T12:10:00+00:00";
 // Text of a collector error answer, which must never reach the webhook's answer.
 const COLLECTOR_REFUSAL = "collector-refusal-detail";
 const RETRY_DETAIL = "Unable to queue the calibration tree build; retry the delivery.";
+const RELEASE_ALERTS_RETRY_DETAIL =
+  "Unable to ask the collector to post the release alerts; retry the delivery.";
 
 /** The collector's answer to one request, given the request's options. */
 type CollectorAnswer = (init: RequestInit) => Response | Promise<Response>;
@@ -709,6 +229,10 @@ interface UpdatedRefPayload {
 
 function treeBuildTaskId(country: string, kind: string): string {
   return `calibration-trees-${country}-${kind}-2950000`;
+}
+
+function releaseAlertsTaskId(country: string): string {
+  return `release-alerts-${country}-test`;
 }
 
 /** The collector's 202 answer for a queued request (#66's route). */
@@ -730,6 +254,18 @@ function queuedTreeBuild(
     );
 }
 
+/** The collector's 202 answer for a queued release-alert request. */
+function queuedReleaseAlerts(
+  outcome: "queued" | "already_queued" = "queued",
+  country = "uk",
+): () => Response {
+  return () =>
+    Response.json(
+      { status: outcome, task_id: releaseAlertsTaskId(country), not_before: NOT_BEFORE },
+      { status: 202 },
+    );
+}
+
 function delivery(repo: string, updatedRefs: UpdatedRefPayload[]) {
   return { repo: { name: repo }, updatedRefs };
 }
@@ -743,62 +279,66 @@ function newTag(name: string, newSha: string): UpdatedRefPayload {
 }
 
 /**
- * A webhook whose fetch serves releases.json (Hugging Face's 404 unless
- * `releasesRecord` is given, which receives the read's URL) and the collector
- * (a 202 "queued" unless `collector` is given), records the collector
- * requests, and refuses every other address. The collector address is
- * configured unless `config` overrides it. The Slack alert senders post
- * nothing and return false unless given.
+ * A webhook whose fetch serves the collector (a 202 "queued" for each
+ * request unless `collector` or `releaseAlerts` is given), records the
+ * collector requests, and refuses and records every other address.
  */
-function treeBuildWebhook(options: {
+function collectorWebhook(options: {
+  /** The collector's answer to a calibration-tree build request. */
   collector?: CollectorAnswer;
-  releasesRecord?: (url: string) => Response;
-  config?: Partial<HfWebhookConfig>;
+  /** The collector's answer to a release-alert request. */
+  releaseAlerts?: CollectorAnswer;
+  config?: WebhookConfigOptions;
   vercelOidcToken?: () => Promise<string>;
-  postReleaseAlert?: HfWebhookHandlerDependencies["postReleaseAlert"];
-  postReleaseRecordAlert?: HfWebhookHandlerDependencies["postReleaseRecordAlert"];
 } = {}) {
   const collectorRequests: CapturedRequest[] = [];
+  const otherRequests: string[] = [];
   let tokenReads = 0;
   const fetchImplementation: HfWebhookHandlerDependencies["fetch"] = async (input, init) => {
     const url = String(input);
-    if (url.endsWith("/releases.json")) {
-      return options.releasesRecord?.(url) ?? missingReleasesRecord();
+    if (url === RELEASE_ALERTS_URL) {
+      collectorRequests.push({ url, init: init ?? {} });
+      return (options.releaseAlerts ?? queuedReleaseAlerts())(init ?? {});
     }
     if (url.startsWith(`${COLLECTOR_URL}/`)) {
       collectorRequests.push({ url, init: init ?? {} });
       return (options.collector ?? queuedTreeBuild())(init ?? {});
     }
+    otherRequests.push(url);
     throw new Error(`Unexpected URL ${url}`);
   };
-  const POST = createHfWebhookHandler(
-    webhookConfig({ treeBuildCollector: { baseUrl: COLLECTOR_URL }, ...options.config }),
-    {
-      fetch: fetchImplementation,
-      postReleaseAlert: options.postReleaseAlert ?? (async () => false),
-      postReleaseRecordAlert: options.postReleaseRecordAlert ?? (async () => false),
-      vercelOidcToken:
-        options.vercelOidcToken ??
-        (async () => {
-          tokenReads += 1;
-          return OIDC_TOKEN;
-        }),
-    },
-  );
-  return { POST, collectorRequests, tokenReads: () => tokenReads };
+  const POST = createHfWebhookHandler(webhookConfig(options.config), {
+    fetch: fetchImplementation,
+    vercelOidcToken:
+      options.vercelOidcToken ??
+      (async () => {
+        tokenReads += 1;
+        return OIDC_TOKEN;
+      }),
+  });
+  return { POST, collectorRequests, otherRequests, tokenReads: () => tokenReads };
 }
 
 /**
- * One delivery to a new treeBuildWebhook, with console.error and console.info
- * captured, sent with `webhookId` as its Webhook-Id header when given.
+ * One delivery to a new collectorWebhook, with console.error, console.warn
+ * and console.info captured, sent with `webhookId` as its Webhook-Id header
+ * when given. The global fetch, which nothing may call, is replaced for the
+ * delivery by one that records each address and refuses it.
  */
 async function deliver(
   payload: unknown,
-  options: Parameters<typeof treeBuildWebhook>[0] = {},
+  options: Parameters<typeof collectorWebhook>[0] = {},
   webhookId?: string,
 ) {
-  const webhook = treeBuildWebhook(options);
+  const webhook = collectorWebhook(options);
+  const globalFetches: string[] = [];
+  const originalFetch = globalThis.fetch;
+  globalThis.fetch = (async (input: string | URL | Request) => {
+    globalFetches.push(String(input));
+    throw new Error(`Unexpected global fetch of ${String(input)}`);
+  }) as typeof fetch;
   const logged = spyOn(console, "error").mockImplementation(() => {});
+  const warned = spyOn(console, "warn").mockImplementation(() => {});
   const answerLog = spyOn(console, "info").mockImplementation(() => {});
   try {
     const response = await webhook.POST(
@@ -810,30 +350,47 @@ async function deliver(
       text,
       body: JSON.parse(text),
       collectorRequests: webhook.collectorRequests,
+      otherRequests: webhook.otherRequests,
+      globalFetches,
       tokenReads: webhook.tokenReads(),
       logged: logged.mock.calls.map((call) => call.map(String).join(" ")),
+      warned: warned.mock.calls.map((call) => call.map(String).join(" ")),
       answersLogged: answerLog.mock.calls.map((call) => call.map(String).join(" ")),
     };
   } finally {
     logged.mockRestore();
+    warned.mockRestore();
     answerLog.mockRestore();
+    globalThis.fetch = originalFetch;
   }
 }
 
+/** The one request to `url` among `requests`: a POST with the token and `body`. */
+function expectCollectorRequest(
+  requests: CapturedRequest[],
+  url: string,
+  body: Record<string, unknown>,
+) {
+  const sent = requests.filter((captured) => captured.url === url);
+  expect(sent).toHaveLength(1);
+  expect(sent[0].init.method).toBe("POST");
+  expect(Object.fromEntries(new Headers(sent[0].init.headers).entries())).toEqual({
+    authorization: `Bearer ${OIDC_TOKEN}`,
+    "content-type": "application/json",
+  });
+  expect(JSON.parse(String(sent[0].init.body))).toEqual(body);
+}
+
+/** The delivery's only collector request is this calibration-tree build request. */
 function expectOneTreeBuildRequest(
   requests: CapturedRequest[],
   body: Record<string, unknown>,
 ) {
-  expect(requests).toHaveLength(1);
-  const [sent] = requests;
-  expect(sent.url).toBe(TREE_BUILDS_URL);
-  expect(sent.init.method).toBe("POST");
-  expect(Object.fromEntries(new Headers(sent.init.headers).entries())).toEqual({
-    authorization: `Bearer ${OIDC_TOKEN}`,
-    "content-type": "application/json",
-  });
-  expect(JSON.parse(String(sent.init.body))).toEqual(body);
+  expect(requests.map((captured) => captured.url)).toEqual([TREE_BUILDS_URL]);
+  expectCollectorRequest(requests, TREE_BUILDS_URL, body);
 }
+
+const requestedUrls = (requests: CapturedRequest[]) => requests.map((captured) => captured.url);
 
 test("a staging repository's main update asks the collector to queue a staging calibration-tree build", async () => {
   for (const [repo, country] of [
@@ -865,7 +422,7 @@ test("a release repository's new tag and main update in one delivery ask the col
   );
 
   expect(result.status).toBe(200);
-  expectOneTreeBuildRequest(result.collectorRequests, {
+  expectCollectorRequest(result.collectorRequests, TREE_BUILDS_URL, {
     country: "us",
     kind: "release",
     hf_repo: REPOSITORIES.usRelease,
@@ -881,7 +438,7 @@ test("a release repository's main update without a new tag asks the collector to
   });
 
   expect(result.status).toBe(200);
-  expectOneTreeBuildRequest(result.collectorRequests, {
+  expectCollectorRequest(result.collectorRequests, TREE_BUILDS_URL, {
     country: "uk",
     kind: "release",
     hf_repo: REPOSITORIES.ukRelease,
@@ -907,7 +464,7 @@ test("a Belgian release asks the collector to queue a release calibration-tree b
   });
 });
 
-test("the collector request names the repository as configured, not as the delivery spells it", async () => {
+test("the collector requests name the repository as configured, not as the delivery spells it", async () => {
   // The collector compares the name exactly, so neither the delivery's
   // spelling nor its lower-case form would do.
   const configured = "Example/us-Release";
@@ -923,8 +480,10 @@ test("the collector request names the repository as configured, not as the deliv
   );
 
   expect(result.status).toBe(200);
-  expect(result.collectorRequests).toHaveLength(1);
-  expect(JSON.parse(String(result.collectorRequests[0].init.body)).hf_repo).toBe(configured);
+  expect(requestedUrls(result.collectorRequests)).toEqual([TREE_BUILDS_URL, RELEASE_ALERTS_URL]);
+  for (const sent of result.collectorRequests) {
+    expect(JSON.parse(String(sent.init.body)).hf_repo).toBe(configured);
+  }
 });
 
 test("a malformed ref or commit is left out of the collector request, which is still sent", async () => {
@@ -960,7 +519,7 @@ test("a malformed ref or commit is left out of the collector request, which is s
 test("the Vercel OIDC token is read for each collector request, never when the handler is created", async () => {
   const tokens = ["first-oidc-token", "second-oidc-token"];
   let reads = 0;
-  const webhook = treeBuildWebhook({
+  const webhook = collectorWebhook({
     vercelOidcToken: async () => tokens[reads++] ?? "unexpected-oidc-token",
   });
 
@@ -988,7 +547,6 @@ test("a 202 from the collector answers 200 with its queued or already_queued tre
     expect(result.body).toEqual({
       ok: true,
       country: "uk",
-      alerted: [],
       tree_build: {
         status: outcome,
         task_id: treeBuildTaskId("uk", "staging"),
@@ -1083,7 +641,7 @@ const COLLECTOR_FAILURES_THAT_MAY_PASS: CollectorAnswer[] = [
   },
 ];
 
-// Failures a retry cannot change: refusals, and a 202 that is not a queued build.
+// Failures a retry cannot change: refusals, and a 202 that is not a queued request.
 const LASTING_COLLECTOR_FAILURES: CollectorAnswer[] = [
   () => Response.json({ detail: COLLECTOR_REFUSAL }, { status: 403 }),
   () => Response.json({ detail: COLLECTOR_REFUSAL }, { status: 404 }),
@@ -1091,93 +649,294 @@ const LASTING_COLLECTOR_FAILURES: CollectorAnswer[] = [
   () => new Response(COLLECTOR_REFUSAL, { status: 202 }),
 ];
 
-function ukRecordsWithdrawingOlder(before: string, after: string) {
-  const records: Record<string, Record<string, unknown>> = {
-    [before]: nationalRecord(CURRENT, [OLDER, CURRENT]),
-    [after]: nationalRecord(CURRENT, [OLDER, CURRENT], [OLDER]),
-  };
-  return (url: string) => {
-    const revision = /\/resolve\/([0-9a-f]{40})\/releases\.json$/.exec(url)?.[1];
-    if (!revision || !(revision in records)) throw new Error(`Unexpected URL ${url}`);
-    return Response.json(records[revision]);
-  };
+// -- Release alerts, posted by the collector ------------------------------------
+
+const UK_SLACK_WEBHOOK = "https://hooks.slack.example/services/uk-placeholder";
+const NO_COMMIT_BEFORE_DETAIL =
+  "The main update has no commit before it, so the collector was not asked for release alerts.";
+const MALFORMED_COMMIT_DETAIL =
+  "A commit of the main update is not 40 lower-case hexadecimal characters, so the collector was not asked for release alerts.";
+
+test("a release repository's main update asks the collector to post its release alerts, after the tree-build request", async () => {
+  // Belgium too: which countries have a Slack channel is the collector's
+  // setting, so the webhook asks for every release repository.
+  for (const [repo, country] of [
+    [REPOSITORIES.usRelease, "us"],
+    [REPOSITORIES.ukRelease, "uk"],
+    [REPOSITORIES.beRelease, "be"],
+  ] as const) {
+    const before = testSha(90);
+    const after = testSha(91);
+    const result = await deliver(delivery(repo, [mainUpdate(after, before)]), {
+      collector: queuedTreeBuild("queued", country, "release"),
+      releaseAlerts: queuedReleaseAlerts("queued", country),
+    });
+
+    expect(result.status).toBe(200);
+    expect(requestedUrls(result.collectorRequests)).toEqual([TREE_BUILDS_URL, RELEASE_ALERTS_URL]);
+    expectCollectorRequest(result.collectorRequests, RELEASE_ALERTS_URL, {
+      country,
+      hf_repo: repo,
+      old_commit: before,
+      new_commit: after,
+    });
+    expect(result.tokenReads).toBe(2);
+    expect(result.body).toEqual({
+      ok: true,
+      country,
+      tree_build: {
+        status: "queued",
+        task_id: treeBuildTaskId(country, "release"),
+        not_before: NOT_BEFORE,
+      },
+      release_alerts: {
+        status: "queued",
+        task_id: releaseAlertsTaskId(country),
+        not_before: NOT_BEFORE,
+      },
+    });
+    expect(result.logged).toEqual([]);
+  }
+});
+
+test("the collector's already_queued answer to a repeated release-alert request is answered 200", async () => {
+  const result = await deliver(
+    delivery(REPOSITORIES.ukRelease, [mainUpdate(testSha(93), testSha(92))]),
+    {
+      collector: queuedTreeBuild("already_queued", "uk", "release"),
+      releaseAlerts: queuedReleaseAlerts("already_queued", "uk"),
+    },
+  );
+
+  expect(result.status).toBe(200);
+  expect(result.body.release_alerts).toEqual({
+    status: "already_queued",
+    task_id: releaseAlertsTaskId("uk"),
+    not_before: NOT_BEFORE,
+  });
+});
+
+test("even with the former Hugging Face token and Slack settings, the webhook reads nothing from Hugging Face and posts nothing to Slack", async () => {
+  const before = testSha(94);
+  const after = testSha(95);
+  const priorWebhook = process.env.SLACK_WEBHOOK_MICROCOSM_UK;
+  process.env.SLACK_WEBHOOK_MICROCOSM_UK = UK_SLACK_WEBHOOK;
+  try {
+    const result = await deliver(
+      delivery(REPOSITORIES.ukRelease, [
+        newTag("microcosm-uk-2026-12-01", after),
+        mainUpdate(after, before),
+      ]),
+      {
+        config: {
+          environment: { HF_TOKEN: "test-hf-token", SLACK_WEBHOOK_MICROCOSM_UK: UK_SLACK_WEBHOOK },
+        },
+        collector: queuedTreeBuild("queued", "uk", "release"),
+        releaseAlerts: queuedReleaseAlerts("queued", "uk"),
+      },
+    );
+
+    expect(result.status).toBe(200);
+    expect(result.otherRequests).toEqual([]);
+    expect(result.globalFetches).toEqual([]);
+    expect(requestedUrls(result.collectorRequests)).toEqual([TREE_BUILDS_URL, RELEASE_ALERTS_URL]);
+    // The answer names no alert the webhook posted itself.
+    expect(Object.keys(result.body).sort()).toEqual([
+      "country",
+      "ok",
+      "release_alerts",
+      "tree_build",
+    ]);
+  } finally {
+    if (priorWebhook == null) delete process.env.SLACK_WEBHOOK_MICROCOSM_UK;
+    else process.env.SLACK_WEBHOOK_MICROCOSM_UK = priorWebhook;
+  }
+});
+
+test("a catch-up payload with several new tags and a main update requests one build, naming the newest tag, and one release-alert request for main", async () => {
+  const before = testSha(86);
+  const after = testSha(87);
+  const tags = ["microcosm-uk-2026-11-16", "microcosm-uk-2026-11-17"];
+  const result = await deliver(
+    delivery(REPOSITORIES.ukRelease, [
+      newTag(tags[0], testSha(88)),
+      newTag(tags[1], testSha(89)),
+      mainUpdate(after, before),
+    ]),
+    { collector: queuedTreeBuild("queued", "uk", "release") },
+  );
+
+  expect(result.status).toBe(200);
+  expect(requestedUrls(result.collectorRequests)).toEqual([TREE_BUILDS_URL, RELEASE_ALERTS_URL]);
+  expectCollectorRequest(result.collectorRequests, TREE_BUILDS_URL, {
+    country: "uk",
+    kind: "release",
+    hf_repo: REPOSITORIES.ukRelease,
+    hf_ref: `refs/tags/${tags[1]}`,
+    hf_commit: testSha(89),
+  });
+  expectCollectorRequest(result.collectorRequests, RELEASE_ALERTS_URL, {
+    country: "uk",
+    hf_repo: REPOSITORIES.ukRelease,
+    old_commit: before,
+    new_commit: after,
+  });
+  // New tags get no alert of their own: releases.json records every build.
+  expect(result.globalFetches).toEqual([]);
+});
+
+test("a staging repository's main update and a release tag without a main update ask for no release alerts", async () => {
+  const staging = await deliver(delivery(REPOSITORIES.ukStaging, [mainUpdate(testSha(96))]), {
+    collector: queuedTreeBuild("queued", "uk", "staging"),
+  });
+  expect(staging.status).toBe(200);
+  expect(requestedUrls(staging.collectorRequests)).toEqual([TREE_BUILDS_URL]);
+  expect(staging.body).not.toHaveProperty("release_alerts");
+
+  const tagOnly = await deliver(
+    delivery(REPOSITORIES.ukRelease, [newTag("microcosm-uk-2026-12-01", testSha(97))]),
+    { collector: queuedTreeBuild("queued", "uk", "release") },
+  );
+  expect(tagOnly.status).toBe(200);
+  expect(requestedUrls(tagOnly.collectorRequests)).toEqual([TREE_BUILDS_URL]);
+  expect(tagOnly.body).not.toHaveProperty("release_alerts");
+});
+
+test("a main update without a commit before it, or with a malformed commit, sends no release-alert request, and the answer and the log say why", async () => {
+  const cases: Array<[UpdatedRefPayload, string]> = [
+    [mainUpdate(testSha(98), null), NO_COMMIT_BEFORE_DETAIL],
+    [mainUpdate("A".repeat(40), testSha(99)), MALFORMED_COMMIT_DETAIL],
+    [mainUpdate(testSha(100), "abc123"), MALFORMED_COMMIT_DETAIL],
+  ];
+  for (const [update, detail] of cases) {
+    const result = await deliver(delivery(REPOSITORIES.ukRelease, [update]), {
+      collector: queuedTreeBuild("queued", "uk", "release"),
+    });
+
+    expect(result.status).toBe(200);
+    expect(requestedUrls(result.collectorRequests)).toEqual([TREE_BUILDS_URL]);
+    expect(result.body.release_alerts).toEqual({ status: "not_sent", detail });
+    expect(result.warned.some((entry) => entry.includes(detail))).toBe(true);
+  }
+});
+
+/** A failed release-alert request after a queued tree build. */
+function expectFailedReleaseAlerts(
+  result: Awaited<ReturnType<typeof deliver>>,
+  expectedStatus: 200 | 503,
+) {
+  expect(result.status).toBe(expectedStatus);
+  if (expectedStatus === 503) {
+    expect(result.body.detail).toBe(RELEASE_ALERTS_RETRY_DETAIL);
+    expect(result.body).not.toHaveProperty("ok");
+    expect(result.logged.some((entry) => entry.includes("answering 503"))).toBe(true);
+  } else {
+    expect(result.body.ok).toBe(true);
+    expect(result.logged.some((entry) => entry.includes("answering 503"))).toBe(false);
+  }
+  expect(result.body.tree_build).toMatchObject({ status: "queued" });
+  expect(result.body).toHaveProperty("release_alerts");
+  expect(result.body.release_alerts).toMatchObject({ status: "failed" });
+  expect(Object.keys(result.body.release_alerts).sort()).toEqual(["detail", "status"]);
+  expect(result.logged.some((entry) => entry.includes("Release alert request"))).toBe(true);
+  expect(result.text).not.toContain(OIDC_TOKEN);
+  expect(result.text).not.toContain(COLLECTOR_REFUSAL);
+  expect(result.logged.join("\n")).not.toContain(OIDC_TOKEN);
 }
 
-test("a lasting collector failure still lets a release repository's new tag post its Slack alert: the answer is 200, names the tag in alerted and reports a failed tree build", async () => {
-  const tag = "microcosm-us-2026-11-14";
-  for (const collector of LASTING_COLLECTOR_FAILURES) {
-    const posted: string[] = [];
-    const result = await deliver(delivery(REPOSITORIES.usRelease, [newTag(tag, testSha(72))]), {
-      collector,
-      postReleaseAlert: async ({ releaseId }) => {
-        posted.push(releaseId);
-        return true;
-      },
+test("a release-alert request failure that may pass answers 503, so Hugging Face retries the delivery, and the retry sends both requests again", async () => {
+  const update = delivery(REPOSITORIES.ukRelease, [mainUpdate(testSha(102), testSha(101))]);
+  for (const releaseAlerts of COLLECTOR_FAILURES_THAT_MAY_PASS) {
+    const failed = await deliver(update, {
+      collector: queuedTreeBuild("queued", "uk", "release"),
+      releaseAlerts,
     });
+    expectFailedReleaseAlerts(failed, 503);
+    expect(requestedUrls(failed.collectorRequests)).toEqual([TREE_BUILDS_URL, RELEASE_ALERTS_URL]);
 
-    expectFailedTreeBuild(result, 200);
-    expect(result.collectorRequests).toHaveLength(1);
-    expect(posted).toEqual([tag]);
-    expect(result.body.alerted).toEqual([tag]);
-  }
-});
-
-test("a lasting collector failure still lets a UK main update post its releases.json alerts: the answer is 200, names them in release_record_alerted and reports a failed tree build", async () => {
-  const before = testSha(73);
-  const after = testSha(74);
-  for (const collector of LASTING_COLLECTOR_FAILURES) {
-    const posted: string[] = [];
-    const result = await deliver(delivery(REPOSITORIES.ukRelease, [mainUpdate(after, before)]), {
-      collector,
-      releasesRecord: ukRecordsWithdrawingOlder(before, after),
-      postReleaseRecordAlert: async ({ alert }) => {
-        posted.push(alert.kind);
-        return true;
-      },
-    });
-
-    expectFailedTreeBuild(result, 200);
-    expect(result.collectorRequests).toHaveLength(1);
-    expect(posted).toEqual(["withdrawn"]);
-    expect(result.body.release_record_alerted).toEqual([`withdrawn ${NATIONAL}/${OLDER}`]);
-  }
-});
-
-test("a collector failure that may pass answers 503 before any Slack alert, and the retried delivery posts each alert once", async () => {
-  const tag = "microcosm-uk-2026-11-14";
-  const before = testSha(76);
-  const after = testSha(77);
-  const update = delivery(REPOSITORIES.ukRelease, [newTag(tag, after), mainUpdate(after, before)]);
-  for (const collector of COLLECTOR_FAILURES_THAT_MAY_PASS) {
-    const tagAlerts: string[] = [];
-    const recordAlerts: string[] = [];
-    const senders = {
-      releasesRecord: ukRecordsWithdrawingOlder(before, after),
-      postReleaseAlert: async ({ releaseId }: { releaseId: string }) => {
-        tagAlerts.push(releaseId);
-        return true;
-      },
-      postReleaseRecordAlert: async ({ alert }: { alert: { kind: string } }) => {
-        recordAlerts.push(alert.kind);
-        return true;
-      },
-    };
-
-    const failed = await deliver(update, { ...senders, collector });
-    expectFailedTreeBuild(failed, 503);
-    expect(tagAlerts).toEqual([]);
-    expect(recordAlerts).toEqual([]);
-
+    // The collector answers both repeats already_queued, so the retry starts
+    // no second build and posts no alert twice.
     const retried = await deliver(update, {
-      ...senders,
       collector: queuedTreeBuild("already_queued", "uk", "release"),
+      releaseAlerts: queuedReleaseAlerts("already_queued", "uk"),
     });
     expect(retried.status).toBe(200);
-    expect(retried.collectorRequests).toHaveLength(1);
-    expect(tagAlerts).toEqual([tag]);
-    expect(recordAlerts).toEqual(["withdrawn"]);
+    expect(requestedUrls(retried.collectorRequests)).toEqual([TREE_BUILDS_URL, RELEASE_ALERTS_URL]);
+    expect(retried.body.release_alerts).toMatchObject({ status: "already_queued" });
   }
 });
+
+test("a release-alert request refusal that a retry cannot change is reported as failed release alerts in a 200 answer", async () => {
+  for (const releaseAlerts of LASTING_COLLECTOR_FAILURES) {
+    const result = await deliver(
+      delivery(REPOSITORIES.ukRelease, [mainUpdate(testSha(104), testSha(103))]),
+      { collector: queuedTreeBuild("queued", "uk", "release"), releaseAlerts },
+    );
+
+    expectFailedReleaseAlerts(result, 200);
+  }
+});
+
+test("a tree-build failure that may pass answers 503 before the release-alert request is sent", async () => {
+  for (const collector of COLLECTOR_FAILURES_THAT_MAY_PASS) {
+    const result = await deliver(
+      delivery(REPOSITORIES.ukRelease, [mainUpdate(testSha(106), testSha(105))]),
+      { collector },
+    );
+
+    expectFailedTreeBuild(result, 503);
+    expect(requestedUrls(result.collectorRequests)).toEqual([TREE_BUILDS_URL]);
+    expect(result.body).not.toHaveProperty("release_alerts");
+  }
+});
+
+test("a lasting tree-build failure still sends the release-alert request: the answer is 200 with a failed tree build and the queued release alerts", async () => {
+  for (const collector of LASTING_COLLECTOR_FAILURES) {
+    const result = await deliver(
+      delivery(REPOSITORIES.ukRelease, [mainUpdate(testSha(108), testSha(107))]),
+      { collector, releaseAlerts: queuedReleaseAlerts("queued", "uk") },
+    );
+
+    expectFailedTreeBuild(result, 200);
+    expect(requestedUrls(result.collectorRequests)).toEqual([TREE_BUILDS_URL, RELEASE_ALERTS_URL]);
+    expect(result.body.release_alerts).toMatchObject({ status: "queued" });
+  }
+});
+
+test("without a collector address, the release alerts are not_configured: no request is sent and no token is read", async () => {
+  const result = await deliver(
+    delivery(REPOSITORIES.ukRelease, [mainUpdate(testSha(110), testSha(109))]),
+    { config: { collectorUrl: undefined } },
+  );
+
+  expect(result.status).toBe(200);
+  expect(result.collectorRequests).toEqual([]);
+  expect(result.tokenReads).toBe(0);
+  expect(result.body).toEqual({
+    ok: true,
+    country: "uk",
+    tree_build: { status: "not_configured" },
+    release_alerts: { status: "not_configured" },
+  });
+});
+
+test("an invalid collector address fails both requests in a 200 answer, sending neither", async () => {
+  const result = await deliver(
+    delivery(REPOSITORIES.ukRelease, [mainUpdate(testSha(112), testSha(111))]),
+    { config: { collectorUrl: "http://collector.example" } },
+  );
+
+  expect(result.status).toBe(200);
+  expect(result.collectorRequests).toEqual([]);
+  expect(result.tokenReads).toBe(0);
+  expect(result.body.tree_build).toMatchObject({ status: "failed" });
+  expect(result.body.release_alerts).toEqual({
+    status: "failed",
+    detail: "MICROCOSM_TELEMETRY_COLLECTOR_URL is invalid.",
+  });
+});
+
+// -- The log of each answer ------------------------------------------------------
 
 test("the log records each answer to a delivery that starts a build, with its Webhook-Id, repository, ref and commit", async () => {
   const webhookId = "test-webhook-delivery";
@@ -1196,18 +955,21 @@ test("the log records each answer to a delivery that starts a build, with its We
   expect(collectorFailure.logged).toContain(`Answered 503 to ${described}.`);
   expect(collectorFailure.answersLogged).toEqual([]);
 
-  const recordFailure = await deliver(
+  const releaseAlertsFailure = await deliver(
     update,
-    { releasesRecord: () => new Response("unavailable", { status: 503 }) },
+    { releaseAlerts: () => new Response(COLLECTOR_REFUSAL, { status: 503 }) },
     webhookId,
   );
-  expect(recordFailure.status).toBe(503);
-  expect(recordFailure.logged).toContain(`Answered 503 to ${described}.`);
+  expect(releaseAlertsFailure.status).toBe(503);
+  expect(releaseAlertsFailure.logged).toContain(`Answered 503 to ${described}.`);
+  expect(releaseAlertsFailure.answersLogged).toEqual([]);
 
   // A retry or replay reuses the Webhook-Id, so its 200 follows the 503s above.
   const retried = await deliver(update, {}, webhookId);
   expect(retried.status).toBe(200);
-  expect(retried.answersLogged).toEqual([`Answered 200 to ${described} (tree build: queued).`]);
+  expect(retried.answersLogged).toEqual([
+    `Answered 200 to ${described} (tree build: queued, release alerts: queued).`,
+  ]);
 
   const lastingFailure = await deliver(
     update,
@@ -1215,11 +977,13 @@ test("the log records each answer to a delivery that starts a build, with its We
     webhookId,
   );
   expect(lastingFailure.status).toBe(200);
-  expect(lastingFailure.answersLogged).toEqual([`Answered 200 to ${described} (tree build: failed).`]);
+  expect(lastingFailure.answersLogged).toEqual([
+    `Answered 200 to ${described} (tree build: failed, release alerts: queued).`,
+  ]);
 
   const withoutId = await deliver(update);
   expect(withoutId.answersLogged).toEqual([
-    `Answered 200 to Hugging Face delivery without a Webhook-Id for ${REPOSITORIES.ukRelease} refs/heads/main at ${commit}, ${mainRange} (tree build: queued).`,
+    `Answered 200 to Hugging Face delivery without a Webhook-Id for ${REPOSITORIES.ukRelease} refs/heads/main at ${commit}, ${mainRange} (tree build: queued, release alerts: queued).`,
   ]);
 });
 
@@ -1231,7 +995,7 @@ test("the log shows the main range a delivery covered, including an unchanged ma
     "same-commit-delivery",
   );
   expect(result.answersLogged).toEqual([
-    `Answered 200 to Hugging Face delivery same-commit-delivery for ${REPOSITORIES.ukRelease} refs/heads/main at ${head}, main from ${head} to ${head} (tree build: queued).`,
+    `Answered 200 to Hugging Face delivery same-commit-delivery for ${REPOSITORIES.ukRelease} refs/heads/main at ${head}, main from ${head} to ${head} (tree build: queued, release alerts: queued).`,
   ]);
 
   const newMain = await deliver(
@@ -1240,7 +1004,7 @@ test("the log shows the main range a delivery covered, including an unchanged ma
     "new-main-delivery",
   );
   expect(newMain.answersLogged).toEqual([
-    `Answered 200 to Hugging Face delivery new-main-delivery for ${REPOSITORIES.ukRelease} refs/heads/main at ${head}, main from none to ${head} (tree build: queued).`,
+    `Answered 200 to Hugging Face delivery new-main-delivery for ${REPOSITORIES.ukRelease} refs/heads/main at ${head}, main from none to ${head} (tree build: queued, release alerts: not_sent).`,
   ]);
 });
 
@@ -1254,7 +1018,7 @@ test("the log of a delivery started by a new tag also names the main range it co
   );
 
   expect(result.answersLogged).toEqual([
-    `Answered 200 to Hugging Face delivery tag-delivery for ${REPOSITORIES.usRelease} refs/tags/microcosm-us-2026-11-18 at ${tagCommit}, main from ${testSha(30)} to ${mainCommit} (tree build: queued).`,
+    `Answered 200 to Hugging Face delivery tag-delivery for ${REPOSITORIES.usRelease} refs/tags/microcosm-us-2026-11-18 at ${tagCommit}, main from ${testSha(30)} to ${mainCommit} (tree build: queued, release alerts: queued).`,
   ]);
 
   const tagOnly = await deliver(
@@ -1271,50 +1035,12 @@ test("the log of a staging delivery names its repository and commit", async () =
   const commit = testSha(84);
   const result = await deliver(delivery(REPOSITORIES.ukStaging, [mainUpdate(commit)]), {
     collector: queuedTreeBuild("queued", "uk", "staging"),
-    config: { treeBuildCollector: undefined },
+    config: { collectorUrl: undefined },
   }, "staging-delivery");
 
   expect(result.answersLogged).toEqual([
     `Answered 200 to Hugging Face delivery staging-delivery for ${REPOSITORIES.ukStaging} refs/heads/main at ${commit}, main from ${testSha(30)} to ${commit} (tree build: not_configured).`,
   ]);
-});
-
-test("a catch-up payload with a main update and several new tags posts each alert and requests one build", async () => {
-  const before = testSha(86);
-  const after = testSha(87);
-  const tags = ["microcosm-uk-2026-11-16", "microcosm-uk-2026-11-17"];
-  const tagAlerts: string[] = [];
-  const recordAlerts: string[] = [];
-  const result = await deliver(
-    delivery(REPOSITORIES.ukRelease, [
-      newTag(tags[0], testSha(88)),
-      newTag(tags[1], testSha(89)),
-      mainUpdate(after, before),
-    ]),
-    {
-      collector: queuedTreeBuild("queued", "uk", "release"),
-      releasesRecord: ukRecordsWithdrawingOlder(before, after),
-      postReleaseAlert: async ({ releaseId }) => {
-        tagAlerts.push(releaseId);
-        return true;
-      },
-      postReleaseRecordAlert: async ({ alert }) => {
-        recordAlerts.push(alert.kind);
-        return true;
-      },
-    },
-  );
-
-  expect(result.status).toBe(200);
-  expect(tagAlerts).toEqual(tags);
-  expect(recordAlerts).toEqual(["withdrawn"]);
-  expectOneTreeBuildRequest(result.collectorRequests, {
-    country: "uk",
-    kind: "release",
-    hf_repo: REPOSITORIES.ukRelease,
-    hf_ref: `refs/tags/${tags[1]}`,
-    hf_commit: testSha(89),
-  });
 });
 
 test("a delivery that starts no build logs no answer", async () => {
@@ -1500,7 +1226,7 @@ async function deliverAtTimeLimit(
   const tokenReadStarted = new Promise<void>((resolve) => {
     markTokenReadStarted = resolve;
   });
-  const webhook = treeBuildWebhook({
+  const webhook = collectorWebhook({
     collector: options.collector,
     vercelOidcToken: () => {
       markTokenReadStarted();
@@ -1606,10 +1332,7 @@ test("a failed Vercel OIDC token read is a failed tree build answered 200, with 
 
 test("an invalid collector address is a failed tree build answered 200 on every delivery", async () => {
   const invalidAddress = "http://collector.example";
-  const { treeBuildCollector } = resolveHfWebhookConfig({
-    MICROCOSM_TELEMETRY_COLLECTOR_URL: invalidAddress,
-  });
-  const webhook = treeBuildWebhook({ config: { treeBuildCollector } });
+  const webhook = collectorWebhook({ config: { collectorUrl: invalidAddress } });
   const logged = spyOn(console, "error").mockImplementation(() => {});
   try {
     for (const commit of [testSha(55), testSha(56)]) {
@@ -1633,7 +1356,7 @@ test("an invalid collector address is a failed tree build answered 200 on every 
 
 test("without a collector address, no collector request is sent and the answer's tree build is not_configured", async () => {
   const result = await deliver(delivery(REPOSITORIES.usStaging, [mainUpdate(testSha(57))]), {
-    config: { treeBuildCollector: undefined },
+    config: { collectorUrl: undefined },
   });
 
   expect(result.status).toBe(200);
@@ -1642,39 +1365,18 @@ test("without a collector address, no collector request is sent and the answer's
   expect(result.body).toEqual({
     ok: true,
     country: "us",
-    alerted: [],
     tree_build: { status: "not_configured" },
   });
   expect(result.logged).toEqual([]);
 });
 
-test("a transient releases.json failure answers 503 before the collector request, and the retried delivery sends it once", async () => {
-  const update = delivery(REPOSITORIES.ukRelease, [mainUpdate(testSha(59))]);
-  const unavailable = await deliver(update, {
-    releasesRecord: () => new Response("unavailable", { status: 503 }),
-  });
-
-  expect(unavailable.status).toBe(503);
-  expect(unavailable.body).toEqual({
-    detail: "Unable to read releases.json; retry the delivery.",
-  });
-  expect(unavailable.collectorRequests).toEqual([]);
-  expect(unavailable.tokenReads).toBe(0);
-
-  const retried = await deliver(update, {
-    collector: queuedTreeBuild("already_queued", "uk", "release"),
-  });
-  expect(retried.status).toBe(200);
-  expect(retried.collectorRequests).toHaveLength(1);
-});
-
 test("deliveries that start no build send no collector request", async () => {
-  const webhook = treeBuildWebhook();
+  const webhook = collectorWebhook();
   const noBuild: Array<[unknown, Record<string, unknown>]> = [
     // An unregistered repository.
     [
       delivery("someone/unregistered", [mainUpdate(testSha(60))]),
-      { ok: true, alerted: [] },
+      { ok: true },
     ],
     // No new tag and no main update.
     [
@@ -1682,12 +1384,12 @@ test("deliveries that start no build send no collector request", async () => {
         { ref: "refs/heads/other", oldSha: testSha(61), newSha: testSha(62) },
         { ref: "refs/tags/moved", oldSha: testSha(63), newSha: testSha(64) },
       ]),
-      { ok: true, alerted: [] },
+      { ok: true },
     ],
     // A staging repository's new tag starts no build.
     [
       delivery(REPOSITORIES.usStaging, [newTag("not-a-finalized-run", testSha(65))]),
-      { ok: true, country: "us", alerted: [] },
+      { ok: true, country: "us" },
     ],
   ];
   for (const [payload, answer] of noBuild) {

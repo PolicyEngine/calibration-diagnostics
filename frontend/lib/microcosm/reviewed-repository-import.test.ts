@@ -9,15 +9,6 @@ import { COUNTRY_REGISTRY } from "@policyengine/calibration-tree/countries";
 const FIXTURE = `${import.meta.dir}/reviewed-repository-import.fixture.ts`;
 const SECRET = "fixture-webhook-secret";
 const OVERRIDES = ["POPULACE_HF_REPO", "POPULACE_HF_REVISION"] as const;
-// The Slack incoming webhook addresses that lib/slack.ts reads for release
-// alerts: each country's variable and its former name, which it reads only
-// when the environment lacks the first.
-const SLACK_WEBHOOK_SETTINGS = [
-  "SLACK_WEBHOOK_MICROCOSM_US",
-  "SLACK_WEBHOOK_MICROCOSM_UK",
-  "SLACK_WEBHOOK_POPULACE_US", // compat: populace alias, remove after 0.2.0
-  "SLACK_WEBHOOK_POPULACE_UK", // compat: populace alias, remove after 0.2.0
-] as const;
 // The collector address, and the variables @vercel/oidc reads its token from
 // when no request header carries one.
 const COLLECTOR_REQUEST_SETTINGS = [
@@ -33,28 +24,20 @@ const ROUTES_IMPORTED = {
   variable: "ok",
   microcosm_variable: "ok",
 };
-const NOT_ALLOWLISTED = '200:{"ok":true,"alerted":[]}';
+// A repository the webhook does not register.
+const NOT_REGISTERED = '200:{"ok":true}';
 // Without a collector address, a delivery that starts a build reports its
 // calibration-tree build request as not configured.
 const UK_TAG_WITHOUT_COLLECTOR =
-  '200:{"ok":true,"country":"uk","tree_build":{"status":"not_configured"},"alerted":[]}';
+  '200:{"ok":true,"country":"uk","tree_build":{"status":"not_configured"}}';
 
 function importedUnder(
   overrides: Partial<Record<(typeof OVERRIDES)[number], string>>,
 ) {
   const env: Record<string, string | undefined> = { ...process.env };
   for (const name of OVERRIDES) delete env[name];
-  // Never let a configured Slack webhook turn this fixture into a real post.
-  // Every SLACK_WEBHOOK_* variable is removed, and the four that lib/slack.ts
-  // reads are then set empty, which it treats as no channel. Empty rather
-  // than removed, so that Bun's loading of a .env file in the child cannot
-  // set them either.
-  for (const name of Object.keys(env)) {
-    if (name.startsWith("SLACK_WEBHOOK_")) delete env[name];
-  }
-  for (const name of SLACK_WEBHOOK_SETTINGS) env[name] = "";
   // Never let a configured collector address or Vercel OIDC token turn this
-  // fixture into a real calibration-tree build request. An empty address means
+  // fixture into a real collector request. An empty address means
   // not configured, so no token is read. Empty rather than removed, so that
   // Bun's loading of a .env file in the child cannot set them either.
   for (const name of COLLECTOR_REQUEST_SETTINGS) env[name] = "";
@@ -91,8 +74,9 @@ test("a US repository override changes dashboard discovery without breaking impo
     be_revision: `ok:${COUNTRY_REGISTRY.be.revision}`,
     be_geography: `ok:${COUNTRY_REGISTRY.be.geography}`,
     route_imports: ROUTES_IMPORTED,
-    // The refused country is left out of the alert allowlist; the others stay.
-    reviewed_us_tag: NOT_ALLOWLISTED,
+    // With the override, the reviewed US repository is not registered, so its
+    // delivery is only acknowledged; the other countries' stay registered.
+    reviewed_us_tag: NOT_REGISTERED,
     uk_tag: UK_TAG_WITHOUT_COLLECTOR,
   });
 });
@@ -111,7 +95,7 @@ test("the default deployment discovers releases from each registered branch", ()
     be_geography: `ok:${COUNTRY_REGISTRY.be.geography}`,
     route_imports: ROUTES_IMPORTED,
     reviewed_us_tag:
-      '200:{"ok":true,"country":"us","tree_build":{"status":"not_configured"},"alerted":[]}',
+      '200:{"ok":true,"country":"us","tree_build":{"status":"not_configured"}}',
     uk_tag: UK_TAG_WITHOUT_COLLECTOR,
   });
 });
