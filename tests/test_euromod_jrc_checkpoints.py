@@ -1369,13 +1369,19 @@ def test_committed_gate_report_keeps_the_cross_country_decisions() -> None:
         assert row["tag_prose_text"] == BE_INCOME_SUPPORT_PROSE["text"]
     # Carried rows (report flag N) say so; the input-basis column alone
     # would read as simulated.
-    for code, variable in (("BE", "il_ext_poapsu"), ("FR", "poa00")):
-        for year in (2022, 2023, 2024):
-            row = by_cell[(code, variable, year)]
-            assert row["status"] == COMPARED
-            assert row["estimate_basis"] == "input_carried"
+    for year in (2022, 2023, 2024):
+        row = by_cell[("FR", "poa00", year)]
+        assert row["status"] == COMPARED
+        assert row["estimate_basis"] == "input_carried"
+    # Chronicle leaves out Belgium's old-age and survivors' cash series
+    # (PolicyEngine/chronicle#453, scheme 49), so Belgium's pensions row has
+    # no Eurostat fact. The row still records that it is carried.
+    for year in (2022, 2023, 2024):
+        row = by_cell[("BE", "il_ext_poapsu", year)]
+        assert row["status"] == NO_BENCHMARK
+        assert row["estimate_basis"] == "input_carried"
     assert len(gate) == 221
-    assert sum(row["status"] == COMPARED for row in gate) == 56
+    assert sum(row["status"] == COMPARED for row in gate) == 53
     assert {row["estimate_basis"] for row in gate if row["status"] == COMPARED} == {
         "engine_simulated",
         "input_carried",

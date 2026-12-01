@@ -6,7 +6,7 @@
   "dataset": "EU-SILC 2024 (BE_2024_c1) for the 2023–2025 systems and an input the report does not state for the 2022 system, uprated (JRC input, not held)",
   "jurisdiction": "BE",
   "population_year": 2024,
-  "provenance": "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics. Published in the JRC EUROMOD Country Report – Belgium 2022–2025 (2026), Annex 3, tables A3.4 and A3.6; input EU-SILC 2024 (BE_2024_c1) for the 2023–2025 systems and an input the report does not state for the 2022 system. Rows the report flags Simulated = N are carried from that uprated input, not simulated. Each total is compared with the Eurostat administrative total for the same concept and year.",
+  "provenance": "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics. Published in the JRC EUROMOD Country Report – Belgium 2022–2025 (2026), Annex 3, tables A3.4 and A3.6; input EU-SILC 2024 (BE_2024_c1) for the 2023–2025 systems and an input the report does not state for the 2022 system. Each total is compared with the Eurostat administrative total for the same concept and year.",
   "presentation": {
     "kind": "published_totals",
     "input_basis": "EUROMOD totals simulated on uprated EU-SILC survey input, not administrative statistics.",
@@ -25,7 +25,7 @@
     "tags_sha256": "a98e1347d6cf8232999d4df374ddb2779aa2cddfdba32acbebe7d78cb92d0a84",
     "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf",
     "report_sha256": "f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45",
-    "chronicle_snapshot_id": "chronicle-5def8696d8a618d35db26bcb"
+    "chronicle_snapshot_id": "chronicle-260bf1de2f743fe3a9d7bc30"
   },
   "rows": [
     {
@@ -700,114 +700,6 @@
         "gap_tags": [],
         "tag_evidence": {
           "pdf_page": 149,
-          "source": "NBB",
-          "comments": "-"
-        },
-        "external_survey_based_stated": false,
-        "external_scope_beyond_private_households_stated": false
-      }
-    },
-    {
-      "row_key": "a3_6_r48_il_ext_poapsu_2022",
-      "role": "validation",
-      "concept": "ESSPROS old-age pension, periodic cash benefit, all schemes + ESSPROS survivors' pension, periodic cash benefit, all schemes",
-      "period": 2022,
-      "chronicle_record_ids": [
-        "eurostat.spr_exp_fol.cy2022.cash_benefit_expenditure.be.cash_p_old_pen_be.expenditure",
-        "eurostat.spr_exp_fsu.cy2022.cash_benefit_expenditure.be.cash_p_srv_pen_be.expenditure"
-      ],
-      "benchmark_value": 58946320000,
-      "estimate": 62263000000,
-      "estimate_basis": "input_carried",
-      "unit": "eur",
-      "note": "EUROMOD il_ext_poapsu, Old-age + survivor pension (il_ext_poapsu): JRC EUROMOD country report 2026, table A3.6, row 48. Flagged N: an EU-SILC input that EUROMOD uprates and carries, not a simulation.",
-      "estimate_source": {
-        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf",
-        "report_sha256": "f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45",
-        "table": "A3.6",
-        "table_row": 48,
-        "variable": "il_ext_poapsu",
-        "simulated": "N",
-        "pdf_page": 154,
-        "printed_value": "62,263",
-        "printed_unit": "million national currency per year"
-      },
-      "comparison": {
-        "gap_tags": [],
-        "tag_evidence": {
-          "pdf_page": 151,
-          "source": "NBB",
-          "comments": "-"
-        },
-        "external_survey_based_stated": false,
-        "external_scope_beyond_private_households_stated": false
-      }
-    },
-    {
-      "row_key": "a3_6_r48_il_ext_poapsu_2023",
-      "role": "validation",
-      "concept": "ESSPROS old-age pension, periodic cash benefit, all schemes + ESSPROS survivors' pension, periodic cash benefit, all schemes",
-      "period": 2023,
-      "chronicle_record_ids": [
-        "eurostat.spr_exp_fol.cy2023.cash_benefit_expenditure.be.cash_p_old_pen_be.expenditure",
-        "eurostat.spr_exp_fsu.cy2023.cash_benefit_expenditure.be.cash_p_srv_pen_be.expenditure"
-      ],
-      "benchmark_value": 64231320000,
-      "estimate": 68299000000,
-      "estimate_basis": "input_carried",
-      "unit": "eur",
-      "note": "EUROMOD il_ext_poapsu, Old-age + survivor pension (il_ext_poapsu): JRC EUROMOD country report 2026, table A3.6, row 48. Flagged N: an EU-SILC input that EUROMOD uprates and carries, not a simulation.",
-      "estimate_source": {
-        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf",
-        "report_sha256": "f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45",
-        "table": "A3.6",
-        "table_row": 48,
-        "variable": "il_ext_poapsu",
-        "simulated": "N",
-        "pdf_page": 154,
-        "printed_value": "68,299",
-        "printed_unit": "million national currency per year"
-      },
-      "comparison": {
-        "gap_tags": [],
-        "tag_evidence": {
-          "pdf_page": 151,
-          "source": "NBB",
-          "comments": "-"
-        },
-        "external_survey_based_stated": false,
-        "external_scope_beyond_private_households_stated": false
-      }
-    },
-    {
-      "row_key": "a3_6_r48_il_ext_poapsu_2024",
-      "role": "validation",
-      "concept": "ESSPROS old-age pension, periodic cash benefit, all schemes + ESSPROS survivors' pension, periodic cash benefit, all schemes",
-      "period": 2024,
-      "chronicle_record_ids": [
-        "eurostat.spr_exp_fol.cy2024.cash_benefit_expenditure.be.cash_p_old_pen_be.expenditure",
-        "eurostat.spr_exp_fsu.cy2024.cash_benefit_expenditure.be.cash_p_srv_pen_be.expenditure"
-      ],
-      "benchmark_value": 69524480000,
-      "estimate": 68299000000,
-      "estimate_basis": "input_carried",
-      "unit": "eur",
-      "note": "EUROMOD il_ext_poapsu, Old-age + survivor pension (il_ext_poapsu): JRC EUROMOD country report 2026, table A3.6, row 48. Flagged N: an EU-SILC input that EUROMOD uprates and carries, not a simulation.",
-      "estimate_source": {
-        "report_url": "https://euromod-web.jrc.ec.europa.eu/sites/default/files/2026-02/Y16_CR_BE.pdf",
-        "report_sha256": "f8b619219486f37950cccb4ca665944afe7158c0380b205480d80890f2936b45",
-        "table": "A3.6",
-        "table_row": 48,
-        "variable": "il_ext_poapsu",
-        "simulated": "N",
-        "pdf_page": 154,
-        "printed_value": "68,299",
-        "printed_unit": "million national currency per year"
-      },
-      "comparison": {
-        "gap_tags": [],
-        "tag_evidence": {
-          "pdf_page": 151,
           "source": "NBB",
           "comments": "-"
         },
