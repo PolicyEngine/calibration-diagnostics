@@ -121,8 +121,8 @@ Capabilities: `calibration`, `targets`, `compare`, `cross_dataset`, `staging`,
 staging loaders and hooks, and the staging page gate on capability membership.
 
 A registration with `fixture: true` (the conformance country `zz`) is a valid
-country for parsers and builders but is never listed in selectors or the
-release-alert allowlist.
+country for parsers and builders but is never listed in selectors or among the
+Hugging Face webhook's registered repositories.
 
 Schema readers remain backward-compatible for declared diagnostics schemas 2
 through 7 while published releases migrate. The top-level schema version selects

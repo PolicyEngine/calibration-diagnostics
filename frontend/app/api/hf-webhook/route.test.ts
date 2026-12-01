@@ -687,9 +687,11 @@ test("a release repository's main update asks the collector to post its release 
       old_commit: before,
       new_commit: after,
     });
-    // The release-alert request has its own deadline.
-    const alertRequest = result.collectorRequests.find((sent) => sent.url === RELEASE_ALERTS_URL);
-    expect(alertRequest?.init.signal).toBeInstanceOf(AbortSignal);
+    // The release-alert request has a deadline of its own, not the tree-build
+    // request's.
+    const [treeBuildRequest, alertRequest] = result.collectorRequests;
+    expect(alertRequest.init.signal).toBeInstanceOf(AbortSignal);
+    expect(alertRequest.init.signal).not.toBe(treeBuildRequest.init.signal);
     expect(result.tokenReads).toBe(2);
     expect(result.body).toEqual({
       ok: true,

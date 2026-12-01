@@ -447,7 +447,8 @@ export function createHfWebhookHandler(
 
     // The tree-build request comes first. A failure of it that may pass
     // answers 503 before the release-alert request is sent, and Hugging Face's
-    // retry of the delivery sends both. Repeating either is safe: the
+    // retry of the delivery sends the delivery's requests again. Repeating
+    // either is safe: the
     // collector answers already_queued to a build request of the same country
     // and kind within its 10-minute window, and a later run builds only what
     // is missing. Its release-alert task is named after the country and the
