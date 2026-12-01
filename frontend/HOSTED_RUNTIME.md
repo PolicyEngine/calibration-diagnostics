@@ -411,10 +411,11 @@ this repository's, and are not verified here.
 
 So the dashboard server reads no Hugging Face token (`HF_TOKEN`, `HUGGINGFACE_TOKEN` or
 `POPULACE_UK_STAGING_HF_TOKEN`), and the production workflow passes none to Vercel. The
-Vercel project's `HF_TOKEN` (Production and Preview) and `POPULACE_UK_STAGING_HF_TOKEN`
-(Production and Preview), still stored on 2026-12-01, are deleted by hand (tracker task
-6b · 17b). The repository Actions secret `HF_RELEASE_READ_TOKEN` stays: the deploy no
-longer reads it, and the release-history workflow that draft #304 adds reads it.
+Vercel project still stores `HF_TOKEN` (Production and Preview) and
+`POPULACE_UK_STAGING_HF_TOKEN` (Production and Preview), listed on 2026-12-01; they stay,
+and nothing in the dashboard reads them. The repository Actions secret
+`HF_RELEASE_READ_TOKEN` also stays: the deploy no longer reads it, and the
+release-history workflow that draft #304 adds reads it.
 
 Each registered country's release and staging repositories can be overridden on the
 dashboard server by the settings its registration names (`repo_env` and `revision_env`
