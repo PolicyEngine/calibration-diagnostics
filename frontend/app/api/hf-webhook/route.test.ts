@@ -336,7 +336,7 @@ async function deliver(
   globalThis.fetch = (async (input: string | URL | Request) => {
     globalFetches.push(String(input));
     throw new Error(`Unexpected global fetch of ${String(input)}`);
-  }) as typeof fetch;
+  }) as unknown as typeof fetch;
   const logged = spyOn(console, "error").mockImplementation(() => {});
   const warned = spyOn(console, "warn").mockImplementation(() => {});
   const answerLog = spyOn(console, "info").mockImplementation(() => {});
@@ -364,6 +364,12 @@ async function deliver(
     globalThis.fetch = originalFetch;
   }
 }
+
+/** What the failure checks below read of a delivery's result. */
+type DeliveryResult = Pick<
+  Awaited<ReturnType<typeof deliver>>,
+  "status" | "text" | "body" | "logged"
+>;
 
 /** The one request to `url` among `requests`: a POST with the token and `body`. */
 function expectCollectorRequest(
@@ -562,7 +568,7 @@ test("a 202 from the collector answers 200 with its queued or already_queued tre
  * Hugging Face retries the delivery; a lasting one answers 200.
  */
 function expectFailedTreeBuild(
-  result: Awaited<ReturnType<typeof deliver>>,
+  result: DeliveryResult,
   expectedStatus: 200 | 503,
 ) {
   expect(result.status).toBe(expectedStatus);
@@ -822,7 +828,7 @@ test("a main update without a commit before it, or with a malformed commit, send
 
 /** A failed release-alert request after a queued tree build. */
 function expectFailedReleaseAlerts(
-  result: Awaited<ReturnType<typeof deliver>>,
+  result: DeliveryResult,
   expectedStatus: 200 | 503,
 ) {
   expect(result.status).toBe(expectedStatus);

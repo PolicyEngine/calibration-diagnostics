@@ -3,26 +3,12 @@ import { timingSafeEqual } from "node:crypto";
 import { getVercelOidcToken } from "@vercel/oidc";
 import { NextResponse } from "next/server";
 
-import { postReleaseAlert, postReleaseRecordAlert } from "@/lib/slack";
-
 import type { MicrocosmCountry } from "@policyengine/calibration-tree/countries";
-import {
-  RELEASES_RECORD_PATH,
-  parseReleasesRecordBytes,
-  releasesRecordFromResponse,
-  type ReleasesRecord,
-} from "@policyengine/calibration-tree/release-record";
 import type {
+  CollectorAddress,
   HfWebhookConfig,
-  TreeBuildCollectorAddress,
   WebhookRepositoryRegistration,
 } from "./hf-webhook-config";
-import {
-  releaseRecordAlerts,
-  unannouncedRecordChanges,
-  type ReleaseRecordAlert,
-  type UnannouncedRecordChange,
-} from "./release-record-alerts";
 
 interface UpdatedRef {
   ref: string;
@@ -41,10 +27,8 @@ type FetchImplementation = (
 ) => Promise<Response>;
 
 export interface HfWebhookHandlerDependencies {
-  /** Hugging Face reads of releases.json and the collector's calibration-tree build requests. */
+  /** The collector's calibration-tree build and release-alert requests. */
   fetch: FetchImplementation;
-  postReleaseAlert: typeof postReleaseAlert;
-  postReleaseRecordAlert: typeof postReleaseRecordAlert;
   /**
    * The deployment's Vercel OIDC token, which the collector checks. Called
    * inside the request handler for each collector request, never when the
@@ -69,159 +53,74 @@ interface TreeBuildRequestBody {
   hf_commit?: string;
 }
 
-/** The answer's tree_build: what became of the collector request. */
-type TreeBuildOutcome =
+/**
+ * The body of the collector's POST /v1/release-alerts (tracker task 6b · 15):
+ * one update of a release repository's main. The collector compares the
+ * repository's releases.json at the two commits and posts the changes to the
+ * country's Slack channel, if its settings give the country one.
+ */
+interface ReleaseAlertsRequestBody {
+  country: MicrocosmCountry;
+  hf_repo: string;
+  old_commit: string;
+  new_commit: string;
+}
+
+/** What became of a collector request: the answer's tree_build or release_alerts. */
+type CollectorRequestOutcome =
   | { status: "queued" | "already_queued"; task_id: string; not_before: string }
   | { status: "failed"; detail: string }
   | { status: "not_configured" };
+
+/** The answer's release_alerts: the request's outcome, or why none was sent. */
+type ReleaseAlertsOutcome = CollectorRequestOutcome | { status: "not_sent"; detail: string };
 
 /**
  * A collector request's outcome, and whether Hugging Face should retry the
  * delivery for it: true for a failure that a later attempt may not repeat.
  */
-interface TreeBuildResult {
-  outcome: TreeBuildOutcome;
+interface CollectorRequestResult<Outcome = CollectorRequestOutcome> {
+  outcome: Outcome;
   retry: boolean;
 }
 
+/** One kind of collector request: its path, and how its failures are named. */
+interface CollectorRequestKind {
+  path: string;
+  /** Starts the log entry of a failure. */
+  logName: string;
+  /** What the collector's 202 answer queues, for the answer of one that is not that. */
+  queued: string;
+}
+
+const TREE_BUILD_REQUEST: CollectorRequestKind = {
+  path: "/v1/calibration-tree-builds",
+  logName: "Calibration tree build request",
+  queued: "a queued build",
+};
+
+const RELEASE_ALERTS_REQUEST: CollectorRequestKind = {
+  path: "/v1/release-alerts",
+  logName: "Release alert request",
+  queued: "a queued release-alert job",
+};
+
 const COMMIT_SHA = /^[0-9a-f]{40}$/;
-const TREE_BUILDS_PATH = "/v1/calibration-tree-builds";
 // The collector's pattern for hf_ref. It only records hf_ref and hf_commit,
 // and refuses the whole request when either breaks its pattern (COMMIT_SHA
 // for hf_commit), so a value that does is left out instead.
 const COLLECTOR_HF_REF = /^refs\/(heads|tags)\/[A-Za-z0-9][A-Za-z0-9._/-]{0,199}$/;
 const COLLECTOR_TIMEOUT_DETAIL = "The collector did not answer within 15 seconds.";
 const RETRY_LOG_NOTE = "answering 503 so that Hugging Face retries the delivery";
-const REPOSITORY_NAME = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/;
-
-/**
- * A failure that a later attempt may not repeat: Hugging Face answered 5xx
- * or 429, or the request or a 200's body failed or timed out. The webhook
- * answers 503 for it, before requesting a tree build or posting anything, so
- * Hugging Face's retry of the delivery does each of them once.
- */
-class TransientRecordReadError extends Error {}
-
-/**
- * The repository's releases.json at a commit, or null when it has none there
- * (Hugging Face's 404 for the file). Throws TransientRecordReadError for a
- * failure worth retrying, and another error when the record cannot be read
- * for a lasting reason or the release writer's rules refuse it
- * (releasesRecordFromResponse).
- */
-async function readReleasesRecordAt(
-  repo: string,
-  commitSha: string | null,
-  config: HfWebhookConfig,
-  fetchImplementation: FetchImplementation,
-): Promise<ReleasesRecord | null> {
-  if (commitSha == null) return null;
-  if (!REPOSITORY_NAME.test(repo) || !COMMIT_SHA.test(commitSha)) {
-    throw new Error(`Cannot read ${RELEASES_RECORD_PATH} of ${repo} at ${commitSha}.`);
-  }
-  let response: Response;
-  let body: ArrayBuffer | null = null;
-  // The request and, for a 200, its body: the 15-second timeout covers both,
-  // and a failure in either may pass.
-  try {
-    response = await fetchImplementation(
-      `https://huggingface.co/datasets/${repo}/resolve/${commitSha}/${RELEASES_RECORD_PATH}`,
-      {
-        headers: config.huggingFaceToken
-          ? { Authorization: `Bearer ${config.huggingFaceToken}` }
-          : {},
-        cache: "no-store",
-        signal: AbortSignal.timeout(15_000),
-      },
-    );
-    if (response.ok) body = await response.arrayBuffer();
-  } catch (error) {
-    throw new TransientRecordReadError(
-      `Reading ${RELEASES_RECORD_PATH} at ${commitSha} failed: ` +
-        `${error instanceof Error ? error.message : String(error)}`,
-    );
-  }
-  if (response.status >= 500 || response.status === 429) {
-    throw new TransientRecordReadError(
-      `Hugging Face returned ${response.status} for ${RELEASES_RECORD_PATH} at ${commitSha}.`,
-    );
-  }
-  // A 404 is "no record" or a lasting failure; any other status is lasting.
-  if (!body) return releasesRecordFromResponse(response);
-  return parseReleasesRecordBytes(new Uint8Array(body));
-}
-
-type RecordComparison =
-  | { kind: "compared"; alerts: ReleaseRecordAlert[]; unannounced: UnannouncedRecordChange[] }
-  | { kind: "unavailable"; problem: string }
-  | { kind: "retry"; reason: string };
+const TREE_BUILD_RETRY_DETAIL = "Unable to queue the calibration tree build; retry the delivery.";
+const RELEASE_ALERTS_RETRY_DETAIL =
+  "Unable to ask the collector to post the release alerts; retry the delivery.";
+const NO_COMMIT_BEFORE_DETAIL =
+  "The main update has no commit before it, so the collector was not asked for release alerts.";
+const MALFORMED_COMMIT_DETAIL =
+  "A commit of the main update is not 40 lower-case hexadecimal characters, so the collector was not asked for release alerts.";
 
 const errorMessage = (error: unknown) => (error instanceof Error ? error.message : String(error));
-
-/**
- * What one update of a release repository's main changed in releases.json.
- * Both reads are settled before deciding. A lasting failure on either side
- * (a record that cannot be read for a lasting reason or is refused) decides:
- * it is logged, gives no alerts and is named in the answer. Otherwise a
- * transient failure on either side asks for a retry.
- */
-async function compareReleaseRecords(
-  repo: string,
-  update: UpdatedRef,
-  config: HfWebhookConfig,
-  fetchImplementation: FetchImplementation,
-): Promise<RecordComparison> {
-  const span = `${update.oldSha ?? "none"} to ${update.newSha ?? "none"}`;
-  const [before, after] = await Promise.allSettled([
-    readReleasesRecordAt(repo, update.oldSha, config, fetchImplementation),
-    readReleasesRecordAt(repo, update.newSha, config, fetchImplementation),
-  ]);
-  const failures = [before, after].flatMap((side) => (side.status === "rejected" ? [side.reason] : []));
-  // A lasting failure on either side decides: a retry cannot make that side
-  // readable, so the update gets no record alerts either way.
-  const lasting = failures.find((reason) => !(reason instanceof TransientRecordReadError));
-  if (lasting !== undefined) {
-    console.error(`No ${RELEASES_RECORD_PATH} alerts for ${repo} (${span}):`, lasting);
-    return { kind: "unavailable", problem: errorMessage(lasting) };
-  }
-  if (failures.length > 0) {
-    const reason = failures.map(errorMessage).join(" ");
-    console.error(
-      `${RELEASES_RECORD_PATH} of ${repo} (${span}) could not be read; ${RETRY_LOG_NOTE}:`,
-      reason,
-    );
-    return { kind: "retry", reason };
-  }
-  const beforeRecord = before.status === "fulfilled" ? before.value : null;
-  const afterRecord = after.status === "fulfilled" ? after.value : null;
-  return {
-    kind: "compared",
-    alerts: releaseRecordAlerts(beforeRecord, afterRecord),
-    unannounced: unannouncedRecordChanges(beforeRecord, afterRecord),
-  };
-}
-
-function logUnannounced(repo: string, update: UpdatedRef, change: UnannouncedRecordChange) {
-  const span = `${update.oldSha ?? "none"} to ${update.newSha ?? "none"}`;
-  const what = change.kind === "removed"
-    ? `${RELEASES_RECORD_PATH} was removed from ${repo}; the release picker now lists its folders, and collector runs build no new release tree for it`
-    : change.kind === "default_changed"
-      ? `in ${repo}, the default release changed from ${change.from ?? "none"} to ${change.to ?? "none"}`
-      : `in ${repo}, ${change.release}/${change.build} is no longer withdrawn`;
-  console.warn(`${what} (${span}). No Slack alert is posted for this change.`);
-}
-
-function describeAlert(alert: ReleaseRecordAlert): string {
-  switch (alert.kind) {
-    case "published":
-    case "withdrawn":
-      return `${alert.kind} ${alert.release}/${alert.build}`;
-    case "current_changed":
-      return `current ${alert.release}: ${alert.from ?? "none"} to ${alert.to ?? "none"}`;
-    case "record_created":
-      return `created ${RELEASES_RECORD_PATH}`;
-  }
-}
 
 const TAG_PREFIX = "refs/tags/";
 const MAIN_BRANCH_REF = "refs/heads/main";
@@ -282,14 +181,19 @@ function treeBuildRequestBody(
  * includes the token. `retry` says that the failure may pass, so the webhook
  * answers 503 for it.
  */
-function failedTreeBuild(detail: string, cause: string, retry = false): TreeBuildResult {
+function failedRequest(
+  kind: CollectorRequestKind,
+  detail: string,
+  cause: string,
+  retry = false,
+): CollectorRequestResult {
   console.error(
-    `Calibration tree build request to the collector failed${retry ? `; ${RETRY_LOG_NOTE}` : ""}: ${cause}`,
+    `${kind.logName} to the collector failed${retry ? `; ${RETRY_LOG_NOTE}` : ""}: ${cause}`,
   );
   return { outcome: { status: "failed", detail }, retry };
 }
 
-/** The statuses that may pass, as for Hugging Face's answers to releases.json reads. */
+/** The collector's statuses that may pass: 5xx and 429. */
 const statusMayPass = (status: number) => status >= 500 || status === 429;
 
 /**
@@ -318,8 +222,8 @@ const isTimeout = (error: unknown) =>
   error !== null &&
   (error as { name?: unknown }).name === "TimeoutError";
 
-/** The result of the collector's 202 answer, or null when it is not a queued build. */
-function queuedTreeBuild(text: string): TreeBuildResult | null {
+/** The result of the collector's 202 answer, or null when it is not a queued request. */
+function queuedRequest(text: string): CollectorRequestResult | null {
   let answer: unknown;
   try {
     answer = JSON.parse(text);
@@ -343,27 +247,28 @@ function rejectionOnAbort(signal: AbortSignal): Promise<never> {
 }
 
 /**
- * Asks the collector to queue a calibration-tree build of the delivery's
- * country and kind, with the deployment's Vercel OIDC token, read for this
- * request. One 15-second deadline covers the token read, the request and its
- * answer, so a token read that never settles holds the webhook's answer no
- * longer than a slow collector would.
+ * Sends one request to the collector with the deployment's Vercel OIDC token,
+ * read for this request. One 15-second deadline covers the token read, the
+ * request and its answer, so a token read that never settles holds the
+ * webhook's answer no longer than a slow collector would.
  * Never throws: a request that cannot be sent or is not answered 202 is
- * logged and gives a failed tree_build. The failure may pass, and is retried,
+ * logged and gives a failed outcome. The failure may pass, and is retried,
  * when the collector answers 5xx or 429, cannot be reached, or does not finish
  * answering within the deadline, and when the body of a 202 cannot be read.
- * The others are lasting: a refusal, an answer that is not a queued build, an
- * invalid address and a token that cannot be read.
+ * The others are lasting: a refusal, an answer that is not a queued request,
+ * an invalid address and a token that cannot be read.
  */
-async function requestTreeBuild(
-  body: TreeBuildRequestBody,
-  collector: TreeBuildCollectorAddress | undefined,
+async function requestFromCollector(
+  kind: CollectorRequestKind,
+  body: TreeBuildRequestBody | ReleaseAlertsRequestBody,
+  collector: CollectorAddress | undefined,
   readVercelOidcToken: () => Promise<string>,
   fetchImplementation: FetchImplementation,
-): Promise<TreeBuildResult> {
+): Promise<CollectorRequestResult> {
   if (!collector) return { outcome: { status: "not_configured" }, retry: false };
   if ("problem" in collector) {
-    return failedTreeBuild(
+    return failedRequest(
+      kind,
       "MICROCOSM_TELEMETRY_COLLECTOR_URL is invalid.",
       `MICROCOSM_TELEMETRY_COLLECTOR_URL is invalid, so no request was sent: ${collector.problem}`,
     );
@@ -374,17 +279,18 @@ async function requestTreeBuild(
   try {
     token = await Promise.race([readVercelOidcToken(), rejectionOnAbort(deadline)]);
   } catch (error) {
-    return failedTreeBuild(
+    return failedRequest(
+      kind,
       tokenDetail,
       `the Vercel OIDC token could not be read, so no request was sent: ${errorMessage(error)}`,
     );
   }
   if (!token) {
-    return failedTreeBuild(tokenDetail, "the Vercel OIDC token is empty, so no request was sent.");
+    return failedRequest(kind, tokenDetail, "the Vercel OIDC token is empty, so no request was sent.");
   }
   let response: Response;
   try {
-    response = await fetchImplementation(`${collector.baseUrl}${TREE_BUILDS_PATH}`, {
+    response = await fetchImplementation(`${collector.baseUrl}${kind.path}`, {
       method: "POST",
       headers: {
         Authorization: `Bearer ${token}`,
@@ -394,7 +300,8 @@ async function requestTreeBuild(
       signal: deadline,
     });
   } catch (error) {
-    return failedTreeBuild(
+    return failedRequest(
+      kind,
       isTimeout(error) ? COLLECTOR_TIMEOUT_DETAIL : "The collector could not be reached.",
       messageWithCause(error),
       true,
@@ -405,7 +312,8 @@ async function requestTreeBuild(
   try {
     text = await response.text();
   } catch (error) {
-    return failedTreeBuild(
+    return failedRequest(
+      kind,
       isTimeout(error)
         ? COLLECTOR_TIMEOUT_DETAIL
         : `The collector's HTTP ${response.status} answer could not be read.`,
@@ -414,18 +322,57 @@ async function requestTreeBuild(
     );
   }
   if (response.status !== 202) {
-    return failedTreeBuild(
+    return failedRequest(
+      kind,
       `The collector answered HTTP ${response.status}.`,
       `the collector answered ${response.status}: ${text.slice(0, 200)}`,
       statusMayPass(response.status),
     );
   }
   return (
-    queuedTreeBuild(text) ??
-    failedTreeBuild(
-      "The collector's HTTP 202 answer is not a queued build.",
-      `the collector's 202 answer is not a queued build: ${text.slice(0, 200)}`,
+    queuedRequest(text) ??
+    failedRequest(
+      kind,
+      `The collector's HTTP 202 answer is not ${kind.queued}.`,
+      `the collector's 202 answer is not ${kind.queued}: ${text.slice(0, 200)}`,
     )
+  );
+}
+
+/**
+ * Asks the collector to post the release alerts of one update of a release
+ * repository's main. An update without a commit before it, or with a commit
+ * the collector's pattern refuses, is logged and sends no request: the
+ * collector could compare nothing for it.
+ */
+async function requestReleaseAlerts(
+  registration: WebhookRepositoryRegistration,
+  update: UpdatedRef,
+  collector: CollectorAddress | undefined,
+  readVercelOidcToken: () => Promise<string>,
+  fetchImplementation: FetchImplementation,
+): Promise<CollectorRequestResult<ReleaseAlertsOutcome>> {
+  const notSent = (detail: string): CollectorRequestResult<ReleaseAlertsOutcome> => {
+    console.warn(`${detail} (${registration.repo})`);
+    return { outcome: { status: "not_sent", detail }, retry: false };
+  };
+  const { oldSha, newSha } = update;
+  if (oldSha == null) return notSent(NO_COMMIT_BEFORE_DETAIL);
+  if (!COMMIT_SHA.test(oldSha) || newSha == null || !COMMIT_SHA.test(newSha)) {
+    return notSent(MALFORMED_COMMIT_DETAIL);
+  }
+  return requestFromCollector(
+    RELEASE_ALERTS_REQUEST,
+    {
+      country: registration.country,
+      // As configured, as for the tree-build request.
+      hf_repo: registration.repo,
+      old_commit: oldSha,
+      new_commit: newSha,
+    },
+    collector,
+    readVercelOidcToken,
+    fetchImplementation,
   );
 }
 
@@ -437,10 +384,6 @@ export function createHfWebhookHandler(
     dependencies.fetch ??
     ((input: string | URL | Request, init?: RequestInit) =>
       globalThis.fetch(input, init));
-  const sendReleaseAlert =
-    dependencies.postReleaseAlert ?? postReleaseAlert;
-  const sendReleaseRecordAlert =
-    dependencies.postReleaseRecordAlert ?? postReleaseRecordAlert;
   const readVercelOidcToken =
     dependencies.vercelOidcToken ?? (() => getVercelOidcToken());
 
@@ -468,16 +411,16 @@ export function createHfWebhookHandler(
         updatedRef.oldSha == null &&
         updatedRef.newSha,
     );
-    const newTags = newTagRefs
-      .map((updatedRef) => updatedRef.ref.slice(TAG_PREFIX.length))
-      .filter(Boolean);
+    const hasNewTag = newTagRefs.some(
+      (updatedRef) => updatedRef.ref.length > TAG_PREFIX.length,
+    );
     const mainUpdates = updatedRefs.filter(
       (updatedRef) =>
         updatedRef.ref === MAIN_BRANCH_REF && Boolean(updatedRef.newSha),
     );
 
-    if (!registration || (newTags.length === 0 && mainUpdates.length === 0)) {
-      return NextResponse.json({ ok: true, alerted: [] });
+    if (!registration || (!hasNewTag && mainUpdates.length === 0)) {
+      return NextResponse.json({ ok: true });
     }
 
     const { country } = registration;
@@ -491,33 +434,19 @@ export function createHfWebhookHandler(
       ? describeDelivery(request, registration.repo, trigger, mainUpdate)
       : null;
 
-    // releases.json is read before anything is requested or posted. A
-    // transient failure then answers 503 with nothing done, and Hugging
-    // Face's retry of the delivery does everything once.
-    // Only a release repository whose country has a Slack channel can get
-    // record alerts, so only its record is read and only it risks a 503 here.
-    const comparison =
-      registration.kind === "release" && mainUpdate && config.releaseAlertCountries.has(country)
-        ? await compareReleaseRecords(repo, mainUpdate, config, fetchImplementation)
-        : null;
-    if (comparison?.kind === "retry") {
-      console.error(`Answered 503 to ${deliveryDescription}.`);
-      return NextResponse.json(
-        { detail: `Unable to read ${RELEASES_RECORD_PATH}; retry the delivery.` },
-        { status: 503 },
-      );
-    }
-
-    // The collector request comes before the Slack alerts, which a repeat would
-    // post twice. A failure that may pass then answers 503 with nothing posted,
-    // and Hugging Face's retry requests the build and posts each alert once.
-    // Repeating the request is safe: the collector answers already_queued
-    // within its 10-minute window, and a later run builds only what is missing.
-    // A lasting failure is logged, reported as tree_build, and stops no alert.
+    // The tree-build request comes first. A failure of it that may pass
+    // answers 503 before the release-alert request is sent, and Hugging Face's
+    // retry of the delivery sends both. Repeating either is safe: the
+    // collector answers already_queued to a build request of the same country
+    // and kind within its 10-minute window, and a later run builds only what
+    // is missing; its release-alert task is named after the repository and
+    // the two commits, so a repeat posts no alert twice.
+    // A lasting failure is logged, reported in the answer, and stops nothing.
     const treeBuild = trigger
-      ? await requestTreeBuild(
+      ? await requestFromCollector(
+          TREE_BUILD_REQUEST,
           treeBuildRequestBody(registration, trigger),
-          config.treeBuildCollector,
+          config.collector,
           readVercelOidcToken,
           fetchImplementation,
         )
@@ -527,62 +456,47 @@ export function createHfWebhookHandler(
     if (treeBuild?.retry) {
       console.error(`Answered 503 to ${deliveryDescription}.`);
       return NextResponse.json(
-        {
-          detail: "Unable to queue the calibration tree build; retry the delivery.",
-          ...treeBuildAnswer,
-        },
+        { detail: TREE_BUILD_RETRY_DETAIL, ...treeBuildAnswer },
         { status: 503 },
       );
     }
 
-    const alerted: string[] = [];
-    for (const releaseId of registration.kind === "release" ? newTags : []) {
-      try {
-        const sent = await sendReleaseAlert({ country, releaseId, repo });
-        if (sent) alerted.push(releaseId);
-      } catch (error) {
-        console.error(`Slack alert failed for ${releaseId}:`, error);
-      }
-    }
-
-    // A release repository with releases.json publishes builds without tags:
-    // its alerts come from comparing the record before and after the update.
-    // A repository without releases.json reads as having none on both sides
-    // and gets none, so its tag alerts above are its only ones.
-    // Named in the answer only when releases.json was read, so a delivery
-    // without a main update answers as before.
-    let recordAlerted: string[] | null = null;
-    if (comparison && mainUpdate) {
-      const posted: string[] = [];
-      const alerts = comparison.kind === "compared" ? comparison.alerts : [];
-      for (const change of comparison.kind === "compared" ? comparison.unannounced : []) {
-        logUnannounced(repo, mainUpdate, change);
-      }
-      for (const alert of alerts) {
-        try {
-          const sent = await sendReleaseRecordAlert({ country, repo, alert });
-          if (sent) posted.push(describeAlert(alert));
-        } catch (error) {
-          console.error(`Slack alert failed for ${describeAlert(alert)}:`, error);
-        }
-      }
-      recordAlerted = posted;
+    // Each update of a release repository's main asks the collector to post
+    // its Slack release alerts. The collector holds the Slack settings, so
+    // every country's release repository asks, and the collector posts only
+    // where a country has a channel. New tags get no alert of their own:
+    // releases.json records every build.
+    const releaseAlerts =
+      registration.kind === "release" && mainUpdate
+        ? await requestReleaseAlerts(
+            registration,
+            mainUpdate,
+            config.collector,
+            readVercelOidcToken,
+            fetchImplementation,
+          )
+        : null;
+    const releaseAlertsAnswer = releaseAlerts ? { release_alerts: releaseAlerts.outcome } : {};
+    if (releaseAlerts?.retry) {
+      console.error(`Answered 503 to ${deliveryDescription}.`);
+      return NextResponse.json(
+        { detail: RELEASE_ALERTS_RETRY_DETAIL, ...treeBuildAnswer, ...releaseAlertsAnswer },
+        { status: 503 },
+      );
     }
 
     if (deliveryDescription) {
-      console.info(
-        `Answered 200 to ${deliveryDescription} (tree build: ${treeBuild?.outcome.status}).`,
-      );
+      const outcomes = [
+        `tree build: ${treeBuild?.outcome.status}`,
+        ...(releaseAlerts ? [`release alerts: ${releaseAlerts.outcome.status}`] : []),
+      ];
+      console.info(`Answered 200 to ${deliveryDescription} (${outcomes.join(", ")}).`);
     }
     return NextResponse.json({
       ok: true,
       country,
       ...treeBuildAnswer,
-      alerted,
-      ...(recordAlerted ? { release_record_alerted: recordAlerted } : {}),
-      // A record that could not be read for a lasting reason, so that the
-      // answer tells it apart from a record that did not change.
-      ...(comparison?.kind === "unavailable" ? { release_record_problem: comparison.problem } : {}),
+      ...releaseAlertsAnswer,
     });
   };
 }
