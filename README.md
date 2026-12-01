@@ -233,8 +233,9 @@ and `POPULACE_BE_HF_REPO`, `POPULACE_BE_HF_REVISION` for Belgium. The Belgium
 repository defaults in code to `policyengine/populace-be-private`. The release and
 staging calibration views read the collector's calibration tree store, which keeps a
 copy of each build's original files, each country's `releases.json` and the files of
-every staging run, so they need no Hugging Face token; the Hugging Face webhook reads
-`releases.json` with `HF_TOKEN` or `HUGGINGFACE_TOKEN`. Each country with the
+every staging run, so they need no Hugging Face token. The Hugging Face webhook reads
+nothing from Hugging Face either: it asks the collector to queue calibration-tree builds
+and to post the Slack release alerts. Each country with the
 `staging` capability declares its own staging repository in the country
 registry; it never falls back to another country's repository. US staging
 defaults to `policyengine/populace-us-staging`; override it with the

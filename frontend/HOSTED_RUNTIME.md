@@ -16,8 +16,9 @@ The dashboard server also reads:
   ([Hugging Face reads](#hugging-face-reads));
 - the hosted Microcosm telemetry collector, for build progress
   ([Reading the telemetry collector](#reading-the-telemetry-collector)). The
-  Hugging Face webhook also asks the collector to queue calibration-tree builds
-  ([Calibration-tree build requests](#calibration-tree-build-requests));
+  Hugging Face webhook also asks the collector to queue calibration-tree builds and
+  to post the Slack release alerts
+  ([Calibration-tree build and release-alert requests](#calibration-tree-build-and-release-alert-requests));
 - private Vercel Blob storage, for the published calibration tree and comparison
   artifacts (see [calibration tree artifacts](../docs/calibration-tree-artifacts.md)).
   The dashboard's Blob reads pass no credential, so `@vercel/blob` uses the
@@ -216,7 +217,7 @@ present when listed on 2026-10-26; no value was read.
 | `VERCEL_TOKEN` | `Production` environment secret | `deploy-dashboard.sh deploy-frontend` and `vercel promote`. |
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | `Production` environment secret | The checks of the unaliased candidate, which send it as `x-vercel-protection-bypass` because Vercel protects generated deployment URLs. |
 | `HF_RELEASE_READ_TOKEN` | Repository Actions secret | `vercel deploy --env`, as the candidate's runtime `HF_TOKEN` ([Hugging Face reads](#hugging-face-reads)). |
-| `MICROCOSM_TELEMETRY_COLLECTOR_URL` | `Production` environment variable | `vercel deploy --env`, for the candidate's collector client and its Hugging Face webhook's calibration-tree build requests. |
+| `MICROCOSM_TELEMETRY_COLLECTOR_URL` | `Production` environment variable | `vercel deploy --env`, for the candidate's collector client and its Hugging Face webhook's calibration-tree build and release-alert requests. |
 | `TELEMETRY_GCP_WIF_PROVIDER`, `TELEMETRY_GCP_DEPLOY_SERVICE_ACCOUNT` | `Production` environment secrets | `google-github-actions/auth`, used only by the read-secret existence check. `TELEMETRY_GCP_DEPLOY_SERVICE_ACCOUNT` holds the address of the dashboard deploy's own service account ([The read-secret check's service account](#the-read-secret-checks-service-account)). |
 | `TELEMETRY_GCP_PROJECT_ID`, `TELEMETRY_READ_SECRET_NAME` | `Production` environment variables | The read-secret existence check, as `PROJECT_ID` and `READ_SECRET_NAME`. |
 | `CALIBRATION_MODAL_APP_NAME` | Output of the backend-name step: `calibration-diagnostics-<first 12 characters of the commit>` | The Modal deploy step, where `backend/modal_app.py` names the application and records the name in the image, and the URL-resolution step. |
@@ -233,7 +234,9 @@ they are set; see [Reading the telemetry collector](#reading-the-telemetry-colle
 `POPULACE_UK_STAGING_HF_TOKEN` (UK staging), `BLOB_STORE_ID` and
 `BLOB_READ_WRITE_TOKEN` (Blob storage), `HF_WEBHOOK_SECRET` (the Hugging Face
 webhook),
-`SLACK_WEBHOOK_POPULACE_US` and `SLACK_WEBHOOK_POPULACE_UK`, and
+`SLACK_WEBHOOK_POPULACE_US` and `SLACK_WEBHOOK_POPULACE_UK` (which no code reads
+since the collector posts the release alerts; a manual tracker task after 6b · 16
+deletes them), and
 `CROSS_DATASET_ARTIFACT_BASE_URL` and `CROSS_DATASET_ARTIFACT_BASE_URL_BE`. Each name
 was listed on 2026-10-26. The project also stores its own Production `HF_TOKEN` and
 `MICROCOSM_TELEMETRY_COLLECTOR_URL`, both of which the workflow also passes with
@@ -349,18 +352,20 @@ access to its own read secret, was provisioned outside this repository and is no
 verified here. [docs/build-monitor.md](../docs/build-monitor.md) describes the build
 monitor that shows these runs.
 
-### Calibration-tree build requests
+### Calibration-tree build and release-alert requests
 
 The Hugging Face webhook route (`frontend/app/api/hf-webhook/route.ts`) asks the
 collector to queue a calibration-tree build, `POST /v1/calibration-tree-builds`, for
 each delivery that starts one
-([Calibration-tree builds in the collector](../docs/calibration-tree-artifacts.md#calibration-tree-builds-in-the-collector)).
+([Calibration-tree builds in the collector](../docs/calibration-tree-artifacts.md#calibration-tree-builds-in-the-collector)),
+and, for each update of a release repository's `main`, to post its Slack release
+alerts, `POST /v1/release-alerts`
+([Release alerts in the collector](../docs/calibration-tree-artifacts.md#release-alerts-in-the-collector)).
 It reads two things besides its own webhook settings:
 
 - `MICROCOSM_TELEMETRY_COLLECTOR_URL`, once, when the server module starts, with the
   same rule as the build monitor. Unset, the webhook sends no request. An invalid value
-  is reported in each delivery's answer as a failed request and never stops the
-  delivery's Slack alerts. The webhook needs neither `MICROCOSM_TELEMETRY_READ_SECRET_VERSION` nor
+  is reported in each delivery's answer as failed requests. The webhook needs neither `MICROCOSM_TELEMETRY_READ_SECRET_VERSION` nor
   `MICROCOSM_TELEMETRY_GOOGLE_IDENTITY_PROVIDER`.
 - The deployment's Vercel OIDC token, read with `getVercelOidcToken()` (`@vercel/oidc`)
   for each request and sent as `Authorization: Bearer`, whatever
@@ -389,11 +394,11 @@ this repository's, and are not verified here.
   original files, each country's `releases.json` copy and the copies of the staging
   runs' files, with the Blob credentials it reads the tree manifest with
   (`BLOB_STORE_ID` with the deployment's Vercel OIDC token, or `BLOB_READ_WRITE_TOKEN`).
-  The Hugging Face webhook still reads a release repository's `releases.json` before and
-  after each `main` update, for the Slack release alerts, with `HF_TOKEN`, or
-  `HUGGINGFACE_TOKEN` when `HF_TOKEN` is unset. No code reads
-  `POPULACE_UK_STAGING_HF_TOKEN` any more; it and the other Hugging Face tokens stay
-  configured until tracker task 6b · 8 deletes them. For production
+  The Hugging Face webhook reads nothing from Hugging Face: the collector compares
+  `releases.json` for the Slack release alerts. So neither the webhook nor any other
+  code reads `POPULACE_UK_STAGING_HF_TOKEN`, and the webhook no longer reads `HF_TOKEN`
+  or `HUGGINGFACE_TOKEN`; the Hugging Face tokens stay configured until tracker task
+  6b · 17 deletes them. For production
   deployments the workflow sets `HF_TOKEN` from the repository secret
   `HF_RELEASE_READ_TOKEN`. That must be a dedicated fine-grained read-only token for the
   registered private release repositories (`policyengine/populace-uk-private`,
