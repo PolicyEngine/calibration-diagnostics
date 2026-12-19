@@ -121,13 +121,20 @@ test("artifact-narrowed capabilities hide pages the release does not serve", () 
   expect(groups[0].items.map((item) => item.href)).toEqual(["/microcosm"]);
 });
 
-test("shows Cross-dataset navigation for every selectable country", () => {
+test("New Zealand navigation keeps calibration fit and hides pages it lacks capabilities for", () => {
+  const items = navGroupsForCountry("nz").flatMap((group) => group.items);
+  expect(items.map((item) => item.href)).toEqual(["/microcosm"]);
+  expect(items.every((item) => hasCapability("nz", item.capability!))).toBe(true);
+  expect(items.map((item) => navItemHref(item, "nz"))).toEqual(["/microcosm?country=nz"]);
+});
+
+test("shows Cross-dataset navigation for selectable countries with cross_dataset capability", () => {
   for (const country of selectableCountries()) {
     expect(
       navGroupsForCountry(country)
         .flatMap((group) => group.items)
         .some((item) => item.href === "/microcosm/datasets"),
-    ).toBe(true);
+    ).toBe(hasCapability(country, "cross_dataset"));
   }
 });
 

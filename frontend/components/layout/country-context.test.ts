@@ -45,6 +45,7 @@ test("the client country parser accepts every registered country and nothing els
   expect(isCountry("us")).toBe(true);
   expect(isCountry("uk")).toBe(true);
   expect(isCountry("be")).toBe(true);
+  expect(isCountry("nz")).toBe(true);
   expect(isCountry("zz")).toBe(true);
   expect(isCountry("US")).toBe(false);
   expect(isCountry("fr")).toBe(false);
@@ -54,25 +55,26 @@ test("the client country parser accepts every registered country and nothing els
 
 test("a URL country selects itself, and an unconfigured one is never replaced by another", () => {
   expect(urlCountryState("uk", "be")).toEqual({ kind: "country", country: "uk", persist: true });
-  // The production report (2026-10-20): ?country=nz showed the US release.
-  expect(urlCountryState("nz", "uk")).toEqual({ kind: "not_configured", requested: "nz" });
+  expect(urlCountryState("nz", "uk")).toEqual({ kind: "country", country: "nz", persist: true });
+  expect(urlCountryState("jp", "uk")).toEqual({ kind: "not_configured", requested: "jp" });
   expect(urlCountryState("NZ", null)).toEqual({ kind: "not_configured", requested: "NZ" });
   expect(urlCountryState("zz", null)).toEqual({ kind: "not_configured", requested: "zz" });
 });
 
 test("without a URL country the remembered selectable choice, or the default, is used", () => {
   expect(urlCountryState(null, "be")).toEqual({ kind: "country", country: "be", persist: false });
+  expect(urlCountryState(null, "nz")).toEqual({ kind: "country", country: "nz", persist: false });
   expect(urlCountryState("", "uk")).toEqual({ kind: "country", country: "uk", persist: false });
   expect(urlCountryState(null, "zz")).toEqual({ kind: "country", country: "us", persist: false });
-  expect(urlCountryState(null, "nz")).toEqual({ kind: "country", country: "us", persist: false });
+  expect(urlCountryState(null, "jp")).toEqual({ kind: "country", country: "us", persist: false });
   expect(urlCountryState(null, null)).toEqual({ kind: "country", country: "us", persist: false });
 });
 
 test("property: a present URL country is shown as itself or as not configured", () => {
   fc.assert(
     fc.property(
-      fc.oneof(fc.string({ minLength: 1 }), fc.constantFrom("us", "uk", "be", "zz", "am", "nz")),
-      fc.option(fc.oneof(fc.string(), fc.constantFrom("us", "uk", "be", "zz"))),
+      fc.oneof(fc.string({ minLength: 1 }), fc.constantFrom("us", "uk", "be", "nz", "zz", "am", "jp")),
+      fc.option(fc.oneof(fc.string(), fc.constantFrom("us", "uk", "be", "nz", "zz"))),
       (urlValue, stored) => {
         const state = urlCountryState(urlValue, stored);
         if (state.kind === "country") {

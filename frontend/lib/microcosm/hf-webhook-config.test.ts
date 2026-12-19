@@ -11,6 +11,7 @@ test("resolves the registered release and staging repositories without ambient s
     ["policyengine/populace-uk-private", { country: "uk", kind: "release", repo: "policyengine/populace-uk-private" }],
     ["policyengine/populace-uk-staging", { country: "uk", kind: "staging", repo: "policyengine/populace-uk-staging" }],
     ["policyengine/populace-be-private", { country: "be", kind: "release", repo: "policyengine/populace-be-private" }],
+    ["policyengine/microcosm-nz", { country: "nz", kind: "release", repo: "policyengine/microcosm-nz" }],
   ]);
   expect(config.secret).toBeUndefined();
 });
@@ -123,7 +124,7 @@ test("an invalid collector address is kept as a problem, never thrown, and the p
     expect(JSON.stringify(config.collector)).not.toContain(value);
     expect(JSON.stringify(config.collector)).not.toContain("secret-password");
     // The rest of the configuration still resolves, so the webhook keeps answering.
-    expect(config.repositories.size).toBe(5);
+    expect(config.repositories.size).toBe(6);
   }
 });
 

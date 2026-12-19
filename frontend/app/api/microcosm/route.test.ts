@@ -64,15 +64,15 @@ function microcosmRequest(country: string | null): Request {
 
 test("a known-but-unconfigured country is not configured and never another country's release", async () => {
   const calls: MicrocosmCountry[] = [];
-  const response = await handler(calls)(microcosmRequest("nz"));
+  const response = await handler(calls)(microcosmRequest("jp"));
 
   expect(response.status).toBe(404);
   const body = await response.json();
   expect(body).toEqual({
     error: "country_not_configured",
-    requested_country: "nz",
+    requested_country: "jp",
     reason: "unknown_country",
-    detail: 'No Microcosm calibration release is configured for country "nz".',
+    detail: 'No Microcosm calibration release is configured for country "jp".',
   });
   expect(body.release_id).toBeUndefined();
   expect(body.source_repo).toBeUndefined();
