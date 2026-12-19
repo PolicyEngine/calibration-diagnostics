@@ -12,10 +12,10 @@ import { CountryNotConfiguredState } from "./country-not-configured";
 
 test("an unknown country code reads as having no Microcosm release", () => {
   const markup = renderToStaticMarkup(
-    createElement(CountryNotConfiguredState, { requested: "nz" }),
+    createElement(CountryNotConfiguredState, { requested: "jp" }),
   );
-  expect(markup).toContain("No Microcosm release for “nz”");
-  expect(markup).toContain("no calibration release configured for the country code “nz”");
+  expect(markup).toContain("No Microcosm release for “jp”");
+  expect(markup).toContain("no calibration release configured for the country code “jp”");
   expect(markup).not.toContain("United States");
 });
 
@@ -54,10 +54,10 @@ for (const [name, page, view] of [
   ["overview", MicrocosmOverviewPage, MicrocosmOverviewView],
   ["targets", MicrocosmTargetsPage, MicrocosmTargetsView],
 ] as const) {
-  test(`the ${name} page renders the not-configured state, not the US view, for ?country=nz`, async () => {
-    const child = await pageChild(page, { country: "nz" });
+  test(`the ${name} page renders the not-configured state, not the US view, for ?country=jp`, async () => {
+    const child = await pageChild(page, { country: "jp" });
     expect(child.type).toBe(CountryNotConfiguredState);
-    expect(child.props.requested).toBe("nz");
+    expect(child.props.requested).toBe("jp");
   });
 
   test(`the ${name} page serves a configured country's own view`, async () => {
