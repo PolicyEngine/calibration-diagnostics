@@ -78,7 +78,7 @@ const PERFORMANCE_SEGMENTS = [
   { key: "farOutsideBounds", label: "Over 25% error", className: "bg-red-500" },
   {
     key: "unavailable",
-    label: "No mapping / no comparable error",
+    label: "Not scored or no mapping",
     className: "bg-zinc-700",
   },
 ] as const;

@@ -23,8 +23,10 @@ import type {
 import {
   buildFactDetailView,
   buildFactRowView,
+  CAPABILITY_FILTER_STATUSES,
   factCatalogHref,
   parseFactCatalogParams,
+  statusLabel,
   type DisplayField,
   type FactCatalogParams,
 } from "@/lib/cross-dataset/fact-presentation";
@@ -39,19 +41,13 @@ interface FactResponse {
   fact: CrossDatasetFact;
 }
 
-const STATUS_OPTIONS = [
+const STATUS_OPTIONS: readonly (readonly [string, string])[] = [
   ["", "All capabilities"],
-  ["evaluable_direct", "Evaluable · direct"],
-  ["evaluable_via_model", "Evaluable · via model"],
-  ["evaluable_in_sample", "Evaluable · in-sample"],
-  ["evaluable_projected", "Evaluable · projected"],
-  ["unsupported_concept", "Unsupported · concept"],
-  ["unsupported_constraint", "Unsupported · constraint"],
-  ["unsupported_entity", "Unsupported · entity"],
-  ["unsupported_geography", "Unsupported · geography"],
-  ["unsupported_period", "Unsupported · period"],
-  ["not_applicable", "Not applicable"],
-] as const;
+  ...CAPABILITY_FILTER_STATUSES.map((status) => [status, statusLabel(status)] as const),
+];
+
+const NOT_SCORED_DETAIL =
+  "Shown for comparison only: excluded from the mean error and the performance buckets.";
 
 const SORT_OPTIONS = [
   ["fact_key", "Fact ID"],
@@ -315,7 +311,7 @@ export function CrossDatasetFactsView({ search }: { search: string }) {
             {params.status && (
               <ActiveFilter
                 label="Capability"
-                value={params.status}
+                value={statusLabel(params.status)}
                 onRemove={() => navigate({ status: "" })}
               />
             )}
@@ -415,9 +411,17 @@ export function CrossDatasetFactsView({ search }: { search: string }) {
                           <div className="mt-2 font-semibold tabular-nums">
                             {cell.estimateLabel}
                           </div>
-                          {cell.errorLabel && (
-                            <div className="mt-0.5 text-xs text-muted-foreground">
-                              {cell.errorLabel}
+                          {(cell.errorLabel || cell.scoreNoteLabel) && (
+                            <div className="mt-0.5 flex flex-wrap items-center gap-1.5 text-xs text-muted-foreground">
+                              {cell.errorLabel && <span>{cell.errorLabel}</span>}
+                              {cell.scoreNoteLabel && (
+                                <span
+                                  title={NOT_SCORED_DETAIL}
+                                  className="rounded border border-border px-1.5 text-[11px] font-medium"
+                                >
+                                  {cell.scoreNoteLabel}
+                                </span>
+                              )}
                             </div>
                           )}
                           {!cell.supported && cell.reasonLabel && (
@@ -650,17 +654,34 @@ export function CrossDatasetFactDetailView({
                         <div className="mt-1 text-lg font-semibold tabular-nums">
                           {cell.errorLabel || "Not defined"}
                         </div>
+                        {cell.scoreNoteLabel && (
+                          <div className="mt-0.5 text-[11px] text-muted-foreground">
+                            {cell.scoreNoteLabel}. {NOT_SCORED_DETAIL}
+                          </div>
+                        )}
                       </div>
                     </div>
 
                     {(cell.benchmarkPeriodLabel !== detail.observation.periodLabel ||
                       cell.benchmarkLabel !== detail.observation.valueLabel) && (
                       <div className="rounded-md border border-[color-mix(in_srgb,var(--warn)_35%,var(--border))] bg-[color-mix(in_srgb,var(--warn)_5%,var(--card))] px-3 py-2 text-xs text-muted-foreground">
-                        The score uses <strong>{cell.benchmarkLabel}</strong> for{" "}
-                        <strong>{cell.benchmarkPeriodLabel}</strong>, not the original{" "}
-                        {detail.observation.valueLabel} observation for{" "}
-                        {detail.observation.periodLabel}. The alignment record below explains the
-                        transformation.
+                        {cell.unadjustedAlignment ? (
+                          <>
+                            The comparison sets the{" "}
+                            <strong>{detail.observation.periodLabel}</strong> value, unadjusted,
+                            against the survey period <strong>{cell.benchmarkPeriodLabel}</strong>.
+                            The alignment record below names the gap.
+                          </>
+                        ) : (
+                          <>
+                            The {cell.scored ? "score" : "comparison"} uses{" "}
+                            <strong>{cell.benchmarkLabel}</strong> for{" "}
+                            <strong>{cell.benchmarkPeriodLabel}</strong>, not the original{" "}
+                            {detail.observation.valueLabel} observation for{" "}
+                            {detail.observation.periodLabel}. The alignment record below explains
+                            the transformation.
+                          </>
+                        )}
                       </div>
                     )}
 
@@ -668,8 +689,9 @@ export function CrossDatasetFactDetailView({
                       <div className="rounded-md border border-border bg-muted/20 px-3 py-2 text-xs text-muted-foreground">
                         Sampling uncertainty: standard error{" "}
                         <strong>{cell.standardErrorLabel}</strong> · 90% margin of error ±
-                        <strong>{cell.marginOfError90Label}</strong>. The score still uses the
-                        point estimate above.
+                        <strong>{cell.marginOfError90Label}</strong>. The{" "}
+                        {cell.scored ? "score" : "comparison"} still uses the point estimate
+                        above.
                       </div>
                     )}
 
