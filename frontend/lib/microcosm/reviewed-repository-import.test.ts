@@ -9,6 +9,13 @@ import { COUNTRY_REGISTRY } from "@policyengine/calibration-tree/countries";
 const FIXTURE = `${import.meta.dir}/reviewed-repository-import.fixture.ts`;
 const SECRET = "fixture-webhook-secret";
 const OVERRIDES = ["POPULACE_HF_REPO", "POPULACE_HF_REVISION"] as const;
+// The collector address, and the variables @vercel/oidc reads its token from
+// when no request header carries one.
+const COLLECTOR_REQUEST_SETTINGS = [
+  "MICROCOSM_TELEMETRY_COLLECTOR_URL",
+  "VERCEL_OIDC_TOKEN",
+  "VERCEL_OIDC_TOKEN_FILE",
+] as const;
 
 const ROUTES_IMPORTED = {
   "hf-webhook": "ok",
@@ -17,20 +24,23 @@ const ROUTES_IMPORTED = {
   variable: "ok",
   microcosm_variable: "ok",
 };
-const NOT_ALLOWLISTED =
-  '200:{"ok":true,"dispatched":[],"alerted":[]}';
-const DISPATCHED_TAG =
-  '200:{"ok":true,"country":"uk","dispatched":[{"event_kind":"tag","release_id":"fixture-release","hf_commit_sha":"fixture"}],"alerted":[]}';
+// A repository the webhook does not register.
+const NOT_REGISTERED = '200:{"ok":true}';
+// Without a collector address, a delivery that starts a build reports its
+// calibration-tree build request as not configured.
+const UK_TAG_WITHOUT_COLLECTOR =
+  '200:{"ok":true,"country":"uk","tree_build":{"status":"not_configured"}}';
 
 function importedUnder(
   overrides: Partial<Record<(typeof OVERRIDES)[number], string>>,
 ) {
   const env: Record<string, string | undefined> = { ...process.env };
   for (const name of OVERRIDES) delete env[name];
-  // Never let a configured Slack webhook turn this fixture into a real post.
-  for (const name of Object.keys(env)) {
-    if (name.startsWith("SLACK_WEBHOOK_")) delete env[name];
-  }
+  // Never let a configured collector address or Vercel OIDC token turn this
+  // fixture into a real collector request. An empty address means
+  // not configured, so no token is read. Empty rather than removed, so that
+  // Bun's loading of a .env file in the child cannot set them either.
+  for (const name of COLLECTOR_REQUEST_SETTINGS) env[name] = "";
   const child = Bun.spawnSync({
     cmd: [process.execPath, "run", FIXTURE],
     cwd: `${import.meta.dir}/../..`,
@@ -38,7 +48,6 @@ function importedUnder(
       ...env,
       ...overrides,
       HF_WEBHOOK_SECRET: SECRET,
-      GITHUB_ACTIONS_DISPATCH_TOKEN: "fixture-dispatch-token",
     },
     stdout: "pipe",
     stderr: "pipe",
@@ -65,9 +74,10 @@ test("a US repository override changes dashboard discovery without breaking impo
     be_revision: `ok:${COUNTRY_REGISTRY.be.revision}`,
     be_geography: `ok:${COUNTRY_REGISTRY.be.geography}`,
     route_imports: ROUTES_IMPORTED,
-    // The refused country is left out of the alert allowlist; the others stay.
-    reviewed_us_tag: NOT_ALLOWLISTED,
-    uk_tag: DISPATCHED_TAG,
+    // With the override, the reviewed US repository is not registered, so its
+    // delivery is only acknowledged; the other countries' stay registered.
+    reviewed_us_tag: NOT_REGISTERED,
+    uk_tag: UK_TAG_WITHOUT_COLLECTOR,
   });
 });
 
@@ -85,7 +95,7 @@ test("the default deployment discovers releases from each registered branch", ()
     be_geography: `ok:${COUNTRY_REGISTRY.be.geography}`,
     route_imports: ROUTES_IMPORTED,
     reviewed_us_tag:
-      '200:{"ok":true,"country":"us","dispatched":[{"event_kind":"tag","release_id":"fixture-release","hf_commit_sha":"fixture"}],"alerted":[]}',
-    uk_tag: DISPATCHED_TAG,
+      '200:{"ok":true,"country":"us","tree_build":{"status":"not_configured"}}',
+    uk_tag: UK_TAG_WITHOUT_COLLECTOR,
   });
 });

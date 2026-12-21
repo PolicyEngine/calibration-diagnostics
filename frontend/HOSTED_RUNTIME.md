@@ -12,10 +12,14 @@ separate from this runtime.
 
 The dashboard server also reads:
 
-- Hugging Face, for calibration releases and staging runs
+- the collector's copies of Microcosm's release and staging files, for calibration
+  releases and staging runs, rather than Hugging Face; it reads no Hugging Face token
   ([Hugging Face reads](#hugging-face-reads));
 - the hosted Microcosm telemetry collector, for build progress
-  ([Reading the telemetry collector](#reading-the-telemetry-collector));
+  ([Reading the telemetry collector](#reading-the-telemetry-collector)). The
+  Hugging Face webhook also asks the collector to queue calibration-tree builds and
+  to post the Slack release alerts
+  ([Calibration-tree build and release-alert requests](#calibration-tree-build-and-release-alert-requests));
 - private Vercel Blob storage, for the published calibration tree and comparison
   artifacts (see [calibration tree artifacts](../docs/calibration-tree-artifacts.md)).
   The dashboard's Blob reads pass no credential, so `@vercel/blob` uses the
@@ -126,21 +130,28 @@ reviewers or branch policy when read on 2026-10-26, with a 45-minute limit and
 permission to request a GitHub OIDC token. It checks out the exact commit CI tested and
 performs these steps in order:
 
-1. Require the Modal, Vercel and Hugging Face credentials and the collector address
+1. Require the Modal and Vercel credentials and the collector address
    (`.github/scripts/deploy-dashboard.sh require-configuration`). A missing one stops
    the job before anything is deployed.
-2. Authenticate to Google Cloud through GitHub OIDC and Workload Identity Federation,
-   then confirm that the collector's read secret exists with a metadata-only
-   `gcloud secrets describe` call. The step never reads the secret's value, and it does
-   not show that the dashboard's Vercel identity can read the secret.
+2. Authenticate to Google Cloud through GitHub OIDC and Workload Identity Federation
+   as the dashboard deploy's own service account, whose only access found on
+   2026-12-01 was to read the metadata and access policy of the collector's read
+   secret, never its value (see
+   [The read-secret check's service account](#the-read-secret-checks-service-account)).
+   Then confirm that the secret exists with a metadata-only
+   `gcloud secrets describe` call
+   (`.github/scripts/deploy-dashboard.sh check-read-secret-exists`). A missing secret,
+   or an unset or empty `TELEMETRY_GCP_PROJECT_ID` or `TELEMETRY_READ_SECRET_NAME`,
+   stops the job before anything is deployed. The step never reads the secret's value,
+   and it does not show that the dashboard's Vercel identity can read the secret.
 3. Install Modal 1.5.5 into `.deploy-venv` and Vercel CLI 58.8.0.
 4. Deploy the Modal application `calibration-diagnostics-<first 12 characters of the
    commit>` in the `main` Modal environment.
 5. Resolve that application's `web_app` URL, which must be an `https://…modal.run`
    address and is masked in the log, and verify its authenticated metadata.
 6. Build a production-targeted Vercel deployment from the repository root with
-   `--skip-domain`, passing the Modal URL, the Modal proxy credentials, the Hugging Face
-   read token, the collector address and the source commit as `--env` values.
+   `--skip-domain`, passing the Modal URL, the Modal proxy credentials, the collector
+   address and the source commit as `--env` values.
 7. Verify the unaliased deployment's metadata through the mounted route
    `/calibration/dashboard/api/microcosm_variable`, then send one calculation request
    for the national `spm_unit_spm_threshold` and the California `ca_income_tax` in 2024.
@@ -206,9 +217,8 @@ present when listed on 2026-10-26; no value was read.
 | `MICROCOSM_MODAL_KEY`, `MICROCOSM_MODAL_SECRET` | `Production` environment secrets | The backend metadata check, and `vercel deploy --env` for the candidate, whose variable route sends them as the `Modal-Key` and `Modal-Secret` headers. They are a Modal proxy token, which the `requires_proxy_auth` web function requires. |
 | `VERCEL_TOKEN` | `Production` environment secret | `deploy-dashboard.sh deploy-frontend` and `vercel promote`. |
 | `VERCEL_AUTOMATION_BYPASS_SECRET` | `Production` environment secret | The checks of the unaliased candidate, which send it as `x-vercel-protection-bypass` because Vercel protects generated deployment URLs. |
-| `HF_RELEASE_READ_TOKEN` | Repository Actions secret | `vercel deploy --env`, as the candidate's runtime `HF_TOKEN` ([Hugging Face reads](#hugging-face-reads)). |
-| `MICROCOSM_TELEMETRY_COLLECTOR_URL` | `Production` environment variable | `vercel deploy --env`, for the candidate's collector client. |
-| `TELEMETRY_GCP_WIF_PROVIDER`, `TELEMETRY_GCP_DEPLOY_SERVICE_ACCOUNT` | `Production` environment secrets | `google-github-actions/auth`, used only by the read-secret existence check. The service account is the collector's deploy service account. |
+| `MICROCOSM_TELEMETRY_COLLECTOR_URL` | `Production` environment variable | `vercel deploy --env`, for the candidate's collector client and its Hugging Face webhook's calibration-tree build and release-alert requests. |
+| `TELEMETRY_GCP_WIF_PROVIDER`, `TELEMETRY_GCP_DEPLOY_SERVICE_ACCOUNT` | `Production` environment secrets | `google-github-actions/auth`, used only by the read-secret existence check. `TELEMETRY_GCP_DEPLOY_SERVICE_ACCOUNT` holds the address of the dashboard deploy's own service account ([The read-secret check's service account](#the-read-secret-checks-service-account)). |
 | `TELEMETRY_GCP_PROJECT_ID`, `TELEMETRY_READ_SECRET_NAME` | `Production` environment variables | The read-secret existence check, as `PROJECT_ID` and `READ_SECRET_NAME`. |
 | `CALIBRATION_MODAL_APP_NAME` | Output of the backend-name step: `calibration-diagnostics-<first 12 characters of the commit>` | The Modal deploy step, where `backend/modal_app.py` names the application and records the name in the image, and the URL-resolution step. |
 | `MODAL_ENVIRONMENT`, `VERCEL_CLI_VERSION`, `VERCEL_ORG_ID`, `VERCEL_PROJECT_ID` | Fixed values in the workflow's top-level `env:` | The Modal deploy and URL-resolution steps (`main`), every Vercel CLI call (`58.8.0`), and the Vercel CLI's choice of team and project. |
@@ -218,16 +228,50 @@ present when listed on 2026-10-26; no value was read.
 The candidate also uses settings stored in the Vercel project's Production
 environment, which the workflow neither supplies nor changes:
 `MICROCOSM_TELEMETRY_READ_SECRET_VERSION` and
-`MICROCOSM_TELEMETRY_GOOGLE_IDENTITY_PROVIDER` (the collector),
-`POPULACE_UK_STAGING_HF_TOKEN` (UK staging), `BLOB_STORE_ID` and
-`BLOB_READ_WRITE_TOKEN` (Blob storage), `HF_WEBHOOK_SECRET` and
-`GITHUB_ACTIONS_DISPATCH_TOKEN` (the Hugging Face webhook),
-`SLACK_WEBHOOK_POPULACE_US` and `SLACK_WEBHOOK_POPULACE_UK`, and
+`MICROCOSM_TELEMETRY_GOOGLE_IDENTITY_PROVIDER` (the collector, and
+`MICROCOSM_TELEMETRY_VERCEL_OIDC` and `MICROCOSM_BUILD_MONITOR_COLLECTOR_ONLY` once
+they are set; see [Reading the telemetry collector](#reading-the-telemetry-collector)),
+`BLOB_STORE_ID` and
+`BLOB_READ_WRITE_TOKEN` (Blob storage), `HF_WEBHOOK_SECRET` (the Hugging Face
+webhook),
+`SLACK_WEBHOOK_POPULACE_US` and `SLACK_WEBHOOK_POPULACE_UK` (which no code reads
+since the collector posts the release alerts; a manual tracker task after 6b · 16
+deletes them), and
 `CROSS_DATASET_ARTIFACT_BASE_URL` and `CROSS_DATASET_ARTIFACT_BASE_URL_BE`. Each name
-was listed on 2026-10-26. The project also stores its own Production `HF_TOKEN` and
-`MICROCOSM_TELEMETRY_COLLECTOR_URL`, both of which the workflow also passes with
-`--env`; which of the two values a deployment uses was not verified for either. Vercel
-provides `VERCEL=1` and the deployment's OIDC token itself.
+was listed on 2026-10-26. The project also stores its own Production
+`MICROCOSM_TELEMETRY_COLLECTOR_URL`, which the workflow also passes with `--env`; which
+of the two values a deployment uses was not verified. It also still stores `HF_TOKEN` and
+`POPULACE_UK_STAGING_HF_TOKEN`, which no code the dashboard runs reads
+([Hugging Face reads](#hugging-face-reads)). Vercel
+provides `VERCEL=1` and the deployment's OIDC token itself; the Hugging Face webhook
+sends that token to the collector.
+
+#### The read-secret check's service account
+
+`TELEMETRY_GCP_DEPLOY_SERVICE_ACCOUNT` holds the address of the dashboard deploy's own
+service account, used only by the read-secret existence check. The account is in the
+Google Cloud project that hosts API v1, PolicyEngine's main API service (not the
+collector's API v1, which
+[Reading the telemetry collector](#reading-the-telemetry-collector) describes), and the
+Workload Identity provider that `TELEMETRY_GCP_WIF_PROVIDER` names is in the same
+project. When read on 2026-12-01:
+
+- The account's only access in API v1's project or the collector's project was
+  `roles/secretmanager.viewer` on the collector's read secret. That role lets it read
+  the secret's metadata, its access policy and its versions' metadata, but never the
+  secret's value.
+- The account's own access policy let any workflow in this repository that may request
+  a GitHub OIDC token act as it, on any branch. Others could act as it too, among them
+  principals with the Owner, Editor or Service Account User role on API v1's project,
+  granted there or inherited from the organization.
+
+The GitHub secret `TELEMETRY_GCP_DEPLOY_SERVICE_ACCOUNT` kept its name when its value
+changed: until 2026-11-30 (UTC) it held the address of the collector's former deploy
+service account, in API v1's project. That account had much wider access and has
+since been deleted. The collector's current deploy service account, in the
+collector's own project, is a different account. PolicyEngine/microcosm-collector's
+`staging` and `production` environments have their own secrets of the same name,
+which the collector's own deploys use.
 
 ## Reading the telemetry collector
 
@@ -235,12 +279,46 @@ The Microcosm telemetry collector runs on Google Cloud Run. Its source, tests an
 deployment are in
 [PolicyEngine/microcosm-collector](https://github.com/PolicyEngine/microcosm-collector),
 which has deployed it since 2026-10-21. A merge to this repository's `main` deploys only
-the dashboard and its Modal backend, never the collector. The dashboard only reads the
-collector, from server code (`frontend/lib/server/microcosm/telemetry-collector-client.ts`),
-with three server-only settings:
+the dashboard and its Modal backend, never the collector. The build monitor reads the
+collector from server code (`frontend/lib/server/microcosm/telemetry-collector-client.ts`),
+in one of two ways, which the server-only setting `MICROCOSM_TELEMETRY_VERCEL_OIDC`
+chooses:
+
+- **Unset, empty or `0` (the default):** read API v1 with the collector's read
+  credential from Google Secret Manager, as described below.
+- **`1`:** read API v2 through the collector's typed client,
+  [`@policyengine/microcosm-collector-client`](https://github.com/PolicyEngine/microcosm-collector/tree/main/packages/collector-client),
+  authenticated with the deployment's own Vercel OIDC token
+  (`frontend/lib/server/vercel-oidc.ts`, `getVercelOidcToken()` from `@vercel/oidc`),
+  which the client asks for before every request and sends as
+  `Authorization: Bearer <token>`. Only `MICROCOSM_TELEMETRY_COLLECTOR_URL` is needed;
+  the server reads neither Secret Manager nor the Google identity provider setting.
+  Each run comes back as version 2's state and events, and
+  `frontend/lib/microcosm/collector-run-documents.ts` turns it into the documents
+  version 1 gives for it, so the build monitor reads the same documents either way.
+  The collector must accept the token: its `TELEMETRY_VERCEL_OIDC_TEAM_SLUG`,
+  `TELEMETRY_VERCEL_OIDC_TEAM_ID` and `TELEMETRY_VERCEL_OIDC_READERS` must name this
+  Vercel team, and this project with the deployment's environment (the production
+  collector, `production`; the staging collector, `preview`). Otherwise it answers
+  401 or 403, and the build monitor reports `collector` among the runs it could not
+  read. Any other value of the setting is refused as invalid. On Vercel the token is
+  read from the request being served. Locally, `@vercel/oidc` reads `VERCEL_OIDC_TOKEN`
+  (from `vercel env pull`) or `VERCEL_OIDC_TOKEN_FILE`, and refreshes an expired token
+  through the Vercel CLI's login before the request; that refresh is outside the
+  client's 30-second limit.
+
+A second server-only setting, `MICROCOSM_BUILD_MONITOR_COLLECTOR_ONLY=1`, makes the
+Build progress tab read build telemetry only from the collector, without the run files
+builds wrote to the Hugging Face staging repositories
+([docs/build-monitor.md](../docs/build-monitor.md#sources)). The two settings are
+independent.
+
+The default way uses three server-only settings:
 
 - `MICROCOSM_TELEMETRY_COLLECTOR_URL`: the collector address. It must use HTTPS, except
-  on `localhost` or `127.0.0.1`. The workflow passes production deployments the GitHub
+  on `localhost` or `127.0.0.1`, and must not contain credentials, a query or a fragment
+  (`frontend/lib/server/microcosm/telemetry-collector-url.ts`, which the Hugging Face
+  webhook's build requests use too). The workflow passes production deployments the GitHub
   `Production` environment variable through `vercel deploy --env`, and the Vercel
   project also stores a Production value; which one a deployment uses was not
   verified. Previews get it from the Vercel project's Preview settings.
@@ -262,16 +340,49 @@ provider, reads the secret version from the Secret Manager API, and keeps the va
 memory for up to one minute. Locally it uses Google Application Default Credentials and
 does not read the provider setting. The server sends the credential only to the
 collector, as the `X-Telemetry-Read-Token` header; it never reaches the browser and
-never passes through GitHub Actions. Unless both the address and the secret version
-are set, the build monitor shows only the Hugging Face staging history. If a collector
-request fails, the build monitor still shows the Hugging Face runs and reports
-`collector` among the runs that could not be read.
+never passes through GitHub Actions. Unless the collector is configured (the address
+and the secret version, or the address with `MICROCOSM_TELEMETRY_VERCEL_OIDC=1`), the
+build monitor shows only the Hugging Face staging history, or, with
+`MICROCOSM_BUILD_MONITOR_COLLECTOR_ONLY=1`, no hosted runs and "The telemetry collector is
+not configured on this server." If a collector request fails,
+the build monitor reports `collector` among the runs that could not be read, and still
+shows the Hugging Face runs unless `MICROCOSM_BUILD_MONITOR_COLLECTOR_ONLY=1`.
 
 The Vercel project has OIDC turned on with the team issuer (read 2026-10-26). The
 Google side, the provider's trust in that issuer and audience and each identity's
 access to its own read secret, was provisioned outside this repository and is not
 verified here. [docs/build-monitor.md](../docs/build-monitor.md) describes the build
 monitor that shows these runs.
+
+### Calibration-tree build and release-alert requests
+
+The Hugging Face webhook route (`frontend/app/api/hf-webhook/route.ts`) asks the
+collector to queue a calibration-tree build, `POST /v1/calibration-tree-builds`, for
+each delivery that starts one
+([Calibration-tree builds in the collector](../docs/calibration-tree-artifacts.md#calibration-tree-builds-in-the-collector)),
+and, for each update of a release repository's `main`, to post its Slack release
+alerts, `POST /v1/release-alerts`
+([Release alerts in the collector](../docs/calibration-tree-artifacts.md#release-alerts-in-the-collector)).
+It reads two things besides its own webhook settings:
+
+- `MICROCOSM_TELEMETRY_COLLECTOR_URL`, once, when the server module starts, with the
+  same rule as the build monitor. Unset, the webhook sends no request. An invalid value
+  is reported in each delivery's answer as failed requests. The webhook needs neither `MICROCOSM_TELEMETRY_READ_SECRET_VERSION` nor
+  `MICROCOSM_TELEMETRY_GOOGLE_IDENTITY_PROVIDER`.
+- The deployment's Vercel OIDC token, read with `getVercelOidcToken()` (`@vercel/oidc`)
+  for each request and sent as `Authorization: Bearer`, whatever
+  `MICROCOSM_TELEMETRY_VERCEL_OIDC` says: that setting chooses only how the build
+  monitor reads the collector. Vercel adds the token to each function request while the
+  project has OIDC turned on (see above); the route runs as a Node.js function on every
+  call (`runtime = "nodejs"`, `dynamic = "force-dynamic"`).
+
+The Hugging Face webhook targets only the production domain, so only production
+deployments send these requests. The collector accepts one only with a token of the team
+its `TELEMETRY_VERCEL_OIDC_TEAM_SLUG` and `TELEMETRY_VERCEL_OIDC_TEAM_ID` name, from a
+Vercel project and environment its `TELEMETRY_VERCEL_OIDC_TREE_BUILD_CALLERS` lists, a
+list separate from the build monitor's `TELEMETRY_VERCEL_OIDC_READERS`; while that list
+is unset, or while the collector's artifact intake is off, it answers 404. These settings are part of the collector's deployment, not
+this repository's, and are not verified here.
 
 ## Hugging Face reads
 
@@ -280,19 +391,31 @@ monitor that shows these runs.
   `hosted_release.json`, without a token: the Modal function has no Modal secret
   attached. The repository answered an unauthenticated request on 2026-10-26. If it
   became private, the backend would need a token, which this code does not provide.
-- **The dashboard server** reads calibration releases and staging runs with `HF_TOKEN`,
-  or `HUGGINGFACE_TOKEN` when `HF_TOKEN` is unset. The Hugging Face webhook uses the
-  same token to read a release repository's `releases.json` before and after each
-  `main` update, for the Slack release alerts. UK staging is the exception: it reads
-  only `POPULACE_UK_STAGING_HF_TOKEN`, a Vercel project setting. For production
-  deployments the workflow sets `HF_TOKEN` from the repository secret
-  `HF_RELEASE_READ_TOKEN`. That must be a dedicated fine-grained read-only token for the
-  registered private release repositories (`policyengine/populace-uk-private`,
-  `policyengine/populace-be-private`) and the private US staging repository
-  `policyengine/populace-us-staging`. Never reuse the publisher's `HF_TOKEN` Actions
-  secret, which `.github/workflows/publish-calibration-tree.yml` uses, for the
-  dashboard. Previews use the Vercel project's Preview `HF_TOKEN`. The tokens' scopes
-  cannot be read from GitHub or Vercel, so they are not verified here.
+- **The dashboard server** reads calibration releases and staging runs from the
+  collector's calibration tree store, not from Hugging Face: each build's copies of its
+  original files, each country's `releases.json` copy and the copies of the staging
+  runs' files, with the Blob credentials it reads the tree manifest with
+  (`BLOB_STORE_ID` with the deployment's Vercel OIDC token, or `BLOB_READ_WRITE_TOKEN`).
+  The Hugging Face webhook reads nothing from Hugging Face: the collector compares
+  `releases.json` for the Slack release alerts. The calibration tree package still
+  contains Hugging Face readers that send a token from the environment, but the
+  dashboard calls them only for a local UK calibration folder (`MICROCOSM_UK_LOCAL_CALIBRATION_DIR`), which they
+  read from disk.
+- **The Cross-dataset pages** fetch the bundle at the configured
+  `CROSS_DATASET_ARTIFACT_BASE_URL` (US) or `CROSS_DATASET_ARTIFACT_BASE_URL_BE` (Belgium)
+  without a credential. On 2026-12-01 production served the US and Belgium bundles
+  whose run IDs the public `policyengine/microcosm-evaluation` dataset's `us/latest.json`
+  and `be/latest.json` name; the UK has none configured.
+- **Pages** link to Hugging Face dataset pages; following a link is the reader's own
+  request.
+
+So the dashboard server reads no Hugging Face token (`HF_TOKEN`, `HUGGINGFACE_TOKEN` or
+`POPULACE_UK_STAGING_HF_TOKEN`), and the production workflow passes none to Vercel. The
+Vercel project still stores `HF_TOKEN` (Production and Preview) and
+`POPULACE_UK_STAGING_HF_TOKEN` (Production and Preview), listed on 2026-12-01; they stay,
+and nothing in the dashboard reads them. The repository Actions secret
+`HF_RELEASE_READ_TOKEN` also stays: the deploy no longer reads it, and the
+release-history workflow that #304 adds reads it.
 
 Each registered country's release and staging repositories can be overridden on the
 dashboard server by the settings its registration names (`repo_env` and `revision_env`
@@ -303,9 +426,11 @@ for the US). None of these overrides was set in the Vercel project on 2026-10-26
 
 Vercel's Git integration builds a preview of every pull request. A preview reads its
 settings from the Vercel project's Preview environment, which on 2026-10-26 held
-`MICROCOSM_CALCULATION_URL`, `MICROCOSM_MODAL_KEY`, `MICROCOSM_MODAL_SECRET`, `HF_TOKEN`,
-`POPULACE_UK_STAGING_HF_TOKEN`, `BLOB_STORE_ID`, `BLOB_READ_WRITE_TOKEN`, the three
-collector settings and `VERCEL_SUPPORT_LARGE_FUNCTIONS`. A Git preview's
+`MICROCOSM_CALCULATION_URL`, `MICROCOSM_MODAL_KEY`, `MICROCOSM_MODAL_SECRET`,
+`BLOB_STORE_ID`, `BLOB_READ_WRITE_TOKEN`, the three collector settings and
+`VERCEL_SUPPORT_LARGE_FUNCTIONS`, and Hugging Face tokens that no code the dashboard runs
+reads any more
+([Hugging Face reads](#hugging-face-reads)). A Git preview's
 `VERCEL_GIT_COMMIT_SHA` is its own commit, so its variable lookups succeed only when the
 configured backend was deployed from that same commit; otherwise the proxy answers 409.
 The other dashboard pages do not use the backend.
@@ -412,7 +537,7 @@ so both are unset and the backend uses the reviewed values; its 503 refusal guar
 against a later change that sets them. The variable proxy on Vercel uses the checked-in
 identity and never forwards either setting to the backend. On Vercel, `POPULACE_HF_REPO`
 changes which repository the dashboard's US release discovery reads, and which
-repository's Hugging Face webhook events start a US calibration tree publication
+repository's Hugging Face webhook events queue a US calibration tree build
 (`frontend/lib/microcosm/hf-webhook-config.ts`). Release discovery follows the
 repository's `main` branch through the dashboard manifest. Neither setting was present
 in the Vercel project's Production or Preview environment on 2026-10-26. If either

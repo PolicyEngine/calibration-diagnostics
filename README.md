@@ -2,15 +2,17 @@
 
 Interactive dashboard for PolicyEngine's calibrated **Microcosm** synthetic
 populations for the US, UK, and Belgium. Each country is published as its own
-Hugging Face dataset; the US repository is public, while the UK and Belgium
-repositories require a server-side Hugging Face token.
+Hugging Face dataset; the US repository is public, and the UK and Belgium
+repositories are private. The dashboard reads the telemetry collector's copies of
+their files, so it reads no Hugging Face token.
 
 > Deprecated upstream identifiers: Microcosm's current Hugging Face slugs,
 > release/file names, deployment variables, and Chronicle wire contracts still
-> use `populace`/`ledger`; see
+> retain their published spellings; see
 > [upstream identifier compatibility](docs/upstream-identifier-compatibility.md).
 
-Release metadata and diagnostics are read from exact Hugging Face commits. The
+Release metadata and diagnostics are the collector's copies of files at exact
+Hugging Face commits. The
 calibration explorer instead downloads a precomputed tree bundle from private
 Vercel Blob storage through a public, same-origin Next.js API route. It renders
 the roots first and then loads deeper hierarchy levels in increasing depth
@@ -53,10 +55,8 @@ dashboard API layer.
 - **Build progress** (the second tab of Staging candidates,
   `/microcosm/staging?view=progress`, with `&run=<run id>` for one run) — follow a build run while it runs,
   from the staging repository or from the `runs/<run_id>/` telemetry folders a
-  Microcosm build writes on the machine it runs on: a stage timeline, an
-  expected finish time with a 90% range, calibration speed, where build time
-  goes across past runs of the same pipeline, and which checks fail and how
-  much compute had run when they did. See
+  Microcosm build writes on the machine it runs on: a stage timeline and an
+  expected finish time with a 90% range. See
   [the build progress notes](docs/build-monitor.md).
 - **Calibration target investigations** (`docs/ai/`) — tool-independent procedures,
   specialist review responsibilities, and a reusable checklist for identifying
@@ -81,6 +81,7 @@ returns HTTP 404 with `{"error": "country_not_configured", "requested_country",
 | `GET /api/microcosm?release=<id>` | Published-release summary (default: latest) |
 | `GET /api/microcosm/tree?country=<code>&release=<id>&part=<part>` | Redirect to an exact build artifact ID and stream one immutable tree-bundle part |
 | `GET /api/microcosm/tree-manifest?country=<code>` | List selectable release and finalized-staging builds and the current release build |
+| `GET /api/microcosm/parent-build?country=<code>&release=<id>` | For one release build (`release_id`; a missing release or `latest` is refused with 400): the build whose calibration it inherits (`parent_build_id`) and that build's staging run (`staging_run_id`), from the `parent_build_manifest.json` in its folder at its pinned commit; both null when the folder has none |
 | `GET /api/microcosm/comparison-tree?country=<code>&a=<build>&b=<build>&mode=reported\|shared&part=<part>` | Build an ordered pair once when absent, then stream its immutable comparison-tree parts |
 | `GET /api/microcosm/target-diagnostics?release=<id>&...` | Faceted per-target diagnostics for a published release |
 | `GET /api/microcosm/target-investigation?target=<id>&release=<id>` | Copyable investigation packet for one published target: fit evidence, chronicle metadata, artifact paths, repo searches, and next checks |
@@ -219,9 +220,8 @@ canonical model/data migration and deployment verification gates.
 See [the Chronicle update workflow](docs/chronicle-update-workflow.md) for the
 optional Microcosm and ACS inputs and the separate full-artifact command.
 See [calibration tree artifacts](docs/calibration-tree-artifacts.md) for the
-breadth-first folder schema, filtering indices, Hugging Face webhook
-publication, Vercel Blob authentication, one-time historical publication, and
-cache behavior.
+breadth-first folder schema, filtering indices, the Hugging Face webhook, Vercel
+Blob authentication and cache behavior.
 
 The US variable-calculation service uses its reviewed immutable release. Leave
 `POPULACE_HF_REPO` and `POPULACE_HF_REVISION` unset for that service; conflicting
@@ -232,17 +232,21 @@ both current and historical calibration maps through that manifest and uses a
 content-derived build artifact ID as the CDN path. Optional
 `POPULACE_UK_HF_REPO`, `POPULACE_UK_HF_REVISION` configure the UK;
 and `POPULACE_BE_HF_REPO`, `POPULACE_BE_HF_REVISION` for Belgium. The Belgium
-repository defaults in code to `policyengine/populace-be-private`. Set `HF_TOKEN`
-or `HUGGINGFACE_TOKEN` to read private datasets. Each country with the
+repository defaults in code to `policyengine/populace-be-private`. The release and
+staging calibration views read the collector's calibration tree store, which keeps a
+copy of each build's original files, each country's `releases.json` and the files of
+every staging run, so they need no Hugging Face token. The Hugging Face webhook reads
+nothing from Hugging Face either: it asks the collector to queue calibration-tree builds
+and to post the Slack release alerts. Each country with the
 `staging` capability declares its own staging repository in the country
 registry; it never falls back to another country's repository. US staging
 defaults to `policyengine/populace-us-staging`; override it with the
 backward-compatible `POPULACE_STAGING_HF_REPO` and
 `POPULACE_STAGING_HF_REVISION` variables. UK staging defaults to the private dataset
-`policyengine/populace-uk-staging`; configure its server-only read credential as
-`POPULACE_UK_STAGING_HF_TOKEN`, and optionally override the dataset or revision
-with `POPULACE_UK_STAGING_HF_REPO` or `POPULACE_UK_STAGING_HF_REVISION`. Never
-use a `NEXT_PUBLIC_` variable for a private-repository credential.
+`policyengine/populace-uk-staging`; override the dataset or revision with
+`POPULACE_UK_STAGING_HF_REPO` or `POPULACE_UK_STAGING_HF_REVISION`. These settings
+name the repository the pages link to; the run files are read from the collector's
+copies. Never use a `NEXT_PUBLIC_` variable for a private-repository credential.
 
 A staging registration may also list `local_area_pipelines`: the
 `pipeline.id` values, as run manifests record them, of pipelines whose
@@ -263,3 +267,18 @@ manifest, the collector's copy and both repositories' contract tests, then
 release a new package version and raise the dashboard's pinned version. The
 build monitor's tests read copies of three version 3 runs, in
 `frontend/lib/microcosm/fixtures/staging-contract/`; update those too.
+
+## License
+
+PolicyEngine releases its code in this repository under the [MIT
+License](LICENSE), and the documentation and other prose it wrote here under
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Third-party
+reports, data and vendored files keep their own terms.
+
+The hosted backend and the optional `microcosm` extra depend on `policyengine`
+with its `us` extra, which brings in `policyengine-us` and
+`policyengine-core`; all three carry
+[AGPL-3.0](https://www.gnu.org/licenses/agpl-3.0.html). The MIT License covers
+PolicyEngine's code in this repository on its own. A combined work that
+includes any of those packages, such as a deployed application, falls under
+AGPL-3.0 as a whole.

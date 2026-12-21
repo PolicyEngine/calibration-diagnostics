@@ -5,6 +5,7 @@ import {
   useQuery,
   useQueryClient,
 } from "@tanstack/react-query";
+import { buildListRefetchInterval, buildRunRefetchInterval } from "@/lib/microcosm/build-refresh";
 import { releaseLabel } from "@/components/shared/format";
 import {
   useCountry,
@@ -46,6 +47,7 @@ import type {
   TargetChangeTreeApiResponse,
   TargetChangeTreeResponse,
 } from "@/lib/microcosm/target-change-tree";
+import type { ParentBuildResponse } from "@/lib/microcosm/inherited-calibration";
 import { HOSTED_US_RELEASE } from "@/lib/microcosm/production-release";
 import {
   hasCapability,
@@ -669,6 +671,10 @@ export interface MicrocosmStagingRunResponse {
   // the Hugging Face copy's. Null when staging is unavailable.
   state?: CandidateRunState | null;
   collector_note?: string | null;
+  // Where `events` and `calibration_progress` come from: the collector's
+  // record for an unfinished run it has one of, else the copy of the run's
+  // Hugging Face files.
+  run_internals_source?: "collector" | "hugging_face";
 }
 
 export interface MicrocosmVariableValue {
@@ -1652,7 +1658,7 @@ export function useMicrocosmTargetDiagnostics(params: {
 }
 
 // Build monitor: local run folders (when the server enables them) or the
-// staging repository. Local runs refresh faster because reading them is free.
+// staging repository. See `build-refresh` for how often each is asked again.
 export function useBuildRuns(source: BuildRunSource, enabled = true) {
   const { country } = useCountry();
   return useQuery({
@@ -1660,8 +1666,9 @@ export function useBuildRuns(source: BuildRunSource, enabled = true) {
     queryFn: () => apiGet<BuildRunsResponse>("/microcosm/builds", { source, country }),
     enabled,
     placeholderData: keepPreviousData,
-    staleTime: 5 * 1000,
-    refetchInterval: source === "local" ? 10 * 1000 : 30 * 1000,
+    // Switching tabs does not ask again within a minute.
+    staleTime: 60 * 1000,
+    refetchInterval: buildListRefetchInterval(source),
   });
 }
 
@@ -1673,6 +1680,25 @@ export function retryBuildRun(failureCount: number, error: Error): boolean {
   return retryFailedQuery(failureCount, error);
 }
 
+// The build whose calibration `releaseId` inherits, and that build's staging
+// run, read from the parent build manifest at the build's pinned commit. The
+// answer does not change, so one that arrived is never asked for again. A
+// release the tree manifest does not hold (404) is not retried, but is asked
+// for again the next time the map mounts.
+export function useMicrocosmParentBuild(releaseId: string | undefined) {
+  const { country } = useCountry();
+  return useQuery({
+    queryKey: ["microcosm", "parent-build", country, releaseId],
+    queryFn: () =>
+      apiGet<ParentBuildResponse>("/microcosm/parent-build", { country, release: releaseId }),
+    enabled: Boolean(releaseId),
+    staleTime: Infinity,
+    retry: (failureCount, error) =>
+      !(error instanceof ApiError && error.status === 404) &&
+      retryFailedQuery(failureCount, error),
+  });
+}
+
 export function useBuildRun(source: BuildRunSource, runId?: string) {
   const { country } = useCountry();
   return useQuery({
@@ -1681,8 +1707,17 @@ export function useBuildRun(source: BuildRunSource, runId?: string) {
       apiGet<BuildRunResponse>("/microcosm/builds/run", { source, country, id: runId }),
     enabled: Boolean(runId),
     placeholderData: keepPreviousData,
-    staleTime: 5 * 1000,
-    refetchInterval: source === "local" ? 10 * 1000 : 30 * 1000,
+    // A run that is not running is not asked for again when switching tabs;
+    // the build monitor asks again when the run list shows it changed.
+    staleTime: (query) => (query.state.data?.run.state === "running" ? 30 * 1000 : Infinity),
+    // A run that is not found gives way to the default run instead.
+    refetchInterval: (query) =>
+      buildRunRefetchInterval(
+        source,
+        query.state.data?.run.state,
+        query.state.status === "error" &&
+          !(query.state.error instanceof ApiError && query.state.error.status === 404),
+      ),
     retry: retryBuildRun,
   });
 }

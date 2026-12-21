@@ -18,6 +18,7 @@ const COUNTRY_ROUTES: Record<string, () => Promise<RouteModule>> = {
   "microcosm/comparison-tree/target-detail": () =>
     import("./comparison-tree/target-detail/route"),
   "microcosm/cross-dataset": () => import("./cross-dataset/route"),
+  "microcosm/parent-build": () => import("./parent-build/route"),
   "microcosm/releases": () => import("./releases/route"),
   "microcosm/staging/compare": () => import("./staging/compare/route"),
   "microcosm/staging/run": () => import("./staging/run/route"),
@@ -46,7 +47,7 @@ const OTHER_PARAMETERS = {
   target: "0",
 };
 
-const NOT_CONFIGURED_CODES = ["nz", "NZ", "fr", "US", "zz", "am", " us", "us,uk"];
+const NOT_CONFIGURED_CODES = ["jp", "NZ", "fr", "US", "zz", "am", " us", "us,uk"];
 
 let fetchCalls: string[] = [];
 const realFetch = globalThis.fetch;

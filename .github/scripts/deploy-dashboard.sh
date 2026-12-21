@@ -7,13 +7,30 @@ require_configuration() {
   local name
   for name in \
     MODAL_TOKEN_ID MODAL_TOKEN_SECRET MICROCOSM_MODAL_KEY MICROCOSM_MODAL_SECRET \
-    MICROCOSM_TELEMETRY_COLLECTOR_URL VERCEL_TOKEN VERCEL_AUTOMATION_BYPASS_SECRET \
-    HF_RELEASE_READ_TOKEN
+    MICROCOSM_TELEMETRY_COLLECTOR_URL VERCEL_TOKEN VERCEL_AUTOMATION_BYPASS_SECRET
   do
     if [[ -z "${!name-}" ]]; then missing+=("$name"); fi
   done
   if (( ${#missing[@]} )); then
     echo "Missing required production configuration: ${missing[*]}" >&2
+    return 1
+  fi
+}
+
+check_read_secret_exists() {
+  # Only inspect the secret's metadata. Never access, compare, or print its value.
+  local missing=()
+  local name
+  for name in PROJECT_ID READ_SECRET_NAME; do
+    if [[ -z "${!name-}" ]]; then missing+=("$name"); fi
+  done
+  if (( ${#missing[@]} )); then
+    echo "Missing collector read secret configuration: ${missing[*]}" >&2
+    return 1
+  fi
+  if ! gcloud secrets describe "$READ_SECRET_NAME" \
+    --project "$PROJECT_ID" --format=none; then
+    echo "Cannot confirm the existence of the collector read secret: ${READ_SECRET_NAME}" >&2
     return 1
   fi
 }
@@ -49,7 +66,6 @@ deploy_frontend() {
     --env "MICROCOSM_CALCULATION_URL=$MICROCOSM_CALCULATION_URL" \
     --env "MICROCOSM_MODAL_KEY=$MICROCOSM_MODAL_KEY" \
     --env "MICROCOSM_MODAL_SECRET=$MICROCOSM_MODAL_SECRET" \
-    --env "HF_TOKEN=$HF_RELEASE_READ_TOKEN" \
     --env "MICROCOSM_TELEMETRY_COLLECTOR_URL=$MICROCOSM_TELEMETRY_COLLECTOR_URL" \
     --env "MICROCOSM_BACKEND_SOURCE_COMMIT=$MICROCOSM_BACKEND_SOURCE_COMMIT")"
   if [[ ! "$deployment_url" =~ ^https://.+\.vercel\.app/?$ ]]; then
@@ -61,6 +77,7 @@ deploy_frontend() {
 
 case "${1:-}" in
   require-configuration) require_configuration ;;
+  check-read-secret-exists) check_read_secret_exists ;;
   install-clients) install_clients ;;
   define-backend) define_backend ;;
   resolve-backend) resolve_backend ;;
