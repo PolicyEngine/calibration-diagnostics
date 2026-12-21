@@ -161,6 +161,10 @@ A preview page exists, and the pull request links to it.
 
 - **To discuss:** the default scale (absolute, indexed to the first build, or percent from the reference),
   and how the page labels the basis of a reference.
+- **A constraint:** HMRC's income tax and National Insurance figures include behavioural responses, and
+  the model's do not. Those references differ from the model in level by construction. Each reference
+  carries a basis and a note: the page shows them beside the level, or it compares the movement between
+  releases.
 
 **P6. Marks on the time axis**
 

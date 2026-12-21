@@ -94,7 +94,7 @@ def test_series_rules_beyond_names_and_a_date_are_refused(series, message):
 # Each country's spec digest is part of its panel id. A change here gives the country a new panel
 # and re-measures its whole series; update the pin only when that is the intent.
 PINNED_SPEC_DIGESTS = {
-    "uk": "22ce4922f89de8f7910d9af5c627e4857d510e8fbed343b8ca2fc58d9d6db787",
+    "uk": "45d8e91c3ee4afec14655bd2a0129e4fe28b67aae4394c0d52939f8ef12111db",
     "us": "6a7f48e198a83bf60b58c9a0634373f890272d1a305b1fbb2aff593217b26ee2",
 }
 

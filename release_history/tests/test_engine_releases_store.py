@@ -129,7 +129,7 @@ def test_panel_json_holds_only_what_the_id_hashes_and_the_engine_it_names(instal
 # Each country's panel id on the bundle above. A new id gives the country a new panel, which
 # re-measures every build of its series: change a pin only when that is the intent.
 PINNED_PANEL_IDS = {
-    "uk": "dd45f7b09bd8a635863008b05795d73b424ec1dba6d717e53621f17c83726c22",
+    "uk": "4bbe858bb6c46e12da4c8edf079aed606e2254ed097cb72405dada989c53ae29",
     "us": "301652c0057f187d72bd25cbd121e848fe5e803eaac8b0819634f87e03293993",
 }
 

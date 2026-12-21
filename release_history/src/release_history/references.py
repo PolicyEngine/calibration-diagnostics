@@ -173,7 +173,10 @@ def resolve(
                 out.update(status="none", reason=entry["none"])
             elif "citation" in entry:
                 out.update(
-                    status="citation", citation=entry["citation"], registry=entry.get("registry")
+                    status="citation",
+                    citation=entry["citation"],
+                    registry=entry.get("registry"),
+                    note=entry.get("note"),
                 )
             else:
                 records = json_list(entry["chronicle_records"])

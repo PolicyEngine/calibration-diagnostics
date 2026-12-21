@@ -2,7 +2,7 @@
   "formatVersion": 1,
   "kind": "release_history.timeline",
   "country": "uk",
-  "panelId": "af35ceddec5f1c3724605fdf2c5301f8c1e0953d4a166a1436cced4f787e4a65",
+  "panelId": "742d599464411501c7afedf447e91ecafe43de31c9997ecfbdc5fce27dc33c6b",
   "builtAt": "2026-11-12T00:00:00Z",
   "listing": {
     "commit": "cccccccccccccccccccccccccccccccccccccccc",
@@ -20,6 +20,7 @@
       "source": {
         "commit": "1a93ec236736",
         "id": "reckoner_202506__income_tax__increase_additional_rate_by_1p_yield",
+        "note": "plus the savings additional rate",
         "path": "data/uk/hmrc_reckoner_reforms.json",
         "repo": "PolicyEngine/policyengine-scorecard"
       }
@@ -29,6 +30,7 @@
       "source": {
         "commit": "1a93ec236736",
         "id": "reckoner_202506__income_tax__change_basic_rate_by_1p",
+        "note": "plus the savings basic rate",
         "path": "data/uk/hmrc_reckoner_reforms.json",
         "repo": "PolicyEngine/policyengine-scorecard"
       }
@@ -56,6 +58,7 @@
       "source": {
         "commit": "1a93ec236736",
         "id": "reckoner_202506__income_tax__change_higher_rate_by_1p",
+        "note": "plus the savings higher rate",
         "path": "data/uk/hmrc_reckoner_reforms.json",
         "repo": "PolicyEngine/policyengine-scorecard"
       }
@@ -90,7 +93,7 @@
       "digest": "02ac5d90214519b59775271630005d94563c71388aad2d6ee9cf1ee16dde207a",
       "sameFileAs": null,
       "state": "measured",
-      "measurementId": "686a0a7314e9713cab8d5a78101134cea0d707a320931970951711b4836b54cf",
+      "measurementId": "f251c2091f95bd78e20f972bac37807e5a7e77ab1415a477040b3bcb6f2f4874",
       "status": "ok",
       "reason": null,
       "referenceModelCompatibility": "inside",
@@ -106,7 +109,7 @@
       "digest": "02ac5d90214519b59775271630005d94563c71388aad2d6ee9cf1ee16dde207a",
       "sameFileAs": "microcosm-uk-2024-25-national/synthetic-build-1",
       "state": "measured",
-      "measurementId": "686a0a7314e9713cab8d5a78101134cea0d707a320931970951711b4836b54cf",
+      "measurementId": "f251c2091f95bd78e20f972bac37807e5a7e77ab1415a477040b3bcb6f2f4874",
       "status": "ok",
       "reason": null,
       "referenceModelCompatibility": "inside",
@@ -122,7 +125,7 @@
       "digest": "23a83081349adee648369ada97a7873f30ef7486aa4f158243b04392f6b843b8",
       "sameFileAs": null,
       "state": "measured",
-      "measurementId": "f9c81dc3e411b78b3a143e11cc8b6a961d3eaab1ade034d47f80347f50211c5b",
+      "measurementId": "8bc6e82b75f9406c1089c23394900d5ffd8d19b731a37e156bfac5c35732434d",
       "status": "ok",
       "reason": null,
       "referenceModelCompatibility": "inside",
@@ -154,7 +157,7 @@
       "digest": "b827e52a4ab9fa84946b7d653c29e1faaac510d3e045e06c5854ef553f62e2c4",
       "sameFileAs": null,
       "state": "gap",
-      "measurementId": "3edec4e2154305a433ad570a35fd41db18c82a995433311d54ef497665474300",
+      "measurementId": "60a2d098338981ae14116c174e16638eb63371d9cab2abb9a382105cc92b130b",
       "status": "refused",
       "reason": "disclosure_source_ids_missing",
       "referenceModelCompatibility": "inside",
@@ -3009,6 +3012,7 @@
           "publisher": "HM Revenue & Customs",
           "row": "Increase additional rate by 1p (yield)"
         },
+        "note": "HMRC's figure includes taxpayers' behavioural responses, which it calls particularly uncertain for additional rate taxpayers, and tax on carried interest. The model applies no such response, and it charges carried interest under capital gains tax, at rates this change does not move.",
         "output": "budgetary_impact",
         "registry": {
           "commit": "1a93ec236736",
@@ -3022,7 +3026,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 589534.3668941243,
+          "value": 152944.36167782772,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -3032,7 +3036,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 589534.3668941243,
+          "value": 152944.36167782772,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -3042,11 +3046,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 378178.01077352866,
+          "value": 335163.41035389795,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": -211356.35612059565,
-          "relativeChange": -0.3585140544631787,
+          "change": 182219.04867607023,
+          "relativeChange": 1.1914074286694445,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -3080,7 +3084,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 4.890767876837241,
+          "value": 0,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -3090,7 +3094,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 4.890767876837241,
+          "value": 0,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -3100,12 +3104,12 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 4.122142489687285,
+          "value": 0,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": -0.7686253871499567,
+          "change": 0,
           "relativeChange": null,
-          "changePoints": -0.7686253871499567,
+          "changePoints": 0,
           "changeStatus": "ok"
         },
         {
@@ -3138,8 +3142,8 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": null,
-          "status": "withheld",
+          "value": 0,
+          "status": "ok",
           "comparedWith": null,
           "change": null,
           "relativeChange": null,
@@ -3148,23 +3152,23 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": null,
-          "status": "withheld",
+          "value": 0,
+          "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "change": null,
+          "change": 0,
           "relativeChange": null,
-          "changePoints": null,
-          "changeStatus": "withheld"
+          "changePoints": 0,
+          "changeStatus": "ok"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": null,
-          "status": "withheld",
+          "value": 0,
+          "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": null,
+          "change": 0,
           "relativeChange": null,
-          "changePoints": null,
-          "changeStatus": "withheld"
+          "changePoints": 0,
+          "changeStatus": "ok"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-4",
@@ -3196,7 +3200,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 2.5068631879339525,
+          "value": 0,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -3206,7 +3210,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 2.5068631879339525,
+          "value": 0,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -3216,12 +3220,12 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 4.070648264643146,
+          "value": 0,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 1.5637850767091934,
+          "change": 0,
           "relativeChange": null,
-          "changePoints": 1.5637850767091934,
+          "changePoints": 0,
           "changeStatus": "ok"
         },
         {
@@ -3254,7 +3258,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 0,
+          "value": 3.416571436721113,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -3264,7 +3268,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 0,
+          "value": 3.416571436721113,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -3274,12 +3278,12 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 0,
+          "value": 2.408899927146178,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 0,
+          "change": -1.007671509574935,
           "relativeChange": null,
-          "changePoints": 0,
+          "changePoints": -1.007671509574935,
           "changeStatus": "ok"
         },
         {
@@ -3312,8 +3316,8 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 3.783597304919061,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": null,
           "change": null,
           "relativeChange": null,
@@ -3322,23 +3326,23 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 3.783597304919061,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "change": 0,
+          "change": null,
           "relativeChange": null,
-          "changePoints": 0,
-          "changeStatus": "ok"
+          "changePoints": null,
+          "changeStatus": "withheld"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 3.443437574524473,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": -0.3401597303945878,
+          "change": null,
           "relativeChange": null,
-          "changePoints": -0.3401597303945878,
-          "changeStatus": "ok"
+          "changePoints": null,
+          "changeStatus": "withheld"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-4",
@@ -3370,8 +3374,8 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": null,
-          "status": "withheld",
+          "value": 0,
+          "status": "ok",
           "comparedWith": null,
           "change": null,
           "relativeChange": null,
@@ -3380,23 +3384,23 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": null,
-          "status": "withheld",
+          "value": 0,
+          "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "change": null,
+          "change": 0,
           "relativeChange": null,
-          "changePoints": null,
-          "changeStatus": "withheld"
+          "changePoints": 0,
+          "changeStatus": "ok"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": null,
-          "status": "withheld",
+          "value": 0,
+          "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": null,
+          "change": 0,
           "relativeChange": null,
-          "changePoints": null,
-          "changeStatus": "withheld"
+          "changePoints": 0,
+          "changeStatus": "ok"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-4",
@@ -3486,8 +3490,8 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": null,
-          "status": "withheld",
+          "value": 1.5311792506203588,
+          "status": "ok",
           "comparedWith": null,
           "change": null,
           "relativeChange": null,
@@ -3496,23 +3500,23 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": null,
-          "status": "withheld",
+          "value": 1.5311792506203588,
+          "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "change": null,
+          "change": 0,
           "relativeChange": null,
-          "changePoints": null,
-          "changeStatus": "withheld"
+          "changePoints": 0,
+          "changeStatus": "ok"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": null,
-          "status": "withheld",
+          "value": 2.4181321854142452,
+          "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": null,
+          "change": 0.8869529347938865,
           "relativeChange": null,
-          "changePoints": null,
-          "changeStatus": "withheld"
+          "changePoints": 0.8869529347938865,
+          "changeStatus": "ok"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-4",
@@ -3602,8 +3606,8 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": null,
-          "status": "withheld",
+          "value": 0,
+          "status": "ok",
           "comparedWith": null,
           "change": null,
           "relativeChange": null,
@@ -3612,23 +3616,23 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": null,
-          "status": "withheld",
+          "value": 0,
+          "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "change": null,
+          "change": 0,
           "relativeChange": null,
-          "changePoints": null,
-          "changeStatus": "withheld"
+          "changePoints": 0,
+          "changeStatus": "ok"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": null,
-          "status": "withheld",
+          "value": 0,
+          "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": null,
+          "change": 0,
           "relativeChange": null,
-          "changePoints": null,
-          "changeStatus": "withheld"
+          "changePoints": 0,
+          "changeStatus": "ok"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-4",
@@ -3660,7 +3664,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 1585.815270905265,
+          "value": 1113.3908535464652,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -3670,7 +3674,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 1585.815270905265,
+          "value": 1113.3908535464652,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -3680,7 +3684,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 1585.815270905265,
+          "value": 1113.3908535464652,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
           "change": 0,
@@ -3776,7 +3780,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 1.735676878644393,
+          "value": 0.8167510481211977,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -3786,7 +3790,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 1.735676878644393,
+          "value": 0.8167510481211977,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -3796,12 +3800,12 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 1.8641401955950712,
+          "value": 0.8448402110862375,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 0.12846331695067814,
+          "change": 0.028089162965039827,
           "relativeChange": null,
-          "changePoints": 0.12846331695067814,
+          "changePoints": 0.028089162965039827,
           "changeStatus": "ok"
         },
         {
@@ -3834,7 +3838,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 4151.190773697446,
+          "value": 3191.814396290482,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -3844,7 +3848,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 4151.190773697446,
+          "value": 3191.814396290482,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -3854,7 +3858,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 4151.190773697446,
+          "value": 3191.814396290482,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
           "change": 0,
@@ -3950,7 +3954,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 1611.9415217260482,
+          "value": 423.1735823671024,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -3960,7 +3964,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 1611.9415217260482,
+          "value": 423.1735823671024,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -3970,7 +3974,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 1611.9415217260482,
+          "value": 423.1735823671024,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
           "change": 0,
@@ -4008,8 +4012,8 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 533.076476047607,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": null,
           "change": null,
           "relativeChange": null,
@@ -4018,23 +4022,23 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 533.076476047607,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "change": 0,
-          "relativeChange": 0,
+          "change": null,
+          "relativeChange": null,
           "changePoints": null,
-          "changeStatus": "ok"
+          "changeStatus": "withheld"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 533.076476047607,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 0,
-          "relativeChange": 0,
+          "change": null,
+          "relativeChange": null,
           "changePoints": null,
-          "changeStatus": "ok"
+          "changeStatus": "withheld"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-4",
@@ -4066,7 +4070,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 257.82515211164844,
+          "value": -96.68235238250696,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -4076,7 +4080,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 257.82515211164844,
+          "value": -96.68235238250696,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -4086,7 +4090,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 257.82515211164844,
+          "value": -96.68235238250696,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
           "change": 0,
@@ -4124,7 +4128,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 368.12690947706164,
+          "value": 0,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -4134,21 +4138,21 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 368.12690947706164,
+          "value": 0,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
-          "relativeChange": 0,
+          "relativeChange": null,
           "changePoints": null,
           "changeStatus": "ok"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 368.12690947706164,
+          "value": 0,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
           "change": 0,
-          "relativeChange": 0,
+          "relativeChange": null,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -4182,7 +4186,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 1064.9215816806104,
+          "value": 1180.2612638577525,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -4192,7 +4196,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 1064.9215816806104,
+          "value": 1180.2612638577525,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -4202,7 +4206,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 1064.9215816806104,
+          "value": 1180.2612638577525,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
           "change": 0,
@@ -4240,8 +4244,8 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 420.27295052433317,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": null,
           "change": null,
           "relativeChange": null,
@@ -4250,23 +4254,23 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 420.27295052433317,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "change": 0,
-          "relativeChange": 0,
+          "change": null,
+          "relativeChange": null,
           "changePoints": null,
-          "changeStatus": "ok"
+          "changeStatus": "withheld"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 420.27295052433317,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 0,
-          "relativeChange": 0,
+          "change": null,
+          "relativeChange": null,
           "changePoints": null,
-          "changeStatus": "ok"
+          "changeStatus": "withheld"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-4",
@@ -4298,8 +4302,8 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 201.97134998956403,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": null,
           "change": null,
           "relativeChange": null,
@@ -4308,23 +4312,23 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 201.97134998956403,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "change": 0,
-          "relativeChange": 0,
+          "change": null,
+          "relativeChange": null,
           "changePoints": null,
-          "changeStatus": "ok"
+          "changeStatus": "withheld"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 201.97134998956403,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 0,
-          "relativeChange": 0,
+          "change": null,
+          "relativeChange": null,
           "changePoints": null,
-          "changeStatus": "ok"
+          "changeStatus": "withheld"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-4",
@@ -4356,8 +4360,8 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 203.9803235826132,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": null,
           "change": null,
           "relativeChange": null,
@@ -4366,23 +4370,23 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 203.9803235826132,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "change": 0,
-          "relativeChange": 0,
+          "change": null,
+          "relativeChange": null,
           "changePoints": null,
-          "changeStatus": "ok"
+          "changeStatus": "withheld"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 203.9803235826132,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 0,
-          "relativeChange": 0,
+          "change": null,
+          "relativeChange": null,
           "changePoints": null,
-          "changeStatus": "ok"
+          "changeStatus": "withheld"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-4",
@@ -4414,7 +4418,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 123698.1310300345,
+          "value": 113571.02598207937,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -4424,7 +4428,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 123698.1310300345,
+          "value": 113571.02598207937,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -4434,11 +4438,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 568448.3841379028,
+          "value": 385231.6469196857,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 444750.25310786825,
-          "relativeChange": 3.595448446992952,
+          "change": 271660.6209376063,
+          "relativeChange": 2.391988789292722,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -4472,7 +4476,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 575703.5530174406,
+          "value": 447427.936875804,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -4482,7 +4486,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 575703.5530174406,
+          "value": 447427.936875804,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -4492,11 +4496,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 301737.2480257352,
+          "value": 341777.3312125366,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": -273966.3049917054,
-          "relativeChange": -0.4758808653442612,
+          "change": -105650.60566326737,
+          "relativeChange": -0.23612876388761042,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -4530,7 +4534,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 578396.7721687694,
+          "value": 426849.36185072805,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -4540,7 +4544,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 578396.7721687694,
+          "value": 426849.36185072805,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -4550,11 +4554,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 419237.40604992845,
+          "value": 476123.7210933236,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": -159159.36611884093,
-          "relativeChange": -0.27517333044936165,
+          "change": 49274.35924259556,
+          "relativeChange": 0.11543735014374255,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -4588,7 +4592,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 526250.4447100994,
+          "value": 161220.38809007633,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -4598,7 +4602,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 526250.4447100994,
+          "value": 161220.38809007633,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -4608,11 +4612,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 652374.4119114224,
+          "value": 352877.0983681646,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 126123.96720132302,
-          "relativeChange": 0.23966529333918593,
+          "change": 191656.71027808829,
+          "relativeChange": 1.1887870544698522,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -4646,7 +4650,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 232622.7134370265,
+          "value": 362593.5487455621,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -4656,7 +4660,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 232622.7134370265,
+          "value": 362593.5487455621,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -4666,11 +4670,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 553105.1295229598,
+          "value": 296143.34010025265,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 320482.41608593334,
-          "relativeChange": 1.37769184853349,
+          "change": -66450.20864530944,
+          "relativeChange": -0.1832636263805638,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -4704,7 +4708,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 1188453.248268721,
+          "value": 540833.6516789929,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -4714,7 +4718,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 1188453.248268721,
+          "value": 540833.6516789929,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -4724,11 +4728,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 895714.4484287644,
+          "value": 611245.4892196265,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": -292738.79983995657,
-          "relativeChange": -0.24631915497425227,
+          "change": 70411.83754063363,
+          "relativeChange": 0.13019130248652863,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -4762,7 +4766,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 687793.6069200315,
+          "value": 456683.01423059375,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -4772,7 +4776,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 687793.6069200315,
+          "value": 456683.01423059375,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -4782,11 +4786,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 561984.4069924894,
+          "value": 516290.23096646904,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": -125809.19992754213,
-          "relativeChange": -0.18291708248193958,
+          "change": 59607.21673587529,
+          "relativeChange": 0.1305220796010988,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -4820,7 +4824,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 377914.0954959739,
+          "value": 343913.4145798119,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -4830,7 +4834,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 377914.0954959739,
+          "value": 343913.4145798119,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -4840,11 +4844,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 350638.1386604736,
+          "value": 399706.75372453,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": -27275.956835500314,
-          "relativeChange": -0.07217501850441273,
+          "change": 55793.33914471808,
+          "relativeChange": 0.16223077315226425,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -4878,7 +4882,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 255671.01685999535,
+          "value": 312303.261637468,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -4888,7 +4892,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 255671.01685999535,
+          "value": 312303.261637468,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -4898,11 +4902,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 650180.207146742,
+          "value": 438565.0711853953,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 394509.1902867467,
-          "relativeChange": 1.5430344633188466,
+          "change": 126261.80954792729,
+          "relativeChange": 0.4042923179409384,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -4936,7 +4940,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 309320.3249926525,
+          "value": 309076.46211851254,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -4946,7 +4950,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 309320.3249926525,
+          "value": 309076.46211851254,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -4956,11 +4960,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 564557.553372315,
+          "value": 580084.7369805465,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 255237.2283796625,
-          "relativeChange": 0.8251550504666167,
+          "change": 271008.27486203396,
+          "relativeChange": 0.8768324608236208,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -4994,7 +4998,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 232622.7134370265,
+          "value": 362593.5487455621,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -5004,7 +5008,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 232622.7134370265,
+          "value": 362593.5487455621,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -5014,11 +5018,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 553105.1295229598,
+          "value": 296143.34010025265,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 320482.41608593334,
-          "relativeChange": 1.37769184853349,
+          "change": -66450.20864530944,
+          "relativeChange": -0.1832636263805638,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -5057,6 +5061,7 @@
           "publisher": "HM Revenue & Customs",
           "row": "Change basic rate by 1p"
         },
+        "note": "HMRC's figure includes taxpayers' behavioural responses (taxable income elasticities and tax-motivated incorporations). The model applies no such response.",
         "output": "budgetary_impact",
         "registry": {
           "commit": "1a93ec236736",
@@ -5070,7 +5075,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 362018.9498693066,
+          "value": 392218.5731028959,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -5080,7 +5085,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 362018.9498693066,
+          "value": 392218.5731028959,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -5090,11 +5095,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 391751.2270507795,
+          "value": 196113.78231014742,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 29732.27718147292,
-          "relativeChange": 0.08212906311176983,
+          "change": -196104.7907927485,
+          "relativeChange": -0.4999885376190528,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -5128,8 +5133,8 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 0,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": null,
           "change": null,
           "relativeChange": null,
@@ -5138,23 +5143,23 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 0,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "change": 0,
+          "change": null,
           "relativeChange": null,
-          "changePoints": 0,
-          "changeStatus": "ok"
+          "changePoints": null,
+          "changeStatus": "withheld"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 0,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 0,
+          "change": null,
           "relativeChange": null,
-          "changePoints": 0,
-          "changeStatus": "ok"
+          "changePoints": null,
+          "changeStatus": "withheld"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-4",
@@ -5360,7 +5365,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 3.7094900706415457,
+          "value": 0,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -5370,7 +5375,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 3.7094900706415457,
+          "value": 0,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -5380,12 +5385,12 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 1.9736030854137208,
+          "value": 0,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": -1.735886985227825,
+          "change": 0,
           "relativeChange": null,
-          "changePoints": -1.735886985227825,
+          "changePoints": 0,
           "changeStatus": "ok"
         },
         {
@@ -5476,8 +5481,8 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": null,
-          "status": "withheld",
+          "value": 0,
+          "status": "ok",
           "comparedWith": null,
           "change": null,
           "relativeChange": null,
@@ -5486,23 +5491,23 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": null,
-          "status": "withheld",
+          "value": 0,
+          "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "change": null,
+          "change": 0,
           "relativeChange": null,
-          "changePoints": null,
-          "changeStatus": "withheld"
+          "changePoints": 0,
+          "changeStatus": "ok"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": null,
-          "status": "withheld",
+          "value": 0,
+          "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": null,
+          "change": 0,
           "relativeChange": null,
-          "changePoints": null,
-          "changeStatus": "withheld"
+          "changePoints": 0,
+          "changeStatus": "ok"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-4",
@@ -5534,8 +5539,8 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": null,
-          "status": "withheld",
+          "value": 0,
+          "status": "ok",
           "comparedWith": null,
           "change": null,
           "relativeChange": null,
@@ -5544,23 +5549,23 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": null,
-          "status": "withheld",
+          "value": 0,
+          "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "change": null,
+          "change": 0,
           "relativeChange": null,
-          "changePoints": null,
-          "changeStatus": "withheld"
+          "changePoints": 0,
+          "changeStatus": "ok"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": null,
-          "status": "withheld",
+          "value": 0,
+          "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": null,
+          "change": 0,
           "relativeChange": null,
-          "changePoints": null,
-          "changeStatus": "withheld"
+          "changePoints": 0,
+          "changeStatus": "ok"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-4",
@@ -5592,8 +5597,8 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 0,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": null,
           "change": null,
           "relativeChange": null,
@@ -5602,23 +5607,23 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 0,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "change": 0,
+          "change": null,
           "relativeChange": null,
-          "changePoints": 0,
-          "changeStatus": "ok"
+          "changePoints": null,
+          "changeStatus": "withheld"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 0,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 0,
+          "change": null,
           "relativeChange": null,
-          "changePoints": 0,
-          "changeStatus": "ok"
+          "changePoints": null,
+          "changeStatus": "withheld"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-4",
@@ -5708,7 +5713,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 1222.2407125163747,
+          "value": 775.6293526500348,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -5718,7 +5723,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 1222.2407125163747,
+          "value": 775.6293526500348,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -5728,7 +5733,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 1222.2407125163747,
+          "value": 775.6293526500348,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
           "change": 0,
@@ -5824,7 +5829,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 1.173551073784641,
+          "value": 0.8160643413576657,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -5834,7 +5839,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 1.173551073784641,
+          "value": 0.8160643413576657,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -5844,12 +5849,12 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 1.2099472065285266,
+          "value": 1.154465947711343,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 0.036396132743885534,
+          "change": 0.33840160635367733,
           "relativeChange": null,
-          "changePoints": 0.036396132743885534,
+          "changePoints": 0.33840160635367733,
           "changeStatus": "ok"
         },
         {
@@ -5882,7 +5887,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 3747.4485262440076,
+          "value": 2720.8285673084893,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -5892,7 +5897,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 3747.4485262440076,
+          "value": 2720.8285673084893,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -5902,7 +5907,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 3747.4485262440076,
+          "value": 2720.8285673084893,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
           "change": 0,
@@ -5998,7 +6003,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 1303.6364152811675,
+          "value": 814.7790552384677,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -6008,7 +6013,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 1303.6364152811675,
+          "value": 814.7790552384677,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -6018,7 +6023,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 1303.6364152811675,
+          "value": 814.7790552384677,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
           "change": 0,
@@ -6056,8 +6061,8 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": null,
-          "status": "withheld",
+          "value": 632.1319205452562,
+          "status": "ok",
           "comparedWith": null,
           "change": null,
           "relativeChange": null,
@@ -6066,23 +6071,23 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": null,
-          "status": "withheld",
+          "value": 632.1319205452562,
+          "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "change": null,
-          "relativeChange": null,
+          "change": 0,
+          "relativeChange": 0,
           "changePoints": null,
-          "changeStatus": "withheld"
+          "changeStatus": "ok"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": null,
-          "status": "withheld",
+          "value": 632.1319205452562,
+          "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": null,
-          "relativeChange": null,
+          "change": 0,
+          "relativeChange": 0,
           "changePoints": null,
-          "changeStatus": "withheld"
+          "changeStatus": "ok"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-4",
@@ -6114,7 +6119,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 924.1427195181944,
+          "value": 415.6232953245664,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -6124,7 +6129,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 924.1427195181944,
+          "value": 415.6232953245664,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -6134,7 +6139,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 924.1427195181944,
+          "value": 415.6232953245664,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
           "change": 0,
@@ -6172,8 +6177,8 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 683.7695746479701,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": null,
           "change": null,
           "relativeChange": null,
@@ -6182,23 +6187,23 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 683.7695746479701,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "change": 0,
-          "relativeChange": 0,
+          "change": null,
+          "relativeChange": null,
           "changePoints": null,
-          "changeStatus": "ok"
+          "changeStatus": "withheld"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 683.7695746479701,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 0,
-          "relativeChange": 0,
+          "change": null,
+          "relativeChange": null,
           "changePoints": null,
-          "changeStatus": "ok"
+          "changeStatus": "withheld"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-4",
@@ -6230,8 +6235,8 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": null,
-          "status": "withheld",
+          "value": 852.8025336371542,
+          "status": "ok",
           "comparedWith": null,
           "change": null,
           "relativeChange": null,
@@ -6240,23 +6245,23 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": null,
-          "status": "withheld",
+          "value": 852.8025336371542,
+          "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "change": null,
-          "relativeChange": null,
+          "change": 0,
+          "relativeChange": 0,
           "changePoints": null,
-          "changeStatus": "withheld"
+          "changeStatus": "ok"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": null,
-          "status": "withheld",
+          "value": 852.8025336371542,
+          "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": null,
-          "relativeChange": null,
+          "change": 0,
+          "relativeChange": 0,
           "changePoints": null,
-          "changeStatus": "withheld"
+          "changeStatus": "ok"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-4",
@@ -6288,8 +6293,8 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": null,
-          "status": "withheld",
+          "value": 327.4465907390095,
+          "status": "ok",
           "comparedWith": null,
           "change": null,
           "relativeChange": null,
@@ -6298,23 +6303,23 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": null,
-          "status": "withheld",
+          "value": 327.4465907390095,
+          "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "change": null,
-          "relativeChange": null,
+          "change": 0,
+          "relativeChange": 0,
           "changePoints": null,
-          "changeStatus": "withheld"
+          "changeStatus": "ok"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": null,
-          "status": "withheld",
+          "value": 327.4465907390095,
+          "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": null,
-          "relativeChange": null,
+          "change": 0,
+          "relativeChange": 0,
           "changePoints": null,
-          "changeStatus": "withheld"
+          "changeStatus": "ok"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-4",
@@ -6346,7 +6351,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 1341.9530372636139,
+          "value": 695.2064003752464,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -6356,7 +6361,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 1341.9530372636139,
+          "value": 695.2064003752464,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -6366,7 +6371,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 1341.9530372636139,
+          "value": 695.2064003752464,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
           "change": 0,
@@ -6462,7 +6467,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 381375.10822002566,
+          "value": 91977.08780757755,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -6472,7 +6477,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 381375.10822002566,
+          "value": 91977.08780757755,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -6482,11 +6487,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 701893.6490515012,
+          "value": 532352.9181110634,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 320518.5408314755,
-          "relativeChange": 0.8404285804792474,
+          "change": 440375.83030348585,
+          "relativeChange": 4.787886209495811,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -6520,7 +6525,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 456726.756092557,
+          "value": 319094.6045364916,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -6530,7 +6535,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 456726.756092557,
+          "value": 319094.6045364916,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -6540,11 +6545,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 139259.7051929206,
+          "value": 148438.31652355337,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": -317467.05089963635,
-          "relativeChange": -0.6950918610848819,
+          "change": -170656.28801293825,
+          "relativeChange": -0.5348140820520267,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -6578,7 +6583,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 537295.2091635218,
+          "value": 186687.3939944458,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -6588,7 +6593,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 537295.2091635218,
+          "value": 186687.3939944458,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -6598,11 +6603,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 438905.2173994908,
+          "value": 382787.65088066575,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": -98389.99176403094,
-          "relativeChange": -0.1831209176743035,
+          "change": 196100.25688621996,
+          "relativeChange": 1.050420452556396,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -6636,7 +6641,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 674308.3730504237,
+          "value": 272107.12001466565,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -6646,7 +6651,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 674308.3730504237,
+          "value": 272107.12001466565,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -6656,11 +6661,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 677528.2232397865,
+          "value": 369495.57487218286,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 3219.850189362769,
-          "relativeChange": 0.004775041091061751,
+          "change": 97388.45485751721,
+          "relativeChange": 0.35790483855133337,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -6694,7 +6699,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 230196.23696760467,
+          "value": 219772.009337706,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -6704,7 +6709,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 230196.23696760467,
+          "value": 219772.009337706,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -6714,11 +6719,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 285009.1714834906,
+          "value": 180131.95011833278,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 54812.93451588595,
-          "relativeChange": 0.23811394676968473,
+          "change": -39640.059219373215,
+          "relativeChange": -0.18036900758577276,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -6752,7 +6757,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 721671.3942994693,
+          "value": 804578.3159754035,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -6762,7 +6767,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 721671.3942994693,
+          "value": 804578.3159754035,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -6772,11 +6777,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 863661.7138487728,
+          "value": 509462.8601965832,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 141990.3195493035,
-          "relativeChange": 0.19675204070840904,
+          "change": -295115.4557788203,
+          "relativeChange": -0.36679518937947886,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -6810,7 +6815,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 245233.30702543622,
+          "value": 371037.35214106314,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -6820,7 +6825,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 245233.30702543622,
+          "value": 371037.35214106314,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -6830,11 +6835,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 330677.72270102793,
+          "value": 279618.7382569759,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 85444.4156755917,
-          "relativeChange": 0.3484209250039971,
+          "change": -91418.61388408724,
+          "relativeChange": -0.24638655207234011,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -6868,7 +6873,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 435478.64617131,
+          "value": 125699.90399528926,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -6878,7 +6883,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 435478.64617131,
+          "value": 125699.90399528926,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -6888,11 +6893,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 183264.9912236374,
+          "value": 173767.43495268296,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": -252213.6549476726,
-          "relativeChange": -0.5791642303591987,
+          "change": 48067.5309573937,
+          "relativeChange": 0.38239910636045576,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -6926,7 +6931,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 315829.36633605463,
+          "value": 398026.56426853244,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -6936,7 +6941,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 315829.36633605463,
+          "value": 398026.56426853244,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -6946,11 +6951,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 358912.57727399515,
+          "value": 105378.61264171492,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 43083.210937940516,
-          "relativeChange": 0.13641293536997542,
+          "change": -292647.9516268175,
+          "relativeChange": -0.7352472872372905,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -6984,7 +6989,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 311120.05512358266,
+          "value": 351853.2858343585,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -6994,7 +6999,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 311120.05512358266,
+          "value": 351853.2858343585,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -7004,11 +7009,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 577413.8878036498,
+          "value": 330445.9401391658,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 266293.8326800671,
-          "relativeChange": 0.8559198556785105,
+          "change": -21407.345695192693,
+          "relativeChange": -0.06084168190849467,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -7042,7 +7047,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 230196.23696760467,
+          "value": 219772.009337706,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -7052,7 +7057,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 230196.23696760467,
+          "value": 219772.009337706,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -7062,11 +7067,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 285009.1714834906,
+          "value": 180131.95011833278,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 54812.93451588595,
-          "relativeChange": 0.23811394676968473,
+          "change": -39640.059219373215,
+          "relativeChange": -0.18036900758577276,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -7105,6 +7110,7 @@
           "publisher": "HM Revenue & Customs",
           "row": "Increase subsequent child rate by £1 per week (cost)"
         },
+        "note": null,
         "output": "budgetary_impact",
         "registry": {
           "commit": "1a93ec236736",
@@ -9145,7 +9151,7 @@
       "period": 2026,
       "unit": "currency",
       "reference": {
-        "basis": null,
+        "basis": "post_behavioural",
         "citation": {
           "document": "Direct effects of illustrative tax changes (tax ready reckoner)",
           "edition": "June 2025",
@@ -9153,6 +9159,7 @@
           "publisher": "HM Revenue & Customs",
           "row": "Change Class 1 employee main rate by 1 percentage point"
         },
+        "note": "HMRC's figure includes behavioural effects where it judges them appropriate. The model applies no such response.",
         "output": "budgetary_impact",
         "registry": {
           "commit": "1a93ec236736",
@@ -11201,6 +11208,7 @@
           "publisher": "HM Revenue & Customs",
           "row": "Change higher rate by 1p"
         },
+        "note": "HMRC's figure includes taxpayers' behavioural responses (taxable income elasticities and tax-motivated incorporations). The model applies no such response.",
         "output": "budgetary_impact",
         "registry": {
           "commit": "1a93ec236736",
@@ -11214,7 +11222,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 346942.72802454047,
+          "value": 334858.367448643,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -11224,7 +11232,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 346942.72802454047,
+          "value": 334858.367448643,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -11234,11 +11242,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 284009.09236833244,
+          "value": 297326.3671990163,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": -62933.63565620803,
-          "relativeChange": -0.1813948832838961,
+          "change": -37532.0002496267,
+          "relativeChange": -0.11208320859828283,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -11272,8 +11280,8 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": null,
-          "status": "withheld",
+          "value": 0,
+          "status": "ok",
           "comparedWith": null,
           "change": null,
           "relativeChange": null,
@@ -11282,23 +11290,23 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": null,
-          "status": "withheld",
+          "value": 0,
+          "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "change": null,
+          "change": 0,
           "relativeChange": null,
-          "changePoints": null,
-          "changeStatus": "withheld"
+          "changePoints": 0,
+          "changeStatus": "ok"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": null,
-          "status": "withheld",
+          "value": 0,
+          "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": null,
+          "change": 0,
           "relativeChange": null,
-          "changePoints": null,
-          "changeStatus": "withheld"
+          "changePoints": 0,
+          "changeStatus": "ok"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-4",
@@ -11330,8 +11338,8 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 0,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": null,
           "change": null,
           "relativeChange": null,
@@ -11340,23 +11348,23 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 0,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "change": 0,
+          "change": null,
           "relativeChange": null,
-          "changePoints": 0,
-          "changeStatus": "ok"
+          "changePoints": null,
+          "changeStatus": "withheld"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 0,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 0,
+          "change": null,
           "relativeChange": null,
-          "changePoints": 0,
-          "changeStatus": "ok"
+          "changePoints": null,
+          "changeStatus": "withheld"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-4",
@@ -11736,8 +11744,8 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 0,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": null,
           "change": null,
           "relativeChange": null,
@@ -11746,23 +11754,23 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 0,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "change": 0,
+          "change": null,
           "relativeChange": null,
-          "changePoints": 0,
-          "changeStatus": "ok"
+          "changePoints": null,
+          "changeStatus": "withheld"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 0,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 0,
+          "change": null,
           "relativeChange": null,
-          "changePoints": 0,
-          "changeStatus": "ok"
+          "changePoints": null,
+          "changeStatus": "withheld"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-4",
@@ -11794,8 +11802,8 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": null,
-          "status": "withheld",
+          "value": 5.00838438486145,
+          "status": "ok",
           "comparedWith": null,
           "change": null,
           "relativeChange": null,
@@ -11804,23 +11812,23 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": null,
-          "status": "withheld",
+          "value": 5.00838438486145,
+          "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "change": null,
+          "change": 0,
           "relativeChange": null,
-          "changePoints": null,
-          "changeStatus": "withheld"
+          "changePoints": 0,
+          "changeStatus": "ok"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": null,
-          "status": "withheld",
+          "value": 4.919195874910209,
+          "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": null,
+          "change": -0.08918850995124039,
           "relativeChange": null,
-          "changePoints": null,
-          "changeStatus": "withheld"
+          "changePoints": -0.08918850995124039,
+          "changeStatus": "ok"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-4",
@@ -11852,7 +11860,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 1207.4407568707886,
+          "value": 1220.8345301542665,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -11862,7 +11870,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 1207.4407568707886,
+          "value": 1220.8345301542665,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -11872,7 +11880,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 1207.4407568707886,
+          "value": 1220.8345301542665,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
           "change": 0,
@@ -11968,7 +11976,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 1.3007703776110964,
+          "value": 1.3368095228425334,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -11978,7 +11986,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 1.3007703776110964,
+          "value": 1.3368095228425334,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -11988,12 +11996,12 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 0.771364910381949,
+          "value": 1.3198978854882994,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": -0.5294054672291474,
+          "change": -0.016911637354233955,
           "relativeChange": null,
-          "changePoints": -0.5294054672291474,
+          "changePoints": -0.016911637354233955,
           "changeStatus": "ok"
         },
         {
@@ -12026,7 +12034,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 3022.8924099114042,
+          "value": 2842.2468431488846,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -12036,7 +12044,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 3022.8924099114042,
+          "value": 2842.2468431488846,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -12046,7 +12054,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 3022.8924099114042,
+          "value": 2842.2468431488846,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
           "change": 0,
@@ -12142,7 +12150,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 356.56507156147933,
+          "value": 425.27711987265945,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -12152,7 +12160,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 356.56507156147933,
+          "value": 425.27711987265945,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -12162,7 +12170,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 356.56507156147933,
+          "value": 425.27711987265945,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
           "change": 0,
@@ -12258,7 +12266,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 980.4834627001394,
+          "value": 257.01839197374784,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -12268,7 +12276,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 980.4834627001394,
+          "value": 257.01839197374784,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -12278,7 +12286,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 980.4834627001394,
+          "value": 257.01839197374784,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
           "change": 0,
@@ -12316,8 +12324,8 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": null,
-          "status": "withheld",
+          "value": 257.01839197374784,
+          "status": "ok",
           "comparedWith": null,
           "change": null,
           "relativeChange": null,
@@ -12326,23 +12334,23 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": null,
-          "status": "withheld",
+          "value": 257.01839197374784,
+          "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "change": null,
-          "relativeChange": null,
+          "change": 0,
+          "relativeChange": 0,
           "changePoints": null,
-          "changeStatus": "withheld"
+          "changeStatus": "ok"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": null,
-          "status": "withheld",
+          "value": 257.01839197374784,
+          "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": null,
-          "relativeChange": null,
+          "change": 0,
+          "relativeChange": 0,
           "changePoints": null,
-          "changeStatus": "withheld"
+          "changeStatus": "ok"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-4",
@@ -12374,7 +12382,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 617.8242857585416,
+          "value": 252.80176155988215,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -12384,7 +12392,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 617.8242857585416,
+          "value": 252.80176155988215,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -12394,7 +12402,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 617.8242857585416,
+          "value": 252.80176155988215,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
           "change": 0,
@@ -12490,7 +12498,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 1213.8109044380058,
+          "value": 841.2240284361762,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -12500,7 +12508,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 1213.8109044380058,
+          "value": 841.2240284361762,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -12510,7 +12518,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 1213.8109044380058,
+          "value": 841.2240284361762,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
           "change": 0,
@@ -12548,8 +12556,8 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 267.46220975885217,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": null,
           "change": null,
           "relativeChange": null,
@@ -12558,23 +12566,23 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 267.46220975885217,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "change": 0,
-          "relativeChange": 0,
+          "change": null,
+          "relativeChange": null,
           "changePoints": null,
-          "changeStatus": "ok"
+          "changeStatus": "withheld"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 267.46220975885217,
-          "status": "ok",
+          "value": null,
+          "status": "withheld",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 0,
-          "relativeChange": 0,
+          "change": null,
+          "relativeChange": null,
           "changePoints": null,
-          "changeStatus": "ok"
+          "changeStatus": "withheld"
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-4",
@@ -12606,7 +12614,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 206996.1846320869,
+          "value": 335302.03173775825,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -12616,7 +12624,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 206996.1846320869,
+          "value": 335302.03173775825,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -12626,11 +12634,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 755724.9363355793,
+          "value": 585192.212949275,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 548728.7517034924,
-          "relativeChange": 2.65091239569849,
+          "change": 249890.18121151678,
+          "relativeChange": 0.7452689144662189,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -12664,7 +12672,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 410083.41977208486,
+          "value": 601695.9608589667,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -12674,7 +12682,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 410083.41977208486,
+          "value": 601695.9608589667,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -12684,11 +12692,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 74562.43598000205,
+          "value": 77942.13181407223,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": -335520.9837920828,
-          "relativeChange": -0.8181773941959366,
+          "change": -523753.82904489443,
+          "relativeChange": -0.8704625975836634,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -12722,7 +12730,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 583163.8741700926,
+          "value": 634930.8788677987,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -12732,7 +12740,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 583163.8741700926,
+          "value": 634930.8788677987,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -12742,11 +12750,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 531503.2221467906,
+          "value": 389034.4433894633,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": -51660.65202330204,
-          "relativeChange": -0.08858685236087527,
+          "change": -245896.43547833542,
+          "relativeChange": -0.3872806374086185,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -12780,7 +12788,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 675332.2599800649,
+          "value": 343103.757067721,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -12790,7 +12798,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 675332.2599800649,
+          "value": 343103.757067721,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -12800,11 +12808,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 531859.8396470046,
+          "value": 716665.4433223761,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": -143472.42033306032,
-          "relativeChange": -0.21244715947272452,
+          "change": 373561.6862546551,
+          "relativeChange": 1.0887717740173928,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -12838,7 +12846,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 270885.32470210415,
+          "value": 280097.3359049363,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -12848,7 +12856,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 270885.32470210415,
+          "value": 280097.3359049363,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -12858,11 +12866,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 400346.0624990105,
+          "value": 438707.63083561877,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 129460.73779690638,
-          "relativeChange": 0.4779171331605945,
+          "change": 158610.29493068246,
+          "relativeChange": 0.5662684881248354,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -12896,7 +12904,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 658510.7870676436,
+          "value": 718710.079629997,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -12906,7 +12914,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 658510.7870676436,
+          "value": 718710.079629997,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -12916,11 +12924,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 839587.5798086333,
+          "value": 835730.4446657362,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 181076.7927409897,
-          "relativeChange": 0.27497923541590996,
+          "change": 117020.36503573915,
+          "relativeChange": 0.16281998590583704,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -12954,7 +12962,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 362946.80069019244,
+          "value": 709486.1167087385,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -12964,7 +12972,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 362946.80069019244,
+          "value": 709486.1167087385,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -12974,11 +12982,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 443668.26965758746,
+          "value": 352173.0460608059,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 80721.46896739502,
-          "relativeChange": 0.22240578733272268,
+          "change": -357313.0706479326,
+          "relativeChange": -0.5036223574119892,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -13012,7 +13020,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 327786.7085293456,
+          "value": 479606.67470482865,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -13022,7 +13030,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 327786.7085293456,
+          "value": 479606.67470482865,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -13032,11 +13040,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 190862.33793509076,
+          "value": 438301.7689136298,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": -136924.3705942548,
-          "relativeChange": -0.41772398645626124,
+          "change": -41304.905791198835,
+          "relativeChange": -0.08612245819268408,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -13070,7 +13078,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 223314.4535596386,
+          "value": 310642.3221466849,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -13080,7 +13088,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 223314.4535596386,
+          "value": 310642.3221466849,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -13090,11 +13098,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 598012.8912360197,
+          "value": 311826.141318469,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 374698.4376763811,
-          "relativeChange": 1.6778960416743187,
+          "change": 1183.8191717840964,
+          "relativeChange": 0.0038108753617451343,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -13128,7 +13136,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 270413.680086585,
+          "value": 330626.8938968333,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -13138,7 +13146,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 270413.680086585,
+          "value": 330626.8938968333,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -13148,11 +13156,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 673550.8080049818,
+          "value": 449322.37110877375,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 403137.12791839684,
-          "relativeChange": 1.4908163218270412,
+          "change": 118695.47721194045,
+          "relativeChange": 0.3590012772795713,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -13186,7 +13194,7 @@
       "values": [
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-1",
-          "value": 270885.32470210415,
+          "value": 280097.3359049363,
           "status": "ok",
           "comparedWith": null,
           "change": null,
@@ -13196,7 +13204,7 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "value": 270885.32470210415,
+          "value": 280097.3359049363,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-1",
           "change": 0,
@@ -13206,11 +13214,11 @@
         },
         {
           "buildId": "microcosm-uk-2024-25-national/synthetic-build-3",
-          "value": 400346.0624990105,
+          "value": 438707.63083561877,
           "status": "ok",
           "comparedWith": "microcosm-uk-2024-25-national/synthetic-build-2",
-          "change": 129460.73779690638,
-          "relativeChange": 0.4779171331605945,
+          "change": 158610.29493068246,
+          "relativeChange": 0.5662684881248354,
           "changePoints": null,
           "changeStatus": "ok"
         },
@@ -13241,7 +13249,7 @@
       "period": 2026,
       "unit": "currency",
       "reference": {
-        "basis": null,
+        "basis": "post_behavioural",
         "citation": {
           "document": "Direct effects of illustrative tax changes (tax ready reckoner)",
           "edition": "June 2025",
@@ -13249,6 +13257,7 @@
           "publisher": "HM Revenue & Customs",
           "row": "Change personal allowance by £100"
         },
+        "note": "HMRC's figure includes taxpayers' behavioural responses (taxable income elasticities and tax-motivated incorporations). The model applies no such response.",
         "output": "budgetary_impact",
         "registry": {
           "commit": "1a93ec236736",
@@ -15297,6 +15306,7 @@
           "publisher": "HM Revenue & Customs",
           "row": "Change standard rate by 1 percentage point (VAT)"
         },
+        "note": "PolicyEngine models VAT on household consumption only.",
         "output": "budgetary_impact",
         "registry": {
           "commit": "1a93ec236736",

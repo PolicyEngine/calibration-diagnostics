@@ -135,7 +135,10 @@ reference: `chronicle_records` (Chronicle source-record ids, summed), a
 `citation` for a source Chronicle does not hold yet, or `none` with a reason.
 `sign` maps an official figure onto PolicyEngine's sign (a cost is negative),
 and `basis` says how comparable it is (`forecast`, `outturn`,
-`post_behavioural`, `partial`, `approximation`, `mechanical`).
+`post_behavioural`, `partial`, `approximation`, `mechanical`). `note` says
+where the figure sits in its source and what it counts that the model's figure
+does not. The basis and the note reach the timeline with the reference, so the
+page can show them beside the official figure.
 
 Chronicle's consumer artifacts are large and built locally, so references are
 resolved once into a committed lock:
@@ -157,6 +160,21 @@ uses. Its receipts and spending come from the OBR EFO of October 2026 and its
 caseloads from DWP's spring 2026 tables (Great Britain). HMRC's ready reckoner
 is not in Chronicle yet, so the reforms cite its rows and the scorecard
 registry entries that map them.
+
+HMRC's income tax and National Insurance figures include taxpayers'
+behavioural responses. The model's do not: its labour supply elasticities are
+zero by default, and its one default response is to capital gains tax changes.
+Those references carry the basis `post_behavioural` and a note. They differ
+from the model in level by construction, so the movement between releases is
+the comparable part.
+
+The UK's three income tax rate reforms move the main rate and the savings rate
+of the same band. In 2026-27 the law charges savings income at the main rates
+across the UK, so HMRC's rows cover it, while policyengine-uk keeps the savings
+rates in a schedule of their own. The reckoner's Class 1 employer rate row is
+not measured: HMRC's figure leaves out the effects on earnings and profits,
+and the model's includes them at the incidence it assumes. A later addition
+sets that incidence under `variables.behaviour`, which is part of the panel id.
 
 ## Adding a country
 

@@ -345,7 +345,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 230196.23696760467
+      "value": 219772.009337706
     },
     {
       "output": "reform/basic_rate_plus_1p/budgetary_impact",
@@ -353,7 +353,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 362018.9498693066
+      "value": 392218.5731028959
     },
     {
       "output": "reform/basic_rate_plus_1p/programme/income_tax",
@@ -361,7 +361,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 230196.23696760467
+      "value": 219772.009337706
     },
     {
       "output": "reform/basic_rate_plus_1p/programme/national_insurance",
@@ -369,7 +369,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 721671.3942994693
+      "value": 804578.3159754035
     },
     {
       "output": "reform/basic_rate_plus_1p/programme/vat",
@@ -377,7 +377,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 311120.05512358266
+      "value": 351853.2858343585
     },
     {
       "output": "reform/basic_rate_plus_1p/programme/council_tax",
@@ -385,7 +385,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 537295.2091635218
+      "value": 186687.3939944458
     },
     {
       "output": "reform/basic_rate_plus_1p/programme/capital_gains_tax",
@@ -393,7 +393,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 381375.10822002566
+      "value": 91977.08780757755
     },
     {
       "output": "reform/basic_rate_plus_1p/programme/universal_credit",
@@ -401,7 +401,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 315829.36633605463
+      "value": 398026.56426853244
     },
     {
       "output": "reform/basic_rate_plus_1p/programme/child_benefit",
@@ -409,7 +409,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 456726.756092557
+      "value": 319094.6045364916
     },
     {
       "output": "reform/basic_rate_plus_1p/programme/state_pension",
@@ -417,7 +417,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 435478.64617131
+      "value": 125699.90399528926
     },
     {
       "output": "reform/basic_rate_plus_1p/programme/pension_credit",
@@ -425,7 +425,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 245233.30702543622
+      "value": 371037.35214106314
     },
     {
       "output": "reform/basic_rate_plus_1p/programme/housing_benefit",
@@ -433,7 +433,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 674308.3730504237
+      "value": 272107.12001466565
     },
     {
       "output": "reform/basic_rate_plus_1p/households_gaining",
@@ -441,7 +441,7 @@
       "reason": null,
       "status": "ok",
       "unit": "count",
-      "value": 1222.2407125163747
+      "value": 775.6293526500348
     },
     {
       "output": "reform/basic_rate_plus_1p/people_gaining",
@@ -449,7 +449,7 @@
       "reason": null,
       "status": "ok",
       "unit": "count",
-      "value": 3747.4485262440076
+      "value": 2720.8285673084893
     },
     {
       "output": "reform/basic_rate_plus_1p/households_losing",
@@ -473,15 +473,15 @@
       "reason": null,
       "status": "ok",
       "unit": "ratio",
-      "value": 1.173551073784641
+      "value": 0.8160643413576657
     },
     {
       "output": "reform/basic_rate_plus_1p/decile_relative_change/decile_1",
       "period": 2026,
-      "reason": null,
-      "status": "ok",
+      "reason": "small_cell",
+      "status": "withheld",
       "unit": "ratio",
-      "value": 0.0
+      "value": null
     },
     {
       "output": "reform/basic_rate_plus_1p/decile_relative_change/decile_2",
@@ -505,7 +505,7 @@
       "reason": null,
       "status": "ok",
       "unit": "ratio",
-      "value": 3.7094900706415457
+      "value": 0.0
     },
     {
       "output": "reform/basic_rate_plus_1p/decile_relative_change/decile_5",
@@ -518,26 +518,26 @@
     {
       "output": "reform/basic_rate_plus_1p/decile_relative_change/decile_6",
       "period": 2026,
-      "reason": "small_cell",
-      "status": "withheld",
+      "reason": null,
+      "status": "ok",
       "unit": "ratio",
-      "value": null
+      "value": 0.0
     },
     {
       "output": "reform/basic_rate_plus_1p/decile_relative_change/decile_7",
-      "period": 2026,
-      "reason": "small_cell",
-      "status": "withheld",
-      "unit": "ratio",
-      "value": null
-    },
-    {
-      "output": "reform/basic_rate_plus_1p/decile_relative_change/decile_8",
       "period": 2026,
       "reason": null,
       "status": "ok",
       "unit": "ratio",
       "value": 0.0
+    },
+    {
+      "output": "reform/basic_rate_plus_1p/decile_relative_change/decile_8",
+      "period": 2026,
+      "reason": "small_cell",
+      "status": "withheld",
+      "unit": "ratio",
+      "value": null
     },
     {
       "output": "reform/basic_rate_plus_1p/decile_relative_change/decile_9",
@@ -561,26 +561,10 @@
       "reason": null,
       "status": "ok",
       "unit": "count",
-      "value": 924.1427195181944
+      "value": 415.6232953245664
     },
     {
       "output": "reform/basic_rate_plus_1p/poverty/absolute_bhc/children",
-      "period": 2026,
-      "reason": null,
-      "status": "ok",
-      "unit": "count",
-      "value": 683.7695746479701
-    },
-    {
-      "output": "reform/basic_rate_plus_1p/poverty/absolute_ahc/all",
-      "period": 2026,
-      "reason": null,
-      "status": "ok",
-      "unit": "count",
-      "value": 1303.6364152811675
-    },
-    {
-      "output": "reform/basic_rate_plus_1p/poverty/absolute_ahc/children",
       "period": 2026,
       "reason": "small_cell",
       "status": "withheld",
@@ -588,12 +572,28 @@
       "value": null
     },
     {
+      "output": "reform/basic_rate_plus_1p/poverty/absolute_ahc/all",
+      "period": 2026,
+      "reason": null,
+      "status": "ok",
+      "unit": "count",
+      "value": 814.7790552384677
+    },
+    {
+      "output": "reform/basic_rate_plus_1p/poverty/absolute_ahc/children",
+      "period": 2026,
+      "reason": null,
+      "status": "ok",
+      "unit": "count",
+      "value": 632.1319205452562
+    },
+    {
       "output": "reform/basic_rate_plus_1p/poverty/relative_bhc/all",
       "period": 2026,
       "reason": null,
       "status": "ok",
       "unit": "count",
-      "value": 1341.9530372636139
+      "value": 695.2064003752464
     },
     {
       "output": "reform/basic_rate_plus_1p/poverty/relative_bhc/children",
@@ -606,18 +606,18 @@
     {
       "output": "reform/basic_rate_plus_1p/poverty/relative_ahc/all",
       "period": 2026,
-      "reason": "small_cell",
-      "status": "withheld",
+      "reason": null,
+      "status": "ok",
       "unit": "count",
-      "value": null
+      "value": 852.8025336371542
     },
     {
       "output": "reform/basic_rate_plus_1p/poverty/relative_ahc/children",
       "period": 2026,
-      "reason": "small_cell",
-      "status": "withheld",
+      "reason": null,
+      "status": "ok",
       "unit": "count",
-      "value": null
+      "value": 327.4465907390095
     },
     {
       "output": "reform/higher_rate_plus_1p/target/income_tax",
@@ -625,7 +625,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 270885.32470210415
+      "value": 280097.3359049363
     },
     {
       "output": "reform/higher_rate_plus_1p/budgetary_impact",
@@ -633,7 +633,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 346942.72802454047
+      "value": 334858.367448643
     },
     {
       "output": "reform/higher_rate_plus_1p/programme/income_tax",
@@ -641,7 +641,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 270885.32470210415
+      "value": 280097.3359049363
     },
     {
       "output": "reform/higher_rate_plus_1p/programme/national_insurance",
@@ -649,7 +649,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 658510.7870676436
+      "value": 718710.079629997
     },
     {
       "output": "reform/higher_rate_plus_1p/programme/vat",
@@ -657,7 +657,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 270413.680086585
+      "value": 330626.8938968333
     },
     {
       "output": "reform/higher_rate_plus_1p/programme/council_tax",
@@ -665,7 +665,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 583163.8741700926
+      "value": 634930.8788677987
     },
     {
       "output": "reform/higher_rate_plus_1p/programme/capital_gains_tax",
@@ -673,7 +673,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 206996.1846320869
+      "value": 335302.03173775825
     },
     {
       "output": "reform/higher_rate_plus_1p/programme/universal_credit",
@@ -681,7 +681,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 223314.4535596386
+      "value": 310642.3221466849
     },
     {
       "output": "reform/higher_rate_plus_1p/programme/child_benefit",
@@ -689,7 +689,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 410083.41977208486
+      "value": 601695.9608589667
     },
     {
       "output": "reform/higher_rate_plus_1p/programme/state_pension",
@@ -697,7 +697,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 327786.7085293456
+      "value": 479606.67470482865
     },
     {
       "output": "reform/higher_rate_plus_1p/programme/pension_credit",
@@ -705,7 +705,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 362946.80069019244
+      "value": 709486.1167087385
     },
     {
       "output": "reform/higher_rate_plus_1p/programme/housing_benefit",
@@ -713,7 +713,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 675332.2599800649
+      "value": 343103.757067721
     },
     {
       "output": "reform/higher_rate_plus_1p/households_gaining",
@@ -721,7 +721,7 @@
       "reason": null,
       "status": "ok",
       "unit": "count",
-      "value": 1207.4407568707886
+      "value": 1220.8345301542665
     },
     {
       "output": "reform/higher_rate_plus_1p/people_gaining",
@@ -729,7 +729,7 @@
       "reason": null,
       "status": "ok",
       "unit": "count",
-      "value": 3022.8924099114042
+      "value": 2842.2468431488846
     },
     {
       "output": "reform/higher_rate_plus_1p/households_losing",
@@ -753,15 +753,15 @@
       "reason": null,
       "status": "ok",
       "unit": "ratio",
-      "value": 1.3007703776110964
+      "value": 1.3368095228425334
     },
     {
       "output": "reform/higher_rate_plus_1p/decile_relative_change/decile_1",
       "period": 2026,
-      "reason": "small_cell",
-      "status": "withheld",
+      "reason": null,
+      "status": "ok",
       "unit": "ratio",
-      "value": null
+      "value": 0.0
     },
     {
       "output": "reform/higher_rate_plus_1p/decile_relative_change/decile_2",
@@ -814,13 +814,21 @@
     {
       "output": "reform/higher_rate_plus_1p/decile_relative_change/decile_8",
       "period": 2026,
-      "reason": null,
-      "status": "ok",
+      "reason": "small_cell",
+      "status": "withheld",
       "unit": "ratio",
-      "value": 0.0
+      "value": null
     },
     {
       "output": "reform/higher_rate_plus_1p/decile_relative_change/decile_9",
+      "period": 2026,
+      "reason": null,
+      "status": "ok",
+      "unit": "ratio",
+      "value": 5.00838438486145
+    },
+    {
+      "output": "reform/higher_rate_plus_1p/decile_relative_change/decile_10",
       "period": 2026,
       "reason": "small_cell",
       "status": "withheld",
@@ -828,28 +836,20 @@
       "value": null
     },
     {
-      "output": "reform/higher_rate_plus_1p/decile_relative_change/decile_10",
-      "period": 2026,
-      "reason": null,
-      "status": "ok",
-      "unit": "ratio",
-      "value": 0.0
-    },
-    {
       "output": "reform/higher_rate_plus_1p/poverty/absolute_bhc/all",
       "period": 2026,
       "reason": null,
       "status": "ok",
       "unit": "count",
-      "value": 980.4834627001394
+      "value": 257.01839197374784
     },
     {
       "output": "reform/higher_rate_plus_1p/poverty/absolute_bhc/children",
       "period": 2026,
-      "reason": "complementary",
-      "status": "withheld",
+      "reason": null,
+      "status": "ok",
       "unit": "count",
-      "value": null
+      "value": 257.01839197374784
     },
     {
       "output": "reform/higher_rate_plus_1p/poverty/absolute_ahc/all",
@@ -857,7 +857,7 @@
       "reason": null,
       "status": "ok",
       "unit": "count",
-      "value": 356.56507156147933
+      "value": 425.27711987265945
     },
     {
       "output": "reform/higher_rate_plus_1p/poverty/absolute_ahc/children",
@@ -873,15 +873,15 @@
       "reason": null,
       "status": "ok",
       "unit": "count",
-      "value": 1213.8109044380058
+      "value": 841.2240284361762
     },
     {
       "output": "reform/higher_rate_plus_1p/poverty/relative_bhc/children",
       "period": 2026,
-      "reason": null,
-      "status": "ok",
+      "reason": "small_cell",
+      "status": "withheld",
       "unit": "count",
-      "value": 267.46220975885217
+      "value": null
     },
     {
       "output": "reform/higher_rate_plus_1p/poverty/relative_ahc/all",
@@ -889,7 +889,7 @@
       "reason": null,
       "status": "ok",
       "unit": "count",
-      "value": 617.8242857585416
+      "value": 252.80176155988215
     },
     {
       "output": "reform/higher_rate_plus_1p/poverty/relative_ahc/children",
@@ -905,7 +905,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 232622.7134370265
+      "value": 362593.5487455621
     },
     {
       "output": "reform/additional_rate_plus_1p/budgetary_impact",
@@ -913,7 +913,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 589534.3668941243
+      "value": 152944.36167782772
     },
     {
       "output": "reform/additional_rate_plus_1p/programme/income_tax",
@@ -921,7 +921,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 232622.7134370265
+      "value": 362593.5487455621
     },
     {
       "output": "reform/additional_rate_plus_1p/programme/national_insurance",
@@ -929,7 +929,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 1188453.248268721
+      "value": 540833.6516789929
     },
     {
       "output": "reform/additional_rate_plus_1p/programme/vat",
@@ -937,7 +937,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 309320.3249926525
+      "value": 309076.46211851254
     },
     {
       "output": "reform/additional_rate_plus_1p/programme/council_tax",
@@ -945,7 +945,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 578396.7721687694
+      "value": 426849.36185072805
     },
     {
       "output": "reform/additional_rate_plus_1p/programme/capital_gains_tax",
@@ -953,7 +953,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 123698.1310300345
+      "value": 113571.02598207937
     },
     {
       "output": "reform/additional_rate_plus_1p/programme/universal_credit",
@@ -961,7 +961,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 255671.01685999535
+      "value": 312303.261637468
     },
     {
       "output": "reform/additional_rate_plus_1p/programme/child_benefit",
@@ -969,7 +969,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 575703.5530174406
+      "value": 447427.936875804
     },
     {
       "output": "reform/additional_rate_plus_1p/programme/state_pension",
@@ -977,7 +977,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 377914.0954959739
+      "value": 343913.4145798119
     },
     {
       "output": "reform/additional_rate_plus_1p/programme/pension_credit",
@@ -985,7 +985,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 687793.6069200315
+      "value": 456683.01423059375
     },
     {
       "output": "reform/additional_rate_plus_1p/programme/housing_benefit",
@@ -993,7 +993,7 @@
       "reason": null,
       "status": "ok",
       "unit": "currency",
-      "value": 526250.4447100994
+      "value": 161220.38809007633
     },
     {
       "output": "reform/additional_rate_plus_1p/households_gaining",
@@ -1001,7 +1001,7 @@
       "reason": null,
       "status": "ok",
       "unit": "count",
-      "value": 1585.815270905265
+      "value": 1113.3908535464652
     },
     {
       "output": "reform/additional_rate_plus_1p/people_gaining",
@@ -1009,7 +1009,7 @@
       "reason": null,
       "status": "ok",
       "unit": "count",
-      "value": 4151.190773697446
+      "value": 3191.814396290482
     },
     {
       "output": "reform/additional_rate_plus_1p/households_losing",
@@ -1033,7 +1033,7 @@
       "reason": null,
       "status": "ok",
       "unit": "ratio",
-      "value": 1.735676878644393
+      "value": 0.8167510481211977
     },
     {
       "output": "reform/additional_rate_plus_1p/decile_relative_change/decile_1",
@@ -1041,7 +1041,7 @@
       "reason": null,
       "status": "ok",
       "unit": "ratio",
-      "value": 4.890767876837241
+      "value": 0.0
     },
     {
       "output": "reform/additional_rate_plus_1p/decile_relative_change/decile_2",
@@ -1049,7 +1049,7 @@
       "reason": null,
       "status": "ok",
       "unit": "ratio",
-      "value": 2.5068631879339525
+      "value": 0.0
     },
     {
       "output": "reform/additional_rate_plus_1p/decile_relative_change/decile_3",
@@ -1057,23 +1057,23 @@
       "reason": null,
       "status": "ok",
       "unit": "ratio",
-      "value": 0.0
+      "value": 3.416571436721113
     },
     {
       "output": "reform/additional_rate_plus_1p/decile_relative_change/decile_4",
-      "period": 2026,
-      "reason": null,
-      "status": "ok",
-      "unit": "ratio",
-      "value": 3.783597304919061
-    },
-    {
-      "output": "reform/additional_rate_plus_1p/decile_relative_change/decile_5",
       "period": 2026,
       "reason": "small_cell",
       "status": "withheld",
       "unit": "ratio",
       "value": null
+    },
+    {
+      "output": "reform/additional_rate_plus_1p/decile_relative_change/decile_5",
+      "period": 2026,
+      "reason": null,
+      "status": "ok",
+      "unit": "ratio",
+      "value": 0.0
     },
     {
       "output": "reform/additional_rate_plus_1p/decile_relative_change/decile_6",
@@ -1086,10 +1086,10 @@
     {
       "output": "reform/additional_rate_plus_1p/decile_relative_change/decile_7",
       "period": 2026,
-      "reason": "small_cell",
-      "status": "withheld",
+      "reason": null,
+      "status": "ok",
       "unit": "ratio",
-      "value": null
+      "value": 1.5311792506203588
     },
     {
       "output": "reform/additional_rate_plus_1p/decile_relative_change/decile_8",
@@ -1102,18 +1102,18 @@
     {
       "output": "reform/additional_rate_plus_1p/decile_relative_change/decile_9",
       "period": 2026,
-      "reason": "small_cell",
-      "status": "withheld",
+      "reason": null,
+      "status": "ok",
       "unit": "ratio",
-      "value": null
+      "value": 0.0
     },
     {
       "output": "reform/additional_rate_plus_1p/decile_relative_change/decile_10",
       "period": 2026,
-      "reason": "small_cell",
-      "status": "withheld",
+      "reason": null,
+      "status": "ok",
       "unit": "ratio",
-      "value": null
+      "value": 0.0
     },
     {
       "output": "reform/additional_rate_plus_1p/poverty/absolute_bhc/all",
@@ -1121,7 +1121,7 @@
       "reason": null,
       "status": "ok",
       "unit": "count",
-      "value": 257.82515211164844
+      "value": -96.68235238250696
     },
     {
       "output": "reform/additional_rate_plus_1p/poverty/absolute_bhc/children",
@@ -1129,7 +1129,7 @@
       "reason": null,
       "status": "ok",
       "unit": "count",
-      "value": 368.12690947706164
+      "value": 0.0
     },
     {
       "output": "reform/additional_rate_plus_1p/poverty/absolute_ahc/all",
@@ -1137,31 +1137,31 @@
       "reason": null,
       "status": "ok",
       "unit": "count",
-      "value": 1611.9415217260482
+      "value": 423.1735823671024
     },
     {
       "output": "reform/additional_rate_plus_1p/poverty/absolute_ahc/children",
       "period": 2026,
-      "reason": null,
-      "status": "ok",
+      "reason": "small_cell",
+      "status": "withheld",
       "unit": "count",
-      "value": 533.076476047607
+      "value": null
     },
     {
       "output": "reform/additional_rate_plus_1p/poverty/relative_bhc/all",
       "period": 2026,
-      "reason": null,
-      "status": "ok",
+      "reason": "small_cell",
+      "status": "withheld",
       "unit": "count",
-      "value": 201.97134998956403
+      "value": null
     },
     {
       "output": "reform/additional_rate_plus_1p/poverty/relative_bhc/children",
       "period": 2026,
-      "reason": null,
-      "status": "ok",
+      "reason": "small_cell",
+      "status": "withheld",
       "unit": "count",
-      "value": 203.9803235826132
+      "value": null
     },
     {
       "output": "reform/additional_rate_plus_1p/poverty/relative_ahc/all",
@@ -1169,15 +1169,15 @@
       "reason": null,
       "status": "ok",
       "unit": "count",
-      "value": 1064.9215816806104
+      "value": 1180.2612638577525
     },
     {
       "output": "reform/additional_rate_plus_1p/poverty/relative_ahc/children",
       "period": 2026,
-      "reason": null,
-      "status": "ok",
+      "reason": "small_cell",
+      "status": "withheld",
       "unit": "count",
-      "value": 420.27295052433317
+      "value": null
     },
     {
       "output": "reform/personal_allowance_plus_100/target/income_tax",
@@ -2310,7 +2310,7 @@
   "disclosure": {
     "min_source_households": 3,
     "policy": "source_household_small_cells",
-    "withheld_cells": 69
+    "withheld_cells": 68
   },
   "engine_bundle": {
     "bundle_id": "synthetic",
@@ -2363,8 +2363,8 @@
   },
   "format_version": 1,
   "kind": "release_history.measurement",
-  "measurement_id": "686a0a7314e9713cab8d5a78101134cea0d707a320931970951711b4836b54cf",
-  "panel_id": "af35ceddec5f1c3724605fdf2c5301f8c1e0953d4a166a1436cced4f787e4a65",
+  "measurement_id": "f251c2091f95bd78e20f972bac37807e5a7e77ab1415a477040b3bcb6f2f4874",
+  "panel_id": "742d599464411501c7afedf447e91ecafe43de31c9997ecfbdc5fce27dc33c6b",
   "periods": [
     {
       "label": "2026-27",
@@ -2379,21 +2379,27 @@
   "reforms": {
     "additional_rate_plus_1p": {
       "applied": {
+        "gov.hmrc.income_tax.rates.savings.additional": {
+          "2026-01-01.2026-12-31": 0.20800000000000002
+        },
         "gov.hmrc.income_tax.rates.uk[2].rate": {
           "2026-01-01.2026-12-31": 0.708
         }
       },
-      "definition_sha256": "9dbe1799502b490beaabe24f8ab60abd38b274b3b820f24e743f9868bfa8f2e0",
+      "definition_sha256": "59c317fe076f928706b10e17e1457302098402daebc9b0004480aa159435b5c8",
       "error": null,
       "status": "ok"
     },
     "basic_rate_plus_1p": {
       "applied": {
+        "gov.hmrc.income_tax.rates.savings.basic": {
+          "2026-01-01.2026-12-31": 0.22300000000000003
+        },
         "gov.hmrc.income_tax.rates.uk[0].rate": {
           "2026-01-01.2026-12-31": 0.942
         }
       },
-      "definition_sha256": "457783ef95056575e845888bac06c3722cc1e345fb9d16de3cd95954f98d8220",
+      "definition_sha256": "d906d0dad2dd9006781669028eeedebded805a8be96255f83c9c7b65bf934958",
       "error": null,
       "status": "ok"
     },
@@ -2419,11 +2425,14 @@
     },
     "higher_rate_plus_1p": {
       "applied": {
+        "gov.hmrc.income_tax.rates.savings.higher": {
+          "2026-01-01.2026-12-31": 0.388
+        },
         "gov.hmrc.income_tax.rates.uk[1].rate": {
           "2026-01-01.2026-12-31": 0.864
         }
       },
-      "definition_sha256": "8999c319692e9747b4ebadec2623a77056e26208def770eb7a94a498dc0ae400",
+      "definition_sha256": "30fa59acff882ab9ac45af2689547f390df60860036267efd950e1b4fca3a989",
       "error": null,
       "status": "ok"
     },

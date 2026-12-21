@@ -434,7 +434,7 @@
   },
   "country": "uk",
   "kind": "release_history.references_lock",
-  "references_sha256": "d3ee7ad4f183891e9d6d4c53f01240d7cd4c92cd0dbafa09f2d05a8ce005f1e7",
+  "references_sha256": "edc880695c5b4c58fd239d6da4d8bd6e0aa29d7d30b0ee5336469e36145b0a68",
   "reforms": {
     "additional_rate_plus_1p": {
       "basis": "post_behavioural",
@@ -445,6 +445,7 @@
         "publisher": "HM Revenue & Customs",
         "row": "Increase additional rate by 1p (yield)"
       },
+      "note": "HMRC's figure includes taxpayers' behavioural responses, which it calls particularly uncertain for additional rate taxpayers, and tax on carried interest. The model applies no such response, and it charges carried interest under capital gains tax, at rates this change does not move.",
       "output": "budgetary_impact",
       "registry": {
         "commit": "1a93ec236736",
@@ -464,6 +465,7 @@
         "publisher": "HM Revenue & Customs",
         "row": "Change basic rate by 1p"
       },
+      "note": "HMRC's figure includes taxpayers' behavioural responses (taxable income elasticities and tax-motivated incorporations). The model applies no such response.",
       "output": "budgetary_impact",
       "registry": {
         "commit": "1a93ec236736",
@@ -483,6 +485,7 @@
         "publisher": "HM Revenue & Customs",
         "row": "Increase subsequent child rate by £1 per week (cost)"
       },
+      "note": null,
       "output": "budgetary_impact",
       "registry": {
         "commit": "1a93ec236736",
@@ -494,7 +497,7 @@
       "status": "citation"
     },
     "employee_nics_main_rate_plus_1pp": {
-      "basis": null,
+      "basis": "post_behavioural",
       "citation": {
         "document": "Direct effects of illustrative tax changes (tax ready reckoner)",
         "edition": "June 2025",
@@ -502,6 +505,7 @@
         "publisher": "HM Revenue & Customs",
         "row": "Change Class 1 employee main rate by 1 percentage point"
       },
+      "note": "HMRC's figure includes behavioural effects where it judges them appropriate. The model applies no such response.",
       "output": "budgetary_impact",
       "registry": {
         "commit": "1a93ec236736",
@@ -521,6 +525,7 @@
         "publisher": "HM Revenue & Customs",
         "row": "Change higher rate by 1p"
       },
+      "note": "HMRC's figure includes taxpayers' behavioural responses (taxable income elasticities and tax-motivated incorporations). The model applies no such response.",
       "output": "budgetary_impact",
       "registry": {
         "commit": "1a93ec236736",
@@ -532,7 +537,7 @@
       "status": "citation"
     },
     "personal_allowance_plus_100": {
-      "basis": null,
+      "basis": "post_behavioural",
       "citation": {
         "document": "Direct effects of illustrative tax changes (tax ready reckoner)",
         "edition": "June 2025",
@@ -540,6 +545,7 @@
         "publisher": "HM Revenue & Customs",
         "row": "Change personal allowance by £100"
       },
+      "note": "HMRC's figure includes taxpayers' behavioural responses (taxable income elasticities and tax-motivated incorporations). The model applies no such response.",
       "output": "budgetary_impact",
       "registry": {
         "commit": "1a93ec236736",
@@ -559,6 +565,7 @@
         "publisher": "HM Revenue & Customs",
         "row": "Change standard rate by 1 percentage point (VAT)"
       },
+      "note": "PolicyEngine models VAT on household consumption only.",
       "output": "budgetary_impact",
       "registry": {
         "commit": "1a93ec236736",

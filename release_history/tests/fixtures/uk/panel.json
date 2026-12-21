@@ -254,6 +254,7 @@
     "reforms": [
       {
         "add": {
+          "gov.hmrc.income_tax.rates.savings.basic": 0.01,
           "gov.hmrc.income_tax.rates.uk[0].rate": 0.01
         },
         "id": "basic_rate_plus_1p",
@@ -263,6 +264,7 @@
       },
       {
         "add": {
+          "gov.hmrc.income_tax.rates.savings.higher": 0.01,
           "gov.hmrc.income_tax.rates.uk[1].rate": 0.01
         },
         "id": "higher_rate_plus_1p",
@@ -272,6 +274,7 @@
       },
       {
         "add": {
+          "gov.hmrc.income_tax.rates.savings.additional": 0.01,
           "gov.hmrc.income_tax.rates.uk[2].rate": 0.01
         },
         "id": "additional_rate_plus_1p",
@@ -353,7 +356,7 @@
   },
   "format_version": 1,
   "kind": "release_history.panel",
-  "panel_id": "af35ceddec5f1c3724605fdf2c5301f8c1e0953d4a166a1436cced4f787e4a65",
+  "panel_id": "742d599464411501c7afedf447e91ecafe43de31c9997ecfbdc5fce27dc33c6b",
   "panel_key": {
     "core": "policyengine-core==3.33.3",
     "country": "uk",
@@ -361,9 +364,9 @@
     "point_format_version": 1,
     "policyengine": "6.16.1",
     "producer_version": "1",
-    "spec_sha256": "22ce4922f89de8f7910d9af5c627e4857d510e8fbed343b8ca2fc58d9d6db787"
+    "spec_sha256": "45d8e91c3ee4afec14655bd2a0129e4fe28b67aae4394c0d52939f8ef12111db"
   },
   "point_format_version": 1,
   "producer_version": "1",
-  "spec_sha256": "22ce4922f89de8f7910d9af5c627e4857d510e8fbed343b8ca2fc58d9d6db787"
+  "spec_sha256": "45d8e91c3ee4afec14655bd2a0129e4fe28b67aae4394c0d52939f8ef12111db"
 }

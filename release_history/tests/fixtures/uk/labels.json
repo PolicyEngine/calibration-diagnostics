@@ -8,6 +8,7 @@
       "source": {
         "commit": "1a93ec236736",
         "id": "reckoner_202506__income_tax__increase_additional_rate_by_1p_yield",
+        "note": "plus the savings additional rate",
         "path": "data/uk/hmrc_reckoner_reforms.json",
         "repo": "PolicyEngine/policyengine-scorecard"
       }
@@ -17,6 +18,7 @@
       "source": {
         "commit": "1a93ec236736",
         "id": "reckoner_202506__income_tax__change_basic_rate_by_1p",
+        "note": "plus the savings basic rate",
         "path": "data/uk/hmrc_reckoner_reforms.json",
         "repo": "PolicyEngine/policyengine-scorecard"
       }
@@ -44,6 +46,7 @@
       "source": {
         "commit": "1a93ec236736",
         "id": "reckoner_202506__income_tax__change_higher_rate_by_1p",
+        "note": "plus the savings higher rate",
         "path": "data/uk/hmrc_reckoner_reforms.json",
         "repo": "PolicyEngine/policyengine-scorecard"
       }

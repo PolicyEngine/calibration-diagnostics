@@ -8,6 +8,8 @@
 # none: why there is no official figure.
 # sign: how an official figure maps onto PolicyEngine's sign (a cost is negative).
 # basis: forecast | outturn | post_behavioural | partial | approximation | mechanical.
+# note: where the figure sits in its source, and what it counts that the model's
+#   figure does not (or the reverse). It reaches the timeline with the basis.
 schema_version: 1
 country: uk
 chronicle:
@@ -92,28 +94,42 @@ baseline:
 # HMRC's ready reckoner is not in Chronicle yet, so the reforms carry citations.
 # The scorecard's registry row (registry.id) is the same mapping its UK reckoner
 # lane compares against.
+#
+# basis and note follow the notes HMRC prints on each row. Its income tax and
+# National Insurance figures include taxpayers' behavioural responses. The
+# model's figures do not: its labour supply elasticities are zero by default,
+# and its one default response is to capital gains tax changes. So these rows
+# differ from the model in level by construction: the movement between
+# releases is the comparable part, and a level needs its basis beside it.
 reforms:
   basic_rate_plus_1p:
     sign: 1
     basis: post_behavioural
+    note: &with_behaviour HMRC's figure includes taxpayers' behavioural responses (taxable income elasticities and tax-motivated incorporations). The model applies no such response.
     citation: &reckoner {publisher: HM Revenue & Customs, document: "Direct effects of illustrative tax changes (tax ready reckoner)", edition: June 2025, row: Change basic rate by 1p, period: 2026-27}
     registry: {repo: PolicyEngine/policyengine-scorecard, path: data/uk/hmrc_reckoner_reforms.json, commit: 1a93ec236736, id: reckoner_202506__income_tax__change_basic_rate_by_1p}
   higher_rate_plus_1p:
     sign: 1
     basis: post_behavioural
+    note: *with_behaviour
     citation: {<<: *reckoner, row: Change higher rate by 1p}
     registry: {repo: PolicyEngine/policyengine-scorecard, path: data/uk/hmrc_reckoner_reforms.json, commit: 1a93ec236736, id: reckoner_202506__income_tax__change_higher_rate_by_1p}
   additional_rate_plus_1p:
     sign: 1
     basis: post_behavioural
+    note: HMRC's figure includes taxpayers' behavioural responses, which it calls particularly uncertain for additional rate taxpayers, and tax on carried interest. The model applies no such response, and it charges carried interest under capital gains tax, at rates this change does not move.
     citation: {<<: *reckoner, row: Increase additional rate by 1p (yield)}
     registry: {repo: PolicyEngine/policyengine-scorecard, path: data/uk/hmrc_reckoner_reforms.json, commit: 1a93ec236736, id: reckoner_202506__income_tax__increase_additional_rate_by_1p_yield}
   personal_allowance_plus_100:
     sign: -1
+    basis: post_behavioural
+    note: *with_behaviour
     citation: {<<: *reckoner, row: Change personal allowance by £100}
     registry: {repo: PolicyEngine/policyengine-scorecard, path: data/uk/hmrc_reckoner_reforms.json, commit: 1a93ec236736, id: reckoner_202506__income_tax__change_personal_allowance_by_100}
   employee_nics_main_rate_plus_1pp:
     sign: 1
+    basis: post_behavioural
+    note: HMRC's figure includes behavioural effects where it judges them appropriate. The model applies no such response.
     citation: {<<: *reckoner, row: Change Class 1 employee main rate by 1 percentage point}
     registry: {repo: PolicyEngine/policyengine-scorecard, path: data/uk/hmrc_reckoner_reforms.json, commit: 1a93ec236736, id: reckoner_202506__national_insurance__change_class_1_employee_main_rate_by_1_percentage_point}
   child_benefit_subsequent_child_plus_1:
@@ -123,5 +139,6 @@ reforms:
   vat_standard_rate_plus_1pp:
     sign: 1
     basis: partial
+    note: PolicyEngine models VAT on household consumption only.
     citation: {<<: *reckoner, row: Change standard rate by 1 percentage point (VAT)}
     registry: {repo: PolicyEngine/policyengine-scorecard, path: data/uk/hmrc_reckoner_reforms.json, commit: 1a93ec236736, id: reckoner_202506__vat__change_standard_rate_by_1_percentage_point}

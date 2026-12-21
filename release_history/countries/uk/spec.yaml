@@ -11,7 +11,11 @@ release_repo: policyengine/populace-uk-private
 series:
   # Every build releases.json records under the national line. The June
   # populace-uk-2023 line is left out: a different base year, and its file
-  # carries no household_source_id for the disclosure count.
+  # carries no household_source_id for the disclosure count. The local-area
+  # line is left out too. If it is measured later, it is a series of its own,
+  # never a member of this list, and it starts at microcosm#1838: that change
+  # pooled three FRS years in the local line, so its builds before and after
+  # do not compare.
   releases: [microcosm-uk-2024-25-national]
   # The series starts at the 19 Oct 2026 cut, compared with each build's
   # published_at. The 2 Oct and 14 Oct cuts (published 4 and 15 Oct) number
@@ -85,28 +89,42 @@ baseline:
   # Mean household net income by income decile.
   - {id: household_net_income_mean, variable: household_net_income, stat: mean, entity: household, by: income_decile, unit: currency, kind: income}
 
-# The seven tax changes HMRC's ready reckoner costs (June 2025 edition), at its
+# Seven of the changes HMRC's ready reckoner costs (June 2025 edition), at its
 # own steps. Paths and deltas come from policyengine-scorecard's
 # data/uk/hmrc_reckoner_reforms.json at 1a93ec236736; VAT, which that registry
 # leaves unmapped, takes policyengine-uk's own path from
 # utils/aggregate_impact/standard_reforms.yaml. `add` puts the delta on the
 # model's own baseline value for each period, as the reckoner does.
+#
+# The three income tax rate reforms also move the savings rate of the same
+# band, which the registry does not name. In 2026-27 the law charges savings
+# income at the main rates across the UK, so HMRC's rows cover it.
+# policyengine-uk keeps the savings rates in a schedule of their own (they
+# differ from the main rates from April 2027), so a change to rates.uk alone
+# leaves savings income out.
+#
+# The reckoner's Class 1 employer rate row is not measured. HMRC's figure
+# leaves out the effects on earnings and profits, which depend on the assumed
+# incidence; the model's figure includes them, at the incidence it assumes
+# (all of it on pay, by default). A later addition sets that incidence under
+# variables.behaviour (gov.contrib.policyengine.employer_ni.*), which is part
+# of the panel id, so every point is tied to the incidence it used.
 reforms:
   - id: basic_rate_plus_1p
     label: Basic rate +1p
-    add: {"gov.hmrc.income_tax.rates.uk[0].rate": 0.01}
+    add: {"gov.hmrc.income_tax.rates.uk[0].rate": 0.01, gov.hmrc.income_tax.rates.savings.basic: 0.01}
     targets: [income_tax]
-    source: {repo: PolicyEngine/policyengine-scorecard, path: data/uk/hmrc_reckoner_reforms.json, commit: 1a93ec236736, id: reckoner_202506__income_tax__change_basic_rate_by_1p}
+    source: {repo: PolicyEngine/policyengine-scorecard, path: data/uk/hmrc_reckoner_reforms.json, commit: 1a93ec236736, id: reckoner_202506__income_tax__change_basic_rate_by_1p, note: plus the savings basic rate}
   - id: higher_rate_plus_1p
     label: Higher rate +1p
-    add: {"gov.hmrc.income_tax.rates.uk[1].rate": 0.01}
+    add: {"gov.hmrc.income_tax.rates.uk[1].rate": 0.01, gov.hmrc.income_tax.rates.savings.higher: 0.01}
     targets: [income_tax]
-    source: {repo: PolicyEngine/policyengine-scorecard, path: data/uk/hmrc_reckoner_reforms.json, commit: 1a93ec236736, id: reckoner_202506__income_tax__change_higher_rate_by_1p}
+    source: {repo: PolicyEngine/policyengine-scorecard, path: data/uk/hmrc_reckoner_reforms.json, commit: 1a93ec236736, id: reckoner_202506__income_tax__change_higher_rate_by_1p, note: plus the savings higher rate}
   - id: additional_rate_plus_1p
     label: Additional rate +1p
-    add: {"gov.hmrc.income_tax.rates.uk[2].rate": 0.01}
+    add: {"gov.hmrc.income_tax.rates.uk[2].rate": 0.01, gov.hmrc.income_tax.rates.savings.additional: 0.01}
     targets: [income_tax]
-    source: {repo: PolicyEngine/policyengine-scorecard, path: data/uk/hmrc_reckoner_reforms.json, commit: 1a93ec236736, id: reckoner_202506__income_tax__increase_additional_rate_by_1p_yield}
+    source: {repo: PolicyEngine/policyengine-scorecard, path: data/uk/hmrc_reckoner_reforms.json, commit: 1a93ec236736, id: reckoner_202506__income_tax__increase_additional_rate_by_1p_yield, note: plus the savings additional rate}
   - id: personal_allowance_plus_100
     label: Personal allowance +£100
     add: {gov.hmrc.income_tax.allowances.personal_allowance.amount: 100}

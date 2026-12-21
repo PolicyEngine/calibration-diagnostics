@@ -90,6 +90,20 @@ def test_resolution_sums_records_and_keeps_their_provenance(facts_file):
     assert not lock_is_current(references, lock)
 
 
+def test_a_note_reaches_the_lock_for_a_figure_and_for_a_citation(facts_file):
+    spec = parse_spec(fake_spec_dict())
+    references = references_for(
+        spec,
+        income_tax={"chronicle_records": ["pub.tables.income_tax.fy2026"], "note": "gross"},
+    )
+    references["reforms"]["tax_up"].update(basis="post_behavioural", note="with behaviour")
+    lock = resolve(spec, references, facts_file, None, resolved_at="t", check_digests=False)
+    assert lock["baseline"]["income_tax"]["note"] == "gross"
+    assert lock["reforms"]["tax_up"]["basis"] == "post_behavioural"
+    assert lock["reforms"]["tax_up"]["note"] == "with behaviour"
+    assert lock["reforms"]["benefit_up"]["note"] is None
+
+
 def test_an_ambiguous_record_set_is_refused(facts_file):
     spec = parse_spec(fake_spec_dict())
     references = references_for(
