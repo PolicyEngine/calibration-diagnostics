@@ -57,6 +57,20 @@ function timeOf(value: string | null | undefined): number {
 }
 
 /**
+ * Staged builds newest first, by staged time, then by run ID; a time that
+ * doesn't parse sorts last, so the order is the same wherever it is used.
+ */
+export function newestStagedFirst(
+  left: Pick<StagedBundleListEntry, "run_id" | "staged_at">,
+  right: Pick<StagedBundleListEntry, "run_id" | "staged_at">,
+): number {
+  const leftTime = timeOf(left.staged_at);
+  const rightTime = timeOf(right.staged_at);
+  if (leftTime !== rightTime) return leftTime < rightTime ? 1 : -1;
+  return right.run_id.localeCompare(left.run_id);
+}
+
+/**
  * The Candidate tab's entries, newest first: each run, in the order the run
  * list gives it, with the staged build of the same ID; and each staged build
  * without a run, placed among them by its staged time, a run by its last
@@ -71,10 +85,7 @@ export function stagingCandidateEntries<Run extends CandidateRun>(
   const stagedById = new Map(stagedBundles.map((bundle) => [bundle.run_id, bundle]));
   const alone = stagedBundles
     .filter((bundle) => !runIds.has(bundle.run_id))
-    .sort(
-      (left, right) =>
-        timeOf(right.staged_at) - timeOf(left.staged_at) || right.run_id.localeCompare(left.run_id),
-    );
+    .sort(newestStagedFirst);
   const entries: StagingCandidateEntry<Run>[] = [];
   let next = 0;
   for (const run of runs) {

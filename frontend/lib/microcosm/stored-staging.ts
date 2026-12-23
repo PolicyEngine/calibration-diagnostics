@@ -72,9 +72,10 @@ import {
   stagingTreeEntry,
   StoredCopyMissingError,
 } from "@/lib/microcosm/collector-store";
-import type {
-  StagedBundleDetail,
-  StagedBundleListEntry,
+import {
+  newestStagedFirst,
+  type StagedBundleDetail,
+  type StagedBundleListEntry,
 } from "@/lib/microcosm/staging-candidates";
 import { parseVerificationResult } from "@/lib/microcosm/verification-result";
 
@@ -170,7 +171,11 @@ function noCopiesDetail(country: MicrocosmCountry): string {
 
 /** The country's copied runs by run ID, without removed ones; empty when the store holds no copies. */
 async function copiedRunRecords(country: MicrocosmCountry): Promise<Map<string, StagingRunRecord>> {
-  const index = await copiedRunIndex(country);
+  return runRecordsOf(await copiedRunIndex(country));
+}
+
+/** An index's copied runs by run ID, without removed ones. */
+function runRecordsOf(index: StagingRunFilesIndex | null): Map<string, StagingRunRecord> {
   return new Map(
     Object.values(index?.runs ?? {})
       .filter((record) => !record.removedAt)
@@ -198,6 +203,19 @@ function listedRunIds(index: StagingRunFilesIndex | null): Set<string> {
       .filter((record) => !record.removedAt && record.problem === null)
       .map((record) => record.runId),
   );
+}
+
+/**
+ * The copied run whose documents are a candidate's run: one not removed.
+ * When a staged build has the same ID, only a run the Candidate list shows,
+ * so the staged build's `has_run` is false exactly when the answer holds no
+ * run documents; a refused run's documents are never read for it.
+ */
+function candidateRunRecord(index: StagingRunFilesIndex | null, runId: string): StagingRunRecord | null {
+  const record = index && Object.hasOwn(index.runs, runId) ? index.runs[runId] : null;
+  if (!record || record.removedAt) return null;
+  if (record.problem !== null && copiedStagedBundles(index).has(runId)) return null;
+  return record;
 }
 
 /** A staged build as the run list gives it, from the collector's summary. */
@@ -267,10 +285,11 @@ async function stagedBundleDetail(
 interface StagedBundleSource {
   record: StagedBundleRecord;
   /**
-   * The SHA-256 the bundle's staged manifest lists for its calibration
-   * diagnostics; null when it lists none, or the collector recorded a problem.
+   * Reads, once, the SHA-256 the bundle's staged manifest lists for its
+   * calibration diagnostics; null when it lists none, the collector
+   * recorded a problem, or the copy of the staged manifest can't be read.
    */
-  declaredSha256: string | null;
+  declaredSha256: () => Promise<string | null>;
 }
 
 /** The SHA-256 a staged build's copied staged manifest lists for its diagnostics. */
@@ -303,17 +322,28 @@ async function readCandidateSources(
   names?: readonly StagingRunFileName[],
 ): Promise<CandidateSources> {
   const index = await copiedRunIndex(country);
-  const record = index && Object.hasOwn(index.runs, runId) ? index.runs[runId] : null;
-  const documents = record && !record.removedAt ? await copiedRunDocuments(record, names) : null;
-  return { documents, staged: documents ? null : await stagedBundleSource(index, runId) };
+  const record = candidateRunRecord(index, runId);
+  const documents = record ? await copiedRunDocuments(record, names) : null;
+  return { documents, staged: documents ? null : stagedBundleSource(index, runId) };
 }
 
-async function stagedBundleSource(
+// The staged manifest copy is read only once a stored tree is found for the
+// candidate, and a copy that can't be read leaves the candidate without
+// calibration rather than failing its answer.
+function stagedBundleSource(
   index: StagingRunFilesIndex | null,
   runId: string,
-): Promise<StagedBundleSource | null> {
+): StagedBundleSource | null {
   const record = copiedStagedBundles(index).get(runId);
-  return record ? { record, declaredSha256: await stagedBundleDeclaredDiagnostics(record) } : null;
+  if (!record) return null;
+  let declared: Promise<string | null> | null = null;
+  return {
+    record,
+    declaredSha256: () => {
+      if (!declared) declared = stagedBundleDeclaredDiagnostics(record).catch(() => null);
+      return declared;
+    },
+  };
 }
 
 // `reform_validation.json` stands for the run's reform validation, wherever
@@ -489,11 +519,7 @@ export async function loadStoredStagingRuns(_revalidate: number, country: Microc
     // Newest first, by when each was staged.
     staged_bundles: [...copiedStagedBundles(index).values()]
       .map((record) => stagedBundleListEntry(record, runIds.has(record.runId)))
-      .sort(
-        (left, right) =>
-          Date.parse(right.staged_at) - Date.parse(left.staged_at) ||
-          right.run_id.localeCompare(left.run_id),
-      ),
+      .sort(newestStagedFirst),
   };
 }
 
@@ -558,19 +584,18 @@ function stagedBundleRepositories(country: MicrocosmCountry): Set<string> {
  * with diagnostics. Without a current copy of the run, a staged build of the
  * same ID gives its tree, with the diagnostics its staged manifest lists.
  */
-function stagingTreeSource(
+async function stagingTreeSource(
   sources: CandidateSources,
   manifest: CalibrationTreeManifest,
   country: MicrocosmCountry,
   runId: string,
-): StagingTreeSource | null {
+): Promise<StagingTreeSource | null> {
   const entry = stagingTreeEntry(manifest, country, runId);
   if (!entry) return null;
   const { documents, staged } = sources;
   if (!documents) {
-    return staged?.declaredSha256
-      ? { entry, fromRunFolder: false, declaredSha256: staged.declaredSha256 }
-      : null;
+    const declaredSha256 = staged ? await staged.declaredSha256() : null;
+    return declaredSha256 ? { entry, fromRunFolder: false, declaredSha256 } : null;
   }
   const runManifest = documents.runManifest;
   if (!isStructuredStagingDocument(runManifest)) {
@@ -624,7 +649,7 @@ async function calibrationFromStore(
   manifest?: CalibrationTreeManifest,
 ): Promise<Calibration | null> {
   const treeManifest = manifest ?? (await readStoreManifest()).manifest;
-  const source = stagingTreeSource(sources, treeManifest, country, runId);
+  const source = await stagingTreeSource(sources, treeManifest, country, runId);
   if (!source) return null;
   const { documents } = sources;
   const staged = documents ? null : sources.staged?.record ?? null;
@@ -734,12 +759,12 @@ export async function loadStoredStagingRun(
       staged_bundle: null,
     };
   }
-  const record = Object.hasOwn(index.runs, runId) ? index.runs[runId] : null;
-  const documents = record && !record.removedAt ? await copiedRunDocuments(record) : null;
+  const record = candidateRunRecord(index, runId);
+  const documents = record ? await copiedRunDocuments(record) : null;
   const stagedRecord = copiedStagedBundles(index).get(runId) ?? null;
   const sources: CandidateSources = {
     documents,
-    staged: documents ? null : await stagedBundleSource(index, runId),
+    staged: documents ? null : stagedBundleSource(index, runId),
   };
   const [calibration, stagedBundle] = await Promise.all([
     calibrationFromStore(country, runId, sources),
@@ -936,9 +961,11 @@ async function storedBaselineReleases(
 async function storedRunPipelineId(
   runId: string,
   country: MicrocosmCountry,
+  index?: StagingRunFilesIndex | null,
 ): Promise<string | null> {
   assertSafeReleaseId(runId, "run");
-  const record = (await copiedRunRecords(country)).get(runId);
+  const records = index === undefined ? await copiedRunRecords(country) : runRecordsOf(index);
+  const record = records.get(runId);
   const manifest = record
     ? stagingJsonObjectOrNull(await readCopiedJson(record, "run_manifest.json"))
     : null;
@@ -963,10 +990,11 @@ export interface StagedBuildComparisonRelease {
  * release, and a release the record gives no current build.
  */
 async function stagedBuildComparisonRelease(
+  index: StagingRunFilesIndex | null,
   runId: string,
   country: MicrocosmCountry,
 ): Promise<StagedBuildComparisonRelease | null> {
-  const release = copiedStagedBundles(await copiedRunIndex(country)).get(runId)?.summary.release;
+  const release = copiedStagedBundles(index).get(runId)?.summary.release;
   if (!release) return null;
   const current = (await loadStoredCurrentBuilds(country)).find((entry) => entry.release === release);
   return current
@@ -988,10 +1016,13 @@ export async function resolveStoredStagingComparisonRelease(
   runId: string,
   country: MicrocosmCountry,
 ): Promise<StagingComparisonRelease> {
-  const stagedBuildRelease = await stagedBuildComparisonRelease(runId, country);
+  // The country's index, read once for both rules.
+  const index = await copiedRunIndex(country);
+  const stagedBuildRelease = await stagedBuildComparisonRelease(index, runId, country);
   if (stagedBuildRelease) return stagedBuildRelease;
   return resolveStagingComparisonRelease(runId, country, {
-    runPipelineId: storedRunPipelineId,
+    runPipelineId: (candidateId, target) =>
+      storedRunPipelineId(candidateId, target, target === country ? index : undefined),
     currentReleaseId: async (target) =>
       (await loadStoredPointerReleaseId(300, target)).release_id,
     newestLocalAreaReleaseId: async (target) => {
@@ -1016,7 +1047,7 @@ async function targetChangeCandidate(country: MicrocosmCountry, runId: string) {
     readStoreManifest(),
     readCandidateSources(country, runId, CALIBRATION_DOCUMENTS),
   ]);
-  const source = stagingTreeSource(sources, manifest, country, runId);
+  const source = await stagingTreeSource(sources, manifest, country, runId);
   return {
     // The tree and the diagnostics the run declares for it.
     tree: source

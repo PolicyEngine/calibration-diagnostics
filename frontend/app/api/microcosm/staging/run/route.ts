@@ -62,9 +62,10 @@ function calibrationEpoch(value: unknown): CalibrationEpoch | null {
   };
 }
 
-// A staged build whose ID no copied run has.
+// A staged build the Candidate list shows without a run: its answer holds
+// no run documents, so there is no run state to ask the collector for.
 function stagedBuildWithoutRun(detail: StagingRunAnswer): boolean {
-  return detail.staged_bundle != null && detail.progress == null && detail.run_manifest == null;
+  return detail.staged_bundle?.has_run === false;
 }
 
 // The state the run's Hugging Face copy records: its progress document, or

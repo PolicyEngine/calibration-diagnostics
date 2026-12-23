@@ -60,6 +60,7 @@ import {
   type VerificationGroupChecks,
 } from "@/lib/microcosm/staging-candidates";
 import { stagingRunForCountry, withStagingRun } from "@/lib/microcosm/staging-run-url";
+import type { VerificationGroupMode } from "@policyengine/calibration-tree/staging-run-files";
 
 type LossKind = "normalized_target_loss" | "raw_optimizer_objective" | undefined;
 
@@ -367,13 +368,13 @@ function timeWithAgo(value: string | null | undefined, zone: ViewerZone | null):
 
 // How far a time is from now: "3d ago" before it, "in 27d" after it.
 function relativeLabel(value: string | null | undefined): string {
-  const t = value ? new Date(value).valueOf() : NaN;
-  if (!Number.isFinite(t)) return "";
-  const mins = Math.round((t - Date.now()) / 60000);
-  if (mins <= 0) return agoLabel(value);
-  if (mins < 60) return `in ${mins}m`;
-  if (mins < 60 * 48) return `in ${Math.round(mins / 60)}h`;
-  return `in ${Math.round(mins / 60 / 24)}d`;
+  const time = value ? new Date(value).valueOf() : NaN;
+  if (!Number.isFinite(time)) return "";
+  const minutes = Math.round((time - Date.now()) / 60000);
+  if (minutes <= 0) return agoLabel(value);
+  if (minutes < 60) return `in ${minutes}m`;
+  if (minutes < 60 * 48) return `in ${Math.round(minutes / 60)}h`;
+  return `in ${Math.round(minutes / 60 / 24)}d`;
 }
 
 // A future time, such as when a staged build may be deleted, in the viewer's
@@ -383,7 +384,7 @@ function timeWithRelative(value: string | null | undefined, zone: ViewerZone | n
   return `${shortDateTime(value, zone, { zoneName: true })}${relative ? ` · ${relative}` : ""}`;
 }
 
-const GROUP_MODE_LABEL: Record<string, string> = {
+const GROUP_MODE_LABEL: Record<VerificationGroupMode, string> = {
   enforce: "Enforce",
   report: "Report",
   skip: "Skip",
@@ -404,11 +405,9 @@ function groupChecksLabel(checks: VerificationGroupChecks): string {
 // A staged build without a run: the selected entry has a staged build and no
 // copy of a run's documents.
 export function isStagedBuildWithoutRun(run: {
-  staged_bundle?: unknown;
-  progress?: unknown;
-  run_manifest?: unknown;
+  staged_bundle?: Pick<MicrocosmStagedBundleDetail, "has_run"> | null;
 }): boolean {
-  return run.staged_bundle != null && run.progress == null && run.run_manifest == null;
+  return run.staged_bundle?.has_run === false;
 }
 
 // The selected staged build's rows: its verdict, and its report's release,
@@ -441,11 +440,11 @@ function StagedBundleRows({
             <>
               <OverviewRow
                 label="Build checks"
-                value={GROUP_MODE_LABEL[stagedBundle.modes.build] ?? stagedBundle.modes.build}
+                value={GROUP_MODE_LABEL[stagedBundle.modes.build]}
               />
               <OverviewRow
                 label="Promotion checks"
-                value={GROUP_MODE_LABEL[stagedBundle.modes.promotion] ?? stagedBundle.modes.promotion}
+                value={GROUP_MODE_LABEL[stagedBundle.modes.promotion]}
               />
             </>
           )}
@@ -576,8 +575,8 @@ export function CandidateOverview({
   zone: ViewerZone | null;
   stagedBundle?: MicrocosmStagedBundleDetail | null;
 }) {
-  // The route gives a staged build without a run no state.
-  const withoutRun = stagedBundle != null && !stagedBundle.has_run && state == null;
+  // A staged build without a run has no run rows: the route gives it no state.
+  const withoutRun = isStagedBuildWithoutRun({ staged_bundle: stagedBundle });
   const currentStatus = state
     ? formatCandidateCurrentStatus(state)
     : formatStagingCurrentStatus(progress);
