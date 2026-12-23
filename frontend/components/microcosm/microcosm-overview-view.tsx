@@ -252,6 +252,11 @@ export function MicrocosmVerificationCard({ data }: { data: MicrocosmResponse })
       { label: "Previous current build", value: promotion.previous_current ?? "None" },
       { label: "Forced reason", value: promotion.forced_reason ?? "None" },
     );
+  } else if (data.promotion_problem) {
+    rows.push(
+      { label: "Change", value: "Unreadable promotion record" },
+      { label: "Promotion problem", value: data.promotion_problem },
+    );
   }
   return (
     <SectionCard title="Verification">

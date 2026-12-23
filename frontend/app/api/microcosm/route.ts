@@ -49,7 +49,12 @@ export function createMicrocosmHandler(
       const currentRelease = requested?.current ? requested.release : null;
       const result = location
         ? await dependencies.loadBuildResult(country, location)
-        : { verification: null, verification_problem: null, promotion: null };
+        : {
+            verification: null,
+            verification_problem: null,
+            promotion: null,
+            promotion_problem: null,
+          };
       const calibration = latestMicrocosmCalibrationSummary(cal);
       const highlights = latestMicrocosmCalibrationHighlights(cal, 15);
       const prefix = `releases/${cal.release_directory ?? cal.release_id}`;
@@ -103,6 +108,7 @@ export function createMicrocosmHandler(
           verification: result.verification,
           verification_problem: result.verification_problem,
           promotion: result.promotion,
+          promotion_problem: result.promotion_problem,
           calibration,
           highlights,
         }),

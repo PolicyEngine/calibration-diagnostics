@@ -16,9 +16,9 @@ Hugging Face commits. The
 calibration explorer instead downloads a precomputed tree bundle from private
 Vercel Blob storage through a public, same-origin Next.js API route. It renders
 the roots first and then loads deeper hierarchy levels in increasing depth
-order. A dashboard-owned manifest maps `latest` to an immutable release and
-commit. There is no committed data snapshot; the Next.js route handlers are the
-dashboard API layer.
+order. Each release's current build is the one the collector's copy of the
+country's `releases.json` names, read on every request. There is no committed
+data snapshot; the Next.js route handlers are the dashboard API layer.
 
 ## What it shows
 
@@ -78,10 +78,10 @@ returns HTTP 404 with `{"error": "country_not_configured", "requested_country",
 | Endpoint | Purpose |
 |---|---|
 | `GET /api/microcosm/releases` | List published releases (newest first) and each release's current build (`current_builds`, the default release's first) |
-| `GET /api/microcosm?release=<id>` | Published-release summary, with the build's verification result (`verification`) and how it last became current (`promotion`). `release` is a release name (that release's current build), a build ID, or empty (the default release's current build) |
+| `GET /api/microcosm?release=<id>` | Published-release summary, with the build's verification result (`verification`) and how it last became current (`promotion`); a stored report or promotion record that can't be read is named in `verification_problem` or `promotion_problem` instead. `release` is a release name (that release's current build), a build ID, or empty (the default release's current build) |
 | `GET /api/microcosm/tree?country=<code>&release=<id>&part=<part>` | Redirect to an exact build artifact ID and stream one immutable tree-bundle part |
 | `GET /api/microcosm/tree-manifest?country=<code>` | List the country's stored release and finalized-staging builds |
-| `GET /api/microcosm/parent-build?country=<code>&release=<id>` | For one release build (`release_id`; a missing release or `latest` is refused with 400): the build whose calibration it inherits (`parent_build_id`) and that build's staging run (`staging_run_id`), from the `parent_build_manifest.json` in its folder at its pinned commit; both null when the folder has none |
+| `GET /api/microcosm/parent-build?country=<code>&release=<id>` | For one release build (`release_id`; a missing release or `latest` is refused with 400): the build whose calibration it inherits (`parent_build_id`) and that build's staging run (`staging_run_id`), from the `parent_build_manifest.json` in its folder at its pinned commit; both null when the folder has none. A release name is its current build, whose answer is not cached |
 | `GET /api/microcosm/comparison-tree?country=<code>&a=<build>&b=<build>&mode=reported\|shared&part=<part>` | Build an ordered pair once when absent, then stream its immutable comparison-tree parts |
 | `GET /api/microcosm/target-diagnostics?release=<id>&...` | Faceted per-target diagnostics for a published release |
 | `GET /api/microcosm/target-investigation?target=<id>&release=<id>` | Copyable investigation packet for one published target: fit evidence, chronicle metadata, artifact paths, repo searches, and next checks |

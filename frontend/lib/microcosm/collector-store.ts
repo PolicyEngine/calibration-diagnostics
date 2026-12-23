@@ -469,13 +469,20 @@ export interface StoredBuildResult {
   /** Why the stored report can't be shown; null when it can, or when there is none. */
   verification_problem: string | null;
   promotion: StoredPromotion | null;
+  /** Why the stored promotion record can't be shown; null when it can, or when there is none. */
+  promotion_problem: string | null;
+}
+
+function readProblem(fileName: string, error: unknown): string {
+  return `${fileName} could not be read: ${error instanceof Error ? error.message : String(error)}`;
 }
 
 /**
  * The verification result and promotion record of the build a page shows,
  * read on each request, apart from the calibration's cache, so a report or
- * record written after the build was first opened is shown. A report that
- * can't be read or breaks its rules is named in `verification_problem`.
+ * record written after the build was first opened is shown. A report or a
+ * record that can't be read or breaks its rules is named in
+ * `verification_problem` or `promotion_problem`; neither fails the page.
  */
 export async function loadStoredBuildResult(
   country: MicrocosmCountry,
@@ -487,9 +494,7 @@ export async function loadStoredBuildResult(
       (copy) => (copy ? parseVerificationResult(copy.payload) : null),
       (error: unknown) => ({
         result: null,
-        problem: `${CALIBRATION_TREE_SOURCE_FILE_NAMES.verificationReport} could not be read: ${
-          error instanceof Error ? error.message : String(error)
-        }`,
+        problem: readProblem(CALIBRATION_TREE_SOURCE_FILE_NAMES.verificationReport, error),
       }),
     ),
     folder
@@ -498,20 +503,28 @@ export async function loadStoredBuildResult(
           release: folder.release,
           build: folder.build,
           client: collectorStoreBlob,
-        })
-      : null,
+        }).then(
+          (stored) => ({ stored, problem: null }),
+          (error: unknown) => ({
+            stored: null,
+            problem: readProblem("Promotion record", error),
+          }),
+        )
+      : { stored: null, problem: null },
   ]);
+  const promotion = record.stored;
   return {
     verification: report?.result ?? null,
     verification_problem: report?.problem ?? null,
-    promotion: record
+    promotion: promotion
       ? {
-          change: record.promotion.change,
-          accepted_at: record.acceptedAt,
-          previous_current: record.promotion.previous_current,
-          forced_reason: record.promotion.forced_reason,
+          change: promotion.promotion.change,
+          accepted_at: promotion.acceptedAt,
+          previous_current: promotion.promotion.previous_current,
+          forced_reason: promotion.promotion.forced_reason,
         }
       : null,
+    promotion_problem: record.problem,
   };
 }
 

@@ -476,6 +476,8 @@ export interface MicrocosmResponse {
   /** Why the stored verification report can't be shown; null when it can. */
   verification_problem?: string | null;
   promotion?: MicrocosmPromotion | null;
+  /** Why the stored promotion record can't be shown. */
+  promotion_problem?: string | null;
   calibration: MicrocosmCalibration;
   highlights: {
     worst_fit: MicrocosmTargetRow[];

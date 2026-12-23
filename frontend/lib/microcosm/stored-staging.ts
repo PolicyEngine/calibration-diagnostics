@@ -805,9 +805,10 @@ export async function loadStoredStagingTargetChangeDataset(
     targetChangeCandidate(country, runId),
     requestedBuildFolderId(country, releaseId),
   ]);
+  const cacheKey = `${country}:${runId}:${candidate.tree}:${requested.id}`;
   const dataset = await remember(
     targetChangeCache,
-    `${country}:${runId}:${candidate.tree}:${requested.id}`,
+    cacheKey,
     candidate.ttlSeconds,
     async () => {
       const [release, staging] = await Promise.all([
@@ -817,7 +818,7 @@ export async function loadStoredStagingTargetChangeDataset(
       return staging ? buildTargetChangeDataset(release, staging) : null;
     },
   );
-  if (!dataset) targetChangeCache.delete(`${country}:${runId}:${candidate.tree}:${releaseId}`);
+  if (!dataset) targetChangeCache.delete(cacheKey);
   return dataset;
 }
 

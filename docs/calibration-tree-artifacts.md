@@ -291,11 +291,12 @@ revision). No country registration names the layout.
   store doesn't hold yet is shown as "No stored calibration tree yet".
 - Entries published from tags or release folders stay in the manifest and
   stay readable by their ids. The collector does not rebuild them, and the
-  picker no longer lists them. The one exception is the dashboard's latest
-  release: until the collector makes the record's current build the latest
-  release, the latest release is still such an entry, and the picker keeps
-  it listed as the default dataset. The deployment's pre-promotion check
-  requires the default release's current build to be listed.
+  picker no longer lists them.
+- The deployment check, run before and after promotion, requires the default
+  release's current build to be listed. While the store holds no tree for that
+  build, it requires the release inventory to name the build in
+  `current_builds` as the default release's current build without a stored
+  tree instead.
 - The release picker lists every build `releases.json` names, dated by
   `published_at`, with its release's role (the default release is the
   default dataset; Microcosm's roles are `national` and `local_area`) and its

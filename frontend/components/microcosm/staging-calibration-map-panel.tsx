@@ -54,7 +54,13 @@ function BuildSelect({
         onChange={(event) => onChange(event.target.value)}
         className="min-w-0 flex-1 rounded-md border border-border bg-background px-2 py-1.5 text-foreground"
       >
-        {liveLabel ? <option value="">{liveLabel}</option> : null}
+        {liveLabel ? (
+          <option value="">{liveLabel}</option>
+        ) : value === "" ? (
+          <option value="" disabled>
+            No build
+          </option>
+        ) : null}
         {builds.map((build) => (
           <option key={build.buildArtifactId} value={build.buildArtifactId}>
             {buildLabel(build)}
@@ -166,6 +172,10 @@ export function StagingCalibrationMapPanel({
     defaultCurrentBuildArtifactId: releases?.current_builds?.find((build) => build.is_default)
       ?.build_artifact_id,
     comparisonReleaseId,
+    comparisonFailed:
+      !comparisonLoading &&
+      !comparisonReleaseId &&
+      (comparisonError != null || comparisonDetail != null),
     candidateBuildArtifactId: selectedRunBuild?.buildArtifactId,
   });
   // The comparison view names a From build the user picked by its date and

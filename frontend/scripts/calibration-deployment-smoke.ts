@@ -164,7 +164,7 @@ export async function verifyCalibrationDeployment(
     if (!hasCapability(country, "calibration")) continue;
     // 409: the default release's current build has no stored tree yet, which
     // passes only when the inventory names that build as that current build.
-    const summary = await requestJson(
+    let summary = await requestJson(
       options,
       "",
       country,
@@ -180,28 +180,30 @@ export async function verifyCalibrationDeployment(
         "release inventory",
       );
       const currentBuilds = inventory.current_builds;
+      const current = Array.isArray(currentBuilds)
+        ? currentBuilds
+            .map((entry: unknown) => record(entry, `${country} release inventory current build`))
+            .find((entry) => entry.release_id === releaseId && entry.is_default === true)
+        : undefined;
       if (
         summary.country !== country ||
         inventory.default_release_id !== releaseId ||
         inventory.latest_release_id !== releaseId ||
-        !Array.isArray(currentBuilds) ||
-        !currentBuilds.some((entry: unknown) => {
-          const current = record(entry, `${country} release inventory current build`);
-          return (
-            current.release_id === releaseId &&
-            current.is_default === true &&
-            current.build_artifact_id === null
-          );
-        })
+        !current
       ) {
         throw new Error(
           `${country} release inventory does not name ${releaseId}, whose tree isn't stored yet, ` +
             "as its default release's current build.",
         );
       }
-      const stagingChecked = await verifyStaging(options, country);
-      receipts.push({ country, releaseId, stagingChecked, treeStored: false });
-      continue;
+      if (current.build_artifact_id === null) {
+        const stagingChecked = await verifyStaging(options, country);
+        receipts.push({ country, releaseId, stagingChecked, treeStored: false });
+        continue;
+      }
+      // The collector stored the tree between the two requests: check the
+      // build as a stored one.
+      summary = await requestJson(options, "", country, "calibration summary");
     }
     const calibration = record(
       summary.calibration,

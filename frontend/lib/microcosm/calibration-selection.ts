@@ -53,6 +53,12 @@ export interface ComparisonMapBuildSources {
   defaultCurrentBuildArtifactId: string | null | undefined;
   /** The release `/microcosm/staging/compare` names; undefined until it responds. */
   comparisonReleaseId: string | undefined;
+  /**
+   * `/microcosm/staging/compare` answered without naming a build, such as a
+   * local-area candidate whose local-area release's current build has no
+   * stored tree: "From" then has no default.
+   */
+  comparisonFailed?: boolean;
   /** The selected staging run's published build, when it has one. */
   candidateBuildArtifactId: string | undefined;
 }
@@ -67,7 +73,9 @@ export interface ComparisonMapBuildSources {
  * Without picks:
  *
  * - "From" is the published build of the comparison's release, otherwise the
- *   default release's current build, otherwise the newest build;
+ *   default release's current build, otherwise the newest build; once the
+ *   comparison has failed, none, so the default release's build never stands
+ *   in for the build the candidate should be compared with;
  * - "To" is the selected run's published build, otherwise the live candidate.
  */
 export function comparisonMapBuilds(
@@ -82,10 +90,12 @@ export function comparisonMapBuilds(
         (build) => build.kind === "release" && build.releaseId === sources.comparisonReleaseId,
       )
     : undefined;
-  const defaultFrom = comparisonBuild?.buildArtifactId ??
-    sources.defaultCurrentBuildArtifactId ??
-    sources.builds[0]?.buildArtifactId ??
-    "";
+  const defaultFrom = sources.comparisonFailed
+    ? ""
+    : comparisonBuild?.buildArtifactId ??
+      sources.defaultCurrentBuildArtifactId ??
+      sources.builds[0]?.buildArtifactId ??
+      "";
   return {
     from: isPublished(picks.from) ? picks.from : defaultFrom,
     to: picks.to === "" || isPublished(picks.to)

@@ -11,9 +11,12 @@ import {
 import { isReleaseId } from "@policyengine/calibration-tree/calibration-release-locator";
 import { CountryNotConfiguredError } from "@policyengine/calibration-tree/countries";
 import { isBuildFolderId } from "@policyengine/calibration-tree/release-record";
+import { CURRENT_BUILD_NOT_STORED_STATUS } from "@/lib/microcosm/current-build-state";
 import {
+  CurrentBuildNotStoredError,
   loadStoredParentBuildManifest,
   resolveStoredRelease,
+  StoredReleaseNotFoundError,
 } from "@/lib/microcosm/collector-store";
 
 export const runtime = "nodejs";
@@ -23,7 +26,9 @@ export const dynamic = "force-dynamic";
 export const maxDuration = 300;
 
 // The file is the store's copy of the one the build was published with,
-// whose bytes never change, so the CDN keeps the answer for an hour.
+// whose bytes never change, so the CDN keeps the answer for an hour. A
+// release name follows its current build, which a promotion changes, so its
+// answer is not kept.
 const ANSWER_CACHE_HEADERS = {
   "Cache-Control": "public, max-age=0, must-revalidate",
   "Vercel-CDN-Cache-Control": "public, max-age=3600, stale-if-error=86400",
@@ -68,8 +73,15 @@ export function createParentBuildHandler(
       if (error instanceof CountryNotConfiguredError) {
         return countryNotConfiguredResponse(error);
       }
+      if (error instanceof CurrentBuildNotStoredError) {
+        return NextResponse.json(error.body(), {
+          status: CURRENT_BUILD_NOT_STORED_STATUS,
+          headers: NO_STORE,
+        });
+      }
       const missing =
-        error instanceof Error && error.message.startsWith("No matching calibration build");
+        error instanceof StoredReleaseNotFoundError ||
+        (error instanceof Error && error.message.startsWith("No matching calibration build"));
       if (!missing) console.error("Calibration release resolution failed:", error);
       return NextResponse.json(
         {
@@ -87,7 +99,9 @@ export function createParentBuildHandler(
         release_id: location.releaseId,
         ...parentBuildFromManifest(manifest),
       };
-      return NextResponse.json(body, { headers: ANSWER_CACHE_HEADERS });
+      return NextResponse.json(body, {
+        headers: location.releaseId === release ? ANSWER_CACHE_HEADERS : NO_STORE,
+      });
     } catch (error) {
       console.error("Parent build manifest read failed:", error);
       return NextResponse.json(

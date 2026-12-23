@@ -561,7 +561,10 @@ summary's release, with calibration. A country whose default release's current b
 no stored calibration tree yet passes when its summary answers HTTP 409
 `current_build_not_stored` for that build and the inventory names the same build as its
 default and latest release and lists it in `current_builds` as the default release's
-current build with no stored tree (`build_artifact_id` null). For each country with the `staging` capability
+current build with no stored tree (`build_artifact_id` null). If the inventory instead
+lists that build with a stored tree, because the collector stored it between the two
+requests, the check requests the summary again and applies the stored build's
+conditions. For each country with the `staging` capability
 (the US and the UK), it requires the staging inventory to report `available: true` with
 a list of runs; an HTTP 200 alone does not qualify staging. It then requires an
 unregistered two-letter country code to be refused as not configured (HTTP 404), never

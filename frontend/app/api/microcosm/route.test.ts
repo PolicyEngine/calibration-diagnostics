@@ -57,6 +57,7 @@ function handler(calls: MicrocosmCountry[] = []) {
       verification: null,
       verification_problem: null,
       promotion: null,
+      promotion_problem: null,
     }),
   });
 }
