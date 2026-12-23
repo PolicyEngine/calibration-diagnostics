@@ -72,10 +72,11 @@ export interface ComparisonMapBuildSources {
  * the comparison names it. A pick that is not a published build is ignored.
  * Without picks:
  *
- * - "From" is the published build of the comparison's release, otherwise the
- *   default release's current build, otherwise the newest build; once the
- *   comparison has failed, none, so the default release's build never stands
- *   in for the build the candidate should be compared with;
+ * - "From" is the published build the comparison names, or none while the
+ *   build list doesn't hold it, and none once the comparison has failed, so
+ *   the default release's build never stands in for the build the candidate
+ *   is compared with; before the comparison responds, the default release's
+ *   current build, otherwise the newest build;
  * - "To" is the selected run's published build, otherwise the live candidate.
  */
 export function comparisonMapBuilds(
@@ -92,10 +93,11 @@ export function comparisonMapBuilds(
     : undefined;
   const defaultFrom = sources.comparisonFailed
     ? ""
-    : comparisonBuild?.buildArtifactId ??
-      sources.defaultCurrentBuildArtifactId ??
-      sources.builds[0]?.buildArtifactId ??
-      "";
+    : sources.comparisonReleaseId
+      ? comparisonBuild?.buildArtifactId ?? ""
+      : sources.defaultCurrentBuildArtifactId ??
+        sources.builds[0]?.buildArtifactId ??
+        "";
   return {
     from: isPublished(picks.from) ? picks.from : defaultFrom,
     to: picks.to === "" || isPublished(picks.to)

@@ -253,9 +253,10 @@ copies. Never use a `NEXT_PUBLIC_` variable for a private-repository credential.
 A staging registration may also list `local_area_pipelines`: the
 `pipeline.id` values, as run manifests record them, of pipelines whose
 candidates are local-area builds. The Staging page and
-`/api/microcosm/staging/compare` compare those candidates with the newest
-published local-area build instead of the current release, and the page names
-that release in its validation table and calibration map. The UK lists
+`/api/microcosm/staging/compare` compare those candidates with the current
+build of the release whose role is `local_area` instead of the default
+release's, and the page names that release in its validation table and
+calibration map. The UK lists
 `uk-local-candidate`, Microcosm's local-area candidate pipeline; its national
 attempts run `uk-frs-calibration`. A country that lists none is unaffected.
 

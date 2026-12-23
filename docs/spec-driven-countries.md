@@ -154,8 +154,8 @@ it before validating other parameters or reading any artifact
 }
 ```
 
-A registered country that the dashboard manifest names no current release for
-gets the same response with `reason: "no_published_release"`. That is a newly
+A registered country whose `releases.json` copy names no default release's
+current build gets the same response with `reason: "no_published_release"`. That is a newly
 registered country before its first publication. Routes addressed by build
 artifact (`tree`, `tree-manifest`, `comparison-tree`) also require the
 parameter, and a request without it is a 400.
