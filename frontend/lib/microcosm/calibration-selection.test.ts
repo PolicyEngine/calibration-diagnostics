@@ -137,17 +137,27 @@ test("the To selector starts at the run's published build and keeps a pick of th
     .toBe("candidate-build");
 });
 
-test("without a published build of the compared build, From starts at the default release's current build", () => {
+test("before the comparison responds, From starts at the default release's current build", () => {
   // US, Belgium and UK national candidates before the comparison responds.
   expect(comparisonMapBuilds(NO_PICKS, MANIFEST_LOADED).from).toBe("national-build");
   expect(comparisonMapBuilds(NO_PICKS, {
     ...MANIFEST_LOADED,
-    comparisonReleaseId: "unpublished-release",
-  }).from).toBe("national-build");
-  expect(comparisonMapBuilds(NO_PICKS, {
-    ...MANIFEST_LOADED,
     defaultCurrentBuildArtifactId: null,
   }).from).toBe("national-build");
+});
+
+test("a compared build missing from the build list gives From no default", () => {
+  // The comparison names the local-area release's current build, but the
+  // client's build list doesn't hold it yet (a copy older than the store's):
+  // the national build must not stand in for it.
+  const notListed = {
+    ...MANIFEST_LOADED,
+    builds: PUBLISHED_BUILDS.filter((build) => build.buildArtifactId !== "dense-build"),
+    comparisonReleaseId: DENSE_CURRENT,
+  };
+  expect(comparisonMapBuilds(NO_PICKS, notListed).from).toBe("");
+  expect(comparisonMapBuilds({ from: "national-build", to: null }, notListed).from)
+    .toBe("national-build");
 });
 
 test("when the comparison fails, From starts at no build, never the default release's current build", () => {
