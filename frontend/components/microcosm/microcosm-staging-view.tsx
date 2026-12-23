@@ -83,9 +83,11 @@ function validationTone(absRel: number | null | undefined): "positive" | "neutra
 }
 
 // Where a candidate's calibration diagnostics came from. A staged bundle is
-// the dataset the build uploaded to the release repository under
-// staged/<run_id>/ for inspection before any release: unreleased by
-// definition, and flagged as such wherever its diagnostics are shown.
+// the dataset the build uploaded under staged/<run_id>/ in the repository its
+// receipt names (the country's staging repository, or its release repository
+// for runs staged before bundles moved), for inspection before any release:
+// unreleased by definition, and flagged as such wherever its diagnostics are
+// shown.
 type CalibrationOrigin = "staged_bundle" | "telemetry_upload" | null;
 
 function calibrationOrigin(
@@ -770,11 +772,6 @@ function RunInternalsPanel({
         {runData.calibration ? (
           <SectionCard
             title="Candidate calibration"
-            description={
-              calibrationOrigin(runData.calibration) === "staged_bundle"
-                ? "Final calibration diagnostics read from the dataset bundle this run staged in the release repository (staged/<run id>/, at the commit its receipt records). This is an unreleased candidate, not a published release."
-                : "Final calibration diagnostics uploaded by this staging run."
-            }
             actions={<CalibrationOriginPill origin={calibrationOrigin(runData.calibration)} />}
           >
             <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
