@@ -546,3 +546,47 @@ test("a staged build without a run has no state", async () => {
   });
   expect(collectorRequests).toEqual([]);
 });
+
+test("a listed run with a staged build keeps its state", async () => {
+  // The run is listed (`has_run`), though its copies hold neither a progress
+  // document nor a run manifest yet: the collector is still asked for it.
+  const sharedId = "populace-us-2026-listed-run-20261220T070000Z";
+  const stagedBundle: StagedBundleDetail = {
+    run_id: sharedId,
+    staged_at: "2026-12-20T10:00:00.000Z",
+    expires_at: "2027-01-19T10:00:00Z",
+    verdict: "passed",
+    release_candidate: true,
+    release: "microcosm-us-2024-national",
+    build: "populace-us-2024-b2-20261220T090000Z",
+    has_run: true,
+    problem: null,
+    modes: { build: "enforce", promotion: "enforce" },
+    blocking: { build: [], promotion: [] },
+    waived: { build: [], promotion: [] },
+    verified_at: "2026-12-20T09:30:00Z",
+    report_problem: null,
+  };
+  const collectorRequests: (readonly string[])[] = [];
+  const get = createStagingRunHandler({
+    loadRun: async () => ({
+      ...huggingFaceDetail(),
+      run_id: sharedId,
+      progress: null,
+      run_manifest: null,
+      staged_bundle: stagedBundle,
+    }),
+    loadCollectorTimelines: async (_country, runIds) => {
+      collectorRequests.push(runIds);
+      return { timelines: new Map(), note: null };
+    },
+    now: () => INVESTIGATION_NOW_MS,
+  });
+
+  const response = await get(
+    new Request(`http://dashboard.test/api/microcosm/staging/run?country=us&id=${sharedId}`),
+  );
+
+  expect(response.status).toBe(200);
+  expect(collectorRequests).toEqual([[sharedId]]);
+});

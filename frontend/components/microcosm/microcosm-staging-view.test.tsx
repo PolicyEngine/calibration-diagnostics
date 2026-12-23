@@ -20,6 +20,7 @@ import type { ViewerZone } from "@/lib/microcosm/viewer-time";
 import {
   CandidateOverview,
   HuggingFaceCopyNote,
+  isStagedBuildWithoutRun,
   runInternalsReadTheCopy,
   runLabel,
   StageEventTime,
@@ -292,8 +293,8 @@ function renderStagedOverview(stagedBundle: typeof STAGED_BUILD | Record<string,
   );
 }
 
-// Each overview row as [label, value], in order.
-// Each overview row is a label cell followed by a value cell with a title.
+// Each overview row as [label, value], in order: a label cell followed by a
+// value cell with a title.
 function overviewRows(markup: string): [string, string][] {
   const unescape = (text: string) => text.replace(/&#x27;/g, "'");
   return [
@@ -326,6 +327,7 @@ test("the overview shows the staged build", () => {
 });
 
 test("a staged build's problem and a build without a report are shown", () => {
+  // The collector's problem: the report copy is then not read.
   const withProblem = Object.fromEntries(
     overviewRows(
       renderStagedOverview({
@@ -334,14 +336,26 @@ test("a staged build's problem and a build without a report are shown", () => {
         expires_at: null,
         waived: null,
         verified_at: null,
+      }),
+    ),
+  );
+  expect(withProblem["Staged build problem"]).toBe("expires_at is not a UTC time");
+  expect(withProblem.Expires).toBe("—");
+
+  // The dashboard's problem with the report copy.
+  const withReportProblem = Object.fromEntries(
+    overviewRows(
+      renderStagedOverview({
+        ...STAGED_BUILD,
+        waived: null,
+        verified_at: null,
         report_problem: "verification_report.json's groups.build.waived is not a list of strings",
       }),
     ),
   );
-  expect(withProblem["Staged build problem"]).toBe(
-    "expires_at is not a UTC time; verification_report.json's groups.build.waived is not a list of strings",
+  expect(withReportProblem["Staged build problem"]).toBe(
+    "verification_report.json's groups.build.waived is not a list of strings",
   );
-  expect(withProblem.Expires).toBe("—");
 
   const unreported = Object.fromEntries(
     overviewRows(
@@ -371,4 +385,14 @@ test("a staged build without a run is named in the picker by its build", () => {
   expect(plain(stagedBuildLabel({ ...STAGED_BUILD, build: null }, NEW_YORK))).toBe(
     "Dec 20, 05:00 AM EST · populace-us-2024-b2-20261220T090000Z-v20261220T093000Z",
   );
+});
+
+test("a run listed with its staged build keeps its run internals", () => {
+  const emptyRun = { progress: null, run_manifest: null };
+  expect(isStagedBuildWithoutRun({ ...emptyRun, staged_bundle: STAGED_BUILD })).toBe(true);
+  // A listed run whose copies hold neither document yet is still a run.
+  expect(isStagedBuildWithoutRun({ ...emptyRun, staged_bundle: { ...STAGED_BUILD, has_run: true } })).toBe(
+    false,
+  );
+  expect(isStagedBuildWithoutRun({ ...emptyRun, staged_bundle: null })).toBe(false);
 });

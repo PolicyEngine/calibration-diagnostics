@@ -457,6 +457,81 @@ test("a staged build without a run shows no calibration its staged manifest does
   }
 });
 
+test("a staged build whose run the index refuses is shown without the run", async () => {
+  // The collector refused the run's copies: its progress document names
+  // another run. The Candidate list shows the staged build alone, and its
+  // answer is the staged build's, without the refused run's documents.
+  const runId = "populace-us-2024-b9-20261220T090000Z-v20261220T093000Z";
+  const store = stagedBuildWithTree(runId);
+  store.addStagingRun({
+    country: "us",
+    runId,
+    files: { "progress.json": usRunProgress("populace-us-2026-another-run", "2026-12-20T09:00:00+00:00") },
+    problem: "progress.json names another run",
+  });
+  serve(store);
+
+  const list = await loadStoredStagingRuns(0, "us");
+  const detail = await loadStoredStagingRun(runId, 0, "us");
+  const calibration = await loadStoredStagingCalibration(runId, 0, "us");
+
+  expect(list.staged_bundles.map((bundle) => [bundle.run_id, bundle.has_run])).toEqual([[runId, false]]);
+  expect(detail).toMatchObject({
+    progress: null,
+    run_manifest: null,
+    has_calibration: true,
+    staged_bundle: { verdict: "failed", has_run: false },
+  });
+  expect(calibration).toMatchObject({ source: "huggingface_staged_bundle" });
+});
+
+test("a staged build without a run whose staged manifest copy is unreadable shows no calibration", async () => {
+  const runId = "populace-us-2024-b10-20261220T090000Z-v20261220T093000Z";
+  const store = stagedBuildWithTree(runId);
+  const stagedManifestPath = store.stagingIndex("us").stagedBundles![runId].files["staged_manifest.json"]!.path;
+  store.objects.delete(stagedManifestPath);
+  serve(store);
+
+  // The answer is the staged build's, not an error.
+  await expect(loadStoredStagingRun(runId, 0, "us")).resolves.toMatchObject({
+    has_calibration: false,
+    calibration: null,
+    staged_bundle: { verdict: "failed", has_run: false },
+  });
+  await expect(loadStoredStagingCalibration(runId, 0, "us")).resolves.toBeNull();
+});
+
+test("a staged build without a tree has its staged manifest copy left unread", async () => {
+  const runId = "populace-us-2024-b11-20261221T090000Z-v20261221T093000Z";
+  const store = new FakeCollectorStore();
+  addReportedBundle(store, runId, "2026-12-21T10:00:00.000Z");
+  const stagedManifestPath = store.stagingIndex("us").stagedBundles![runId].files["staged_manifest.json"]!.path;
+  serve(store);
+
+  const detail = await loadStoredStagingRun(runId, 0, "us");
+
+  expect(detail.has_calibration).toBe(false);
+  expect(store.requests).not.toContain(stagedManifestPath);
+});
+
+test("a staged build whose report copy is missing gives its problem, and the summary stays", async () => {
+  const runId = "populace-us-2024-b12-20261221T090000Z-v20261221T093000Z";
+  const store = new FakeCollectorStore();
+  addReportedBundle(store, runId, "2026-12-21T10:00:00.000Z");
+  store.objects.delete(store.stagingIndex("us").stagedBundles![runId].files["verification_report.json"]!.path);
+  serve(store);
+
+  const detail = await loadStoredStagingRun(runId, 0, "us");
+
+  expect(detail.staged_bundle).toMatchObject({
+    verdict: "failed",
+    blocking: { build: ["target_compilation", "weight_sum"], promotion: [] },
+    waived: null,
+    verified_at: null,
+    report_problem: expect.any(String),
+  });
+});
+
 test("a staged build is compared with its release's current build", async () => {
   const national = "microcosm-us-2024-national";
   const local = "microcosm-us-2024-local";
