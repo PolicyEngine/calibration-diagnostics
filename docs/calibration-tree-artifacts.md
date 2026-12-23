@@ -303,8 +303,9 @@ revision). No country registration names the layout.
   `withdrawn` flag. A build is selectable for comparison once its tree is
   published. A withdrawn build stays listed and selectable, labelled
   "Withdrawn".
-- The Staging page compares a local-area candidate with the newest published
-  build of a `local_area` release that is not withdrawn.
+- The Staging page compares a local-area candidate with the current build of
+  the release whose role is `local_area`, and never with the national build
+  when that release has no current build or its tree isn't stored yet.
 - Every release id the dashboard accepts may be a build folder,
   `<release>/<build>`, including the Staging target-change view's; the
   "View on Hugging Face" link opens the folder at the build's pinned commit,
