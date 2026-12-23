@@ -209,7 +209,10 @@ function listedRunIds(index: StagingRunFilesIndex | null): Set<string> {
  * The copied run whose documents are a candidate's run: one not removed.
  * When a staged build has the same ID, only a run the Candidate list shows,
  * so the staged build's `has_run` is false exactly when the answer holds no
- * run documents; a refused run's documents are never read for it.
+ * run documents: a refused run's documents are not read for that answer or
+ * its calibration. The comparison's fallback rule still reads a refused
+ * run's `pipeline.id`, as on `main`, since a run refused for its schema
+ * still names its pipeline correctly.
  */
 function candidateRunRecord(index: StagingRunFilesIndex | null, runId: string): StagingRunRecord | null {
   const record = index && Object.hasOwn(index.runs, runId) ? index.runs[runId] : null;
