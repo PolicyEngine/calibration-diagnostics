@@ -21,6 +21,12 @@ import {
 } from "@/lib/microcosm/test-support/collector-run-fixtures";
 import type { MicrocosmCountry } from "@policyengine/calibration-tree/countries";
 import type { StagingRunSummary } from "@policyengine/calibration-tree/staging-artifact";
+import { loadStoredStagingRuns } from "@/lib/microcosm/stored-staging";
+import { FakeCollectorStore } from "@/lib/microcosm/test-support/fake-collector-store";
+import {
+  stagedManifestFor,
+  stagedVerificationReport,
+} from "@/lib/microcosm/test-support/staged-bundle-fixture";
 import { createStagingRunsHandler } from "./route";
 
 type RunList = {
@@ -235,4 +241,67 @@ test("an unreadable staging repository asks the collector nothing", async () => 
   expect(body.available).toBe(false);
   expect(body.collector_note).toBeNull();
   expect(collectorRequests).toEqual([]);
+});
+
+test("the answer lists staged builds", async () => {
+  // The route's own reader, against a fake collector store holding a run, a
+  // staged build of the same ID and a staged build without a run.
+  const runId = "populace-us-2026-routed-run-20261220T070000Z";
+  const stagedOnlyId = "populace-us-2024-b2-20261220T090000Z-v20261220T093000Z";
+  const store = new FakeCollectorStore();
+  store.addStagingRun({
+    country: "us",
+    runId,
+    files: {
+      "progress.json": {
+        schema_version: 1,
+        run_id: runId,
+        status: "passed",
+        stage: "complete",
+        started_at: "2026-12-20T07:00:00+00:00",
+        updated_at: "2026-12-20T09:00:00+00:00",
+      },
+    },
+  });
+  for (const [bundleId, stagedAt] of [
+    [runId, "2026-12-20T09:10:00.000Z"],
+    [stagedOnlyId, "2026-12-20T10:00:00.000Z"],
+  ]) {
+    const report = stagedVerificationReport();
+    store.addStagedBundle({
+      country: "us",
+      runId: bundleId,
+      stagedManifest: stagedManifestFor(bundleId, { report }),
+      report,
+      stagedAt,
+    });
+  }
+  const restore = store.install();
+  const collectorRequests: (readonly string[])[] = [];
+  try {
+    const get = createStagingRunsHandler({
+      loadRuns: loadStoredStagingRuns,
+      loadCollectorTimelines: async (_country, runIds) => {
+        collectorRequests.push(runIds);
+        return { timelines: new Map(), note: null };
+      },
+      now: () => INVESTIGATION_NOW_MS,
+    });
+
+    const body = (await listRuns(get, "us")) as Awaited<ReturnType<typeof listRuns>> & {
+      staged_bundles: { run_id: string; has_run: boolean; verdict: string | null }[];
+    };
+
+    expect(body.runs.map((run) => run.run_id)).toEqual([runId]);
+    expect(
+      (body.staged_bundles ?? []).map(({ run_id, has_run, verdict }) => ({ run_id, has_run, verdict })),
+    ).toEqual([
+      { run_id: stagedOnlyId, has_run: false, verdict: "failed" },
+      { run_id: runId, has_run: true, verdict: "failed" },
+    ]);
+    // The collector's telemetry states are for runs only.
+    expect(collectorRequests).toEqual([[runId]]);
+  } finally {
+    restore();
+  }
 });

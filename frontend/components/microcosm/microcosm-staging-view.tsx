@@ -134,6 +134,14 @@ export function runLabel(run: MicrocosmStagingRunSummary, zone: ViewerZone | nul
   )}`;
 }
 
+// A staged build without a run in the picker; named as a run is, for now.
+export function stagedBuildLabel(
+  stagedBundle: { run_id: string; staged_at: string; build: string | null },
+  zone: ViewerZone | null,
+): string {
+  return runLabel({ run_id: stagedBundle.run_id } as MicrocosmStagingRunSummary, zone);
+}
+
 // Where the run picker's states come from; each option's tooltip names it.
 function stateSourceTitle(run: MicrocosmStagingRunSummary): string {
   return `State from the ${formatStateSource(run.state_source).toLowerCase()}`;

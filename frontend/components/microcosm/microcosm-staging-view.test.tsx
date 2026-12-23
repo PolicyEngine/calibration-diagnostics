@@ -23,6 +23,7 @@ import {
   runInternalsReadTheCopy,
   runLabel,
   StageEventTime,
+  stagedBuildLabel,
 } from "./microcosm-staging-view";
 
 // The failed US run's Hugging Face progress document: its last upload.
@@ -254,4 +255,121 @@ test("the Run internals note is shown only when those sections read a copy that 
       run_internals_source: "hugging_face",
     }),
   ).toBe(false);
+});
+
+// A staged build without a run: a US national build staged from its finished
+// build folder, whose report failed its build checks.
+const STAGED_BUILD = {
+  run_id: "populace-us-2024-b2-20261220T090000Z-v20261220T093000Z",
+  staged_at: "2026-12-20T10:00:00.000Z",
+  expires_at: "2027-01-19T10:00:00Z",
+  verdict: "failed" as const,
+  release_candidate: false,
+  release: "microcosm-us-2024-national",
+  build: "populace-us-2024-b2-20261220T090000Z",
+  has_run: false,
+  problem: null,
+  modes: { build: "enforce" as const, promotion: "report" as const },
+  blocking: { build: ["target_compilation", "weight_sum"], promotion: [] },
+  waived: { build: ["state_income_tax_ny"], promotion: [] },
+  verified_at: "2026-12-20T09:30:00Z",
+  report_problem: null,
+};
+
+function renderStagedOverview(stagedBundle: typeof STAGED_BUILD | Record<string, unknown>): string {
+  return plain(
+    renderToStaticMarkup(
+      createElement(CandidateOverview, {
+        candidateReleaseId: STAGED_BUILD.run_id,
+        state: null,
+        progress: {},
+        calibration: null,
+        collectorNote: null,
+        zone: NEW_YORK,
+        stagedBundle,
+      } as Parameters<typeof CandidateOverview>[0]),
+    ),
+  );
+}
+
+// Each overview row as [label, value], in order.
+function overviewRows(markup: string): [string, string][] {
+  const cells = [...markup.matchAll(/<div class="[^"]*"(?: title="[^"]*")?>([^<]*)<\/div>/g)].map((match) =>
+    match[1].replace(/&#x27;/g, "'"),
+  );
+  const rows: [string, string][] = [];
+  for (let index = 0; index + 1 < cells.length; index += 2) rows.push([cells[index], cells[index + 1]]);
+  return rows;
+}
+
+test("the overview shows the staged build", () => {
+  const rows = Object.fromEntries(overviewRows(renderStagedOverview(STAGED_BUILD)));
+
+  expect(rows).toMatchObject({
+    Candidate: STAGED_BUILD.run_id,
+    Verdict: "Failed",
+    Release: "microcosm-us-2024-national",
+    Build: "populace-us-2024-b2-20261220T090000Z",
+    "Release candidate": "No",
+    "Build checks": "Enforce",
+    "Promotion checks": "Report",
+    "Failed checks": "Build: target_compilation, weight_sum",
+    "Waived checks": "Build: state_income_tax_ny",
+    Verified: expect.stringMatching(/^Dec 20, 04:30 AM EST · /),
+    Staged: expect.stringMatching(/^Dec 20, 05:00 AM EST · /),
+    Expires: expect.stringMatching(/^Jan 19, 05:00 AM EST · /),
+  });
+  // A staged build without a run has no run state to show.
+  for (const runRow of ["Status", "Status from", "Last update", "Current status"]) {
+    expect(Object.keys(rows)).not.toContain(runRow);
+  }
+  expect(Object.keys(rows)).not.toContain("Staged build problem");
+});
+
+test("a staged build's problem and a build without a report are shown", () => {
+  const withProblem = Object.fromEntries(
+    overviewRows(
+      renderStagedOverview({
+        ...STAGED_BUILD,
+        problem: "expires_at is not a UTC time",
+        expires_at: null,
+        waived: null,
+        verified_at: null,
+        report_problem: "verification_report.json's groups.build.waived is not a list of strings",
+      }),
+    ),
+  );
+  expect(withProblem["Staged build problem"]).toBe(
+    "expires_at is not a UTC time; verification_report.json's groups.build.waived is not a list of strings",
+  );
+  expect(withProblem.Expires).toBe("—");
+
+  const unreported = Object.fromEntries(
+    overviewRows(
+      renderStagedOverview({
+        ...STAGED_BUILD,
+        verdict: null,
+        release_candidate: null,
+        release: null,
+        build: null,
+        modes: null,
+        blocking: null,
+        waived: null,
+        verified_at: null,
+      }),
+    ),
+  );
+  expect(unreported.Verdict).toBe("No report");
+  for (const reportRow of ["Release", "Build", "Release candidate", "Build checks", "Failed checks"]) {
+    expect(Object.keys(unreported)).not.toContain(reportRow);
+  }
+});
+
+test("a staged build without a run is named in the picker by its build", () => {
+  expect(plain(stagedBuildLabel(STAGED_BUILD, NEW_YORK))).toBe(
+    "Dec 20, 05:00 AM EST · populace-us-2024-b2-20261220T090000Z",
+  );
+  expect(plain(stagedBuildLabel({ ...STAGED_BUILD, build: null }, NEW_YORK))).toBe(
+    "Dec 20, 05:00 AM EST · populace-us-2024-b2-20261220T090000Z-v20261220T093000Z",
+  );
 });
