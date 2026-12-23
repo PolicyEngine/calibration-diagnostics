@@ -5,10 +5,11 @@ import { hasCapability, type MicrocosmCountry } from "@policyengine/calibration-
 import {
   scrub,
 } from "@policyengine/calibration-tree/latest-artifact";
-import type { StagingComparisonRelease } from "@policyengine/calibration-tree/staging-artifact";
+import { classifyStoredReleaseError } from "@/lib/microcosm/collector-store";
 import {
   loadStoredStagingComparison,
   resolveStoredStagingComparisonRelease,
+  type StoredStagingComparisonRelease,
 } from "@/lib/microcosm/stored-staging";
 
 type StagingComparison = Awaited<ReturnType<typeof loadStoredStagingComparison>>;
@@ -22,7 +23,7 @@ export interface StagingCompareRouteDependencies {
   resolveComparisonRelease(
     runId: string,
     country: MicrocosmCountry,
-  ): Promise<StagingComparisonRelease>;
+  ): Promise<StoredStagingComparisonRelease>;
   loadComparison(
     runId: string,
     releaseId: string,
@@ -42,33 +43,28 @@ export function createStagingCompareHandler(
     const country = requestedCountry(url.searchParams);
     if (country instanceof Response) return country;
     const runId = url.searchParams.get("run")?.trim();
-    let release = url.searchParams.get("release")?.trim() || "latest";
+    let release = url.searchParams.get("release")?.trim() ?? "";
     if (!runId && hasCapability(country, "staging")) {
       return NextResponse.json({ detail: "Provide a staging run id via ?run=." }, { status: 400 });
     }
     try {
-      // "latest" is the current release for a national candidate and the
-      // newest published local-area release for a local-area candidate; the
-      // response names the local-area choice so the page can say so.
-      let comparisonRelease: StagingComparisonRelease | null = null;
-      if (release === "latest" && hasCapability(country, "staging")) {
+      // No release: the current build the run is compared with, from the
+      // stored releases.json (the local-area release's for a local-area
+      // candidate, the default release's for any other). The answer names
+      // it; it is null when the request named the release.
+      let comparisonRelease: StoredStagingComparisonRelease | null = null;
+      if (!release && hasCapability(country, "staging")) {
         comparisonRelease = await dependencies.resolveComparisonRelease(runId ?? "", country);
         release = comparisonRelease.release_id;
       }
       const comparison = await dependencies.loadComparison(runId ?? "", release, revalidate, country);
       return NextResponse.json(
-        scrub(
-          comparisonRelease?.local_area_candidate
-            ? { ...comparison, comparison_release: comparisonRelease }
-            : comparison,
-        ),
+        scrub({ ...comparison, comparison_release: comparisonRelease }),
         { headers: { "Cache-Control": "no-store" } },
       );
     } catch (error) {
-      return NextResponse.json(
-        { detail: error instanceof Error ? error.message : String(error) },
-        { status: 502 },
-      );
+      const { status, body } = classifyStoredReleaseError(error);
+      return NextResponse.json(body, { status, headers: { "Cache-Control": "no-store" } });
     }
   };
 }

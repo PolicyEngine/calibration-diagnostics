@@ -229,8 +229,8 @@ are how the dashboard reads the manifest entries already published from it.
   `releaseId` (and source ID) and records the folder as `releaseDirectory`.
   Readers fetch `releases/<releaseDirectory>/` at the entry's commit. Entries
   without `releaseDirectory` read `releases/<releaseId>/` as before.
-- The release picker adds every published cut beside the folders on `main` and
-  hides a line folder unless the dashboard's latest release still points at it.
+- The release picker adds every published tagged build beside the folders on
+  `main` and hides each folder that a tagged build is read from.
 
 These rules apply to entries from a dataset repository with no `releases.json`
 (next section).
@@ -283,16 +283,19 @@ revision). No country registration names the layout.
   same `release` and `build`. The build is pinned to the newest commit behind
   its folder's files and dated by its `published_at`, so a build copied into
   its folder later keeps its original date.
-- The latest release is the current build of the record's default release.
-  While the record names none, or the store has no tree for that build, the
-  latest release stays as it was.
+- The collector records the current build of the record's default release as
+  the manifest's latest release. While the record names none, or the store has
+  no tree for that build, that entry stays as it was. The dashboard doesn't
+  read it: each page reads each release's current build from the collector's
+  copy of `releases.json` on every request, and a current build whose tree the
+  store doesn't hold yet is shown as "No stored calibration tree yet".
 - Entries published from tags or release folders stay in the manifest and
   stay readable by their ids. The collector does not rebuild them, and the
   picker no longer lists them. The one exception is the dashboard's latest
   release: until the collector makes the record's current build the latest
   release, the latest release is still such an entry, and the picker keeps
   it listed as the default dataset. The deployment's pre-promotion check
-  requires the latest release to be listed.
+  requires the default release's current build to be listed.
 - The release picker lists every build `releases.json` names, dated by
   `published_at`, with its release's role (the default release is the
   default dataset; Microcosm's roles are `national` and `local_area`) and its

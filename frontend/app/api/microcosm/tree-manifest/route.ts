@@ -35,10 +35,12 @@ export function createCalibrationTreeManifestHandler(
         countryValue,
       );
       return NextResponse.json(
+        // The country's stored builds. Which build is a release's current
+        // one comes from releases.json (the releases route), never from here.
         {
           schemaVersion: manifest.schemaVersion,
           country: countryValue,
-          ...countryManifest,
+          builds: countryManifest.builds,
         },
         { headers: MANIFEST_CACHE_HEADERS },
       );

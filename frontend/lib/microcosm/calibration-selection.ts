@@ -1,5 +1,4 @@
 import { shortDateTime, type ViewerZone } from "@/lib/microcosm/viewer-time";
-import type { StagingComparisonRelease } from "@policyengine/calibration-tree/staging-artifact";
 
 // Older dashboard links used `staging:<run_id>` on published-release pages.
 // Those pages now discard the obsolete selector; staging candidates are
@@ -50,7 +49,8 @@ export interface ComparisonMapBuildPicks {
 export interface ComparisonMapBuildSources {
   /** Published builds, newest first. */
   builds: readonly ComparableCalibrationBuild[];
-  latestReleaseBuildArtifactId: string | null | undefined;
+  /** The default release's current build's tree, from `/microcosm/releases`. */
+  defaultCurrentBuildArtifactId: string | null | undefined;
   /** The release `/microcosm/staging/compare` names; undefined until it responds. */
   comparisonReleaseId: string | undefined;
   /** The selected staging run's published build, when it has one. */
@@ -61,13 +61,13 @@ export interface ComparisonMapBuildSources {
  * The builds the Staging comparison map's "From" and "To" selectors show.
  * They are worked out on every render from the user's picks, never stored
  * as defaults, because the build manifest usually responds before
- * `/microcosm/staging/compare`: "From" starts at the manifest's latest
- * release and moves to the build of the release the candidate is compared
- * with once the comparison names it. A pick that is not a published build is
- * ignored. Without picks:
+ * `/microcosm/staging/compare`: "From" starts at the default release's
+ * current build and moves to the build the candidate is compared with once
+ * the comparison names it. A pick that is not a published build is ignored.
+ * Without picks:
  *
  * - "From" is the published build of the comparison's release, otherwise the
- *   manifest's latest release, otherwise the newest build;
+ *   default release's current build, otherwise the newest build;
  * - "To" is the selected run's published build, otherwise the live candidate.
  */
 export function comparisonMapBuilds(
@@ -83,7 +83,7 @@ export function comparisonMapBuilds(
       )
     : undefined;
   const defaultFrom = comparisonBuild?.buildArtifactId ??
-    sources.latestReleaseBuildArtifactId ??
+    sources.defaultCurrentBuildArtifactId ??
     sources.builds[0]?.buildArtifactId ??
     "";
   return {
@@ -94,11 +94,20 @@ export function comparisonMapBuilds(
   };
 }
 
+/** The current build `/microcosm/staging/compare` compared a candidate with. */
+export interface ComparedCurrentBuild {
+  /** The build folder ID (`<release>/<build>`). */
+  release_id: string;
+  release: string;
+  build: string;
+  /** The run's pipeline builds local-area candidates. */
+  local_area_candidate: boolean;
+}
+
 export interface StagingComparisonBaseline {
   /** Names the side compared with: the table column and the map's labels. */
   releaseLabel: string;
   tabLabel: string;
-  note: string | null;
 }
 
 /** A published build the comparison map's "From" selector offers. */
@@ -130,25 +139,20 @@ function pickedFromBuildBaseline(
   return {
     releaseLabel: `Build ${name}`,
     tabLabel: `Change from build ${name}`,
-    note: null,
   };
 }
 
 /**
- * How the Staging page names the side a candidate is compared with. That is
- * the release `/microcosm/staging/compare` names, unless the user picked
- * another build in the comparison map's "From" selector: that build is named
- * by its date and run ID instead, and the note explaining the server's choice
- * of release is dropped. Picking the compared release's own build keeps the
- * release's name.
+ * How the Staging page names the side a candidate is compared with: the
+ * release whose current build `/microcosm/staging/compare` compared it with,
+ * as `<release> · current`, unless the user picked another build in the
+ * comparison map's "From" selector: that build is named by its date and run
+ * ID instead. Picking the compared build itself keeps the release's name.
  *
- * `comparedReleaseId` is the release the comparison used (its `a.release_id`).
- * The response names it in `comparisonRelease` only for a local-area
- * candidate, so a national candidate's compared release is known only from
- * this ID.
+ * `comparedReleaseId` is the build the comparison used (its `a.release_id`).
  */
 export function stagingComparisonBaseline(
-  comparisonRelease: StagingComparisonRelease | undefined,
+  comparisonRelease: ComparedCurrentBuild | null | undefined,
   pickedFromBuild?: ComparisonFromBuild | null,
   comparedReleaseId?: string,
   zone: ViewerZone | null = null,
@@ -161,26 +165,13 @@ export function stagingComparisonBaseline(
   ) {
     return pickedFromBuildBaseline(pickedFromBuild, zone);
   }
-  if (comparisonRelease?.basis === "newest_local_area_release") {
-    return {
-      releaseLabel: "Local-area release",
-      tabLabel: "Change from local-area release",
-      note:
-        `This local-area candidate is compared with ${comparisonRelease.release_id}, the most recently ` +
-        "published build of the local-area release. That release is never promoted, " +
-        "so it has no current build.",
-    };
+  if (comparisonRelease) {
+    const name = `${comparisonRelease.release} · current`;
+    return { releaseLabel: name, tabLabel: `Change from ${name}` };
   }
-  // The fallback is decided from the dashboard's build manifest alone: a
-  // local-area release published on Hugging Face whose calibration tree the
-  // dashboard has not built yet also lands here.
+  // Until the comparison responds, or when the request named the release.
   return {
     releaseLabel: "Current release",
     tabLabel: "Change from current release",
-    note: comparisonRelease?.local_area_candidate
-      ? "The dashboard has no published calibration build of a local-area release, so " +
-        `this local-area candidate is compared with the current release, ${comparisonRelease.release_id}, ` +
-        "which calibrates a different set of targets."
-      : null,
   };
 }

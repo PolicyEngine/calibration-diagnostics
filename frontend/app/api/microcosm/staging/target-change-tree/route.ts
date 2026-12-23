@@ -2,10 +2,8 @@ import { NextResponse } from "next/server";
 
 import { requestedCountry } from "@/lib/api/request-country";
 import { calibrationTreeRequestState } from "@/lib/microcosm/calibration-tree-request";
-import {
-  classifyApiError,
-  scrub,
-} from "@policyengine/calibration-tree/latest-artifact";
+import { scrub } from "@policyengine/calibration-tree/latest-artifact";
+import { classifyStoredReleaseError } from "@/lib/microcosm/collector-store";
 import { isSha256 } from "@policyengine/calibration-tree/calibration-tree-artifact";
 import {
   loadStoredStagingTargetChangeDataset,
@@ -52,7 +50,6 @@ export function createStagingTargetChangeTreeHandler(
     }
     if (
       (!releaseId && !currentBuildArtifactId) ||
-      releaseId === "latest" ||
       (currentBuildArtifactId != null && !isSha256(currentBuildArtifactId))
     ) {
       return NextResponse.json(
@@ -95,7 +92,7 @@ export function createStagingTargetChangeTreeHandler(
         { headers: { "Cache-Control": "no-store" } },
       );
     } catch (error) {
-      const { status, body } = classifyApiError(error);
+      const { status, body } = classifyStoredReleaseError(error);
       return NextResponse.json(body, { status });
     }
   };

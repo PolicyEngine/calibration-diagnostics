@@ -93,7 +93,6 @@ export interface FakeBuild {
   label?: string;
   hfRepo?: string;
   updatedAt?: string | null;
-  latest?: boolean;
   /** A staging build that takes the place of the run's earlier tree. */
   replaceStagingRun?: boolean;
   /** Names the build apart from another of the same run. */
@@ -148,7 +147,9 @@ export class FakeCollectorStore {
       this.manifest,
       build.country,
       entry,
-      build.latest === true,
+      // The dashboard reads each release's current build from releases.json,
+      // never the manifest's latest build.
+      false,
       { replaceStagingRun: build.replaceStagingRun === true },
     );
     for (const [file, document] of Object.entries(build.files)) {

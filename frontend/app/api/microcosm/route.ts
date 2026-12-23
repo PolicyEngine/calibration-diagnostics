@@ -4,34 +4,52 @@ import { withBasePath } from "@/lib/base-path";
 
 import {
   asObject,
-  classifyApiError,
   hfResolveUrl,
   latestMicrocosmCalibrationHighlights,
   latestMicrocosmCalibrationSummary,
   microcosmRepo,
   scrub,
 } from "@policyengine/calibration-tree/latest-artifact";
-import { loadStoredRelease } from "@/lib/microcosm/collector-store";
+import {
+  classifyStoredReleaseError,
+  loadStoredBuildResult,
+  loadStoredReleaseBuild,
+} from "@/lib/microcosm/collector-store";
 
 export const revalidate = 21_600;
 export const runtime = "nodejs";
 export const maxDuration = 300;
 
 interface MicrocosmRouteDependencies {
-  loadRelease: typeof loadStoredRelease;
+  loadRelease: typeof loadStoredReleaseBuild;
+  loadBuildResult: typeof loadStoredBuildResult;
 }
 
 export function createMicrocosmHandler(
-  dependencies: MicrocosmRouteDependencies = { loadRelease: loadStoredRelease },
+  dependencies: MicrocosmRouteDependencies = {
+    loadRelease: loadStoredReleaseBuild,
+    loadBuildResult: loadStoredBuildResult,
+  },
 ) {
   return async function GET(request: Request) {
     const params = new URL(request.url).searchParams;
-    const release = params.get("release") ?? "latest";
-    const isLatestRequest = release === "latest" || release === "";
+    // Empty: the default release's current build.
+    const release = params.get("release") ?? "";
     const country = requestedCountry(params);
     if (country instanceof Response) return country;
     try {
-      const cal = await dependencies.loadRelease(release, revalidate, country);
+      const { calibration: cal, requested, location } = await dependencies.loadRelease(
+        release,
+        revalidate,
+        country,
+      );
+      // An empty request or a release name: the build releases.json names
+      // current, resolved on this request.
+      const isCurrentRequest = !release || release === requested?.release;
+      const currentRelease = requested?.current ? requested.release : null;
+      const result = location
+        ? await dependencies.loadBuildResult(country, location)
+        : { verification: null, verification_problem: null, promotion: null };
       const calibration = latestMicrocosmCalibrationSummary(cal);
       const highlights = latestMicrocosmCalibrationHighlights(cal, 15);
       const prefix = `releases/${cal.release_directory ?? cal.release_id}`;
@@ -46,21 +64,22 @@ export function createMicrocosmHandler(
             cal.source === "local_filesystem"
               ? "local_filesystem"
               : "huggingface_immutable",
-          selection_mode: isLatestRequest
-            ? "dashboard_manifest"
+          selection_mode: isCurrentRequest
+            ? "release_record"
             : "historical_release_tag",
           release_id: cal.release_id,
+          current_release: currentRelease,
           updated_at: cal.updated_at,
           source_artifacts:
             cal.source === "local_filesystem"
               ? []
               : [
-                  ...(isLatestRequest
+                  ...(isCurrentRequest
                     ? [{
-                        name: "dashboard_manifest",
-                        path: "calibration-trees/manifest.json",
+                        name: "releases_record",
+                        path: "releases.json",
                         url: new URL(
-                          withBasePath(`/api/microcosm/tree-manifest?country=${country}`),
+                          withBasePath(`/api/microcosm/releases?country=${country}`),
                           request.url,
                         ).toString(),
                       }]
@@ -73,20 +92,23 @@ export function createMicrocosmHandler(
           limitations: [
             cal.source === "local_filesystem"
               ? "This page reads the configured local calibration artifacts."
-              : isLatestRequest
-                ? `This page resolves the dashboard's current release through its version manifest, then reads the collector's copies of ${microcosmRepo(country)}'s files at immutable commit ${cal.hf_commit_sha}.`
+              : isCurrentRequest
+                ? `This page resolves ${release ? `release ${release}'s` : "the default release's"} current build through ${microcosmRepo(country)}'s releases.json, then reads the collector's copies of that build's files at immutable commit ${cal.hf_commit_sha}.`
                 : `This page resolves release ${cal.release_id} to immutable Hugging Face commit ${cal.hf_commit_sha} and reads the collector's copies of its files.`,
             "Loss values are the calibrator's own metric for this release; their scale is not comparable across releases that calibrate to different target surfaces.",
           ],
           build_manifest: cal.build_manifest,
           release_manifest: cal.release_manifest,
           gates: asObject(cal.build_manifest.gates),
+          verification: result.verification,
+          verification_problem: result.verification_problem,
+          promotion: result.promotion,
           calibration,
           highlights,
         }),
       );
     } catch (error) {
-      const { status, body } = classifyApiError(error);
+      const { status, body } = classifyStoredReleaseError(error);
       return NextResponse.json(body, { status });
     }
   };

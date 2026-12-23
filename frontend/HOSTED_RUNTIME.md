@@ -557,7 +557,11 @@ the rollback procedure below.
 For each registered country with the `calibration` capability (the US, the UK and
 Belgium), it requires an available calibration summary with a positive target count and
 the expected country, and a release inventory whose default and latest release are that
-summary's release, with calibration. For each country with the `staging` capability
+summary's release, with calibration. A country whose default release's current build has
+no stored calibration tree yet passes when its summary answers HTTP 409
+`current_build_not_stored` for that build and the inventory names the same build as its
+default and latest release and lists it in `current_builds` as the default release's
+current build with no stored tree (`build_artifact_id` null). For each country with the `staging` capability
 (the US and the UK), it requires the staging inventory to report `available: true` with
 a list of runs; an HTTP 200 alone does not qualify staging. It then requires an
 unregistered two-letter country code to be refused as not configured (HTTP 404), never

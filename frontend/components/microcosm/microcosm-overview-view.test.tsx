@@ -27,10 +27,9 @@ test("formats normalized loss as a percentage and raw loss as a decimal", () => 
 test("keeps the release selector available without selected release data", () => {
   const markup = renderToStaticMarkup(
     createElement(MicrocosmReleaseHeader, {
-      country: "us",
       release: "unavailable-release",
       releaseOptions: [
-        { value: "", label: "Latest" },
+        { value: "", label: "Current" },
         { value: "unavailable-release", label: "Unavailable release" },
         { value: "working-release", label: "Working release" },
       ],

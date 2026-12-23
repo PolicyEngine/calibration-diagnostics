@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import {
   Button,
   Popover,
@@ -29,18 +29,18 @@ import { PageHeader } from "@/components/shared/page-header";
 import { SectionCard } from "@/components/shared/section-card";
 import { StatusPill } from "@/components/shared/status-pill";
 import { ToolbarSelect } from "@/components/shared/toolbar-select";
-import { countryNotConfiguredError } from "@/lib/api/client";
+import { countryNotConfiguredError, currentBuildNotStoredError } from "@/lib/api/client";
 import {
   releaseSelectOptions,
   useMicrocosm,
   useMicrocosmReleases,
   type MicrocosmResponse,
 } from "@/lib/api/hooks/use-microcosm";
-import { microcosmOverviewIntro } from "@/lib/microcosm/presentation";
-import {
-  microcosmPublicationUrl,
-  microcosmSourceAttribution,
-} from "@/lib/microcosm/source-attribution";
+import { microcosmPublicationUrl } from "@/lib/microcosm/source-attribution";
+import type {
+  VerificationGroupResult,
+  VerificationResult,
+} from "@/lib/microcosm/verification-result";
 
 function formatPublishedAt(value: string | null | undefined): string {
   if (!value) return "—";
@@ -52,6 +52,21 @@ function formatPublishedAt(value: string | null | undefined): string {
     month: "short",
     day: "numeric",
   });
+}
+
+// A UTC date and time, to the minute: "Dec 16, 2026, 18:00 UTC".
+function formatUtcDateTime(value: string): string {
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return `${date.toLocaleString("en-US", {
+    timeZone: "UTC",
+    year: "numeric",
+    month: "short",
+    day: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    hourCycle: "h23",
+  })} UTC`;
 }
 
 type LossKind = "normalized_target_loss" | "raw_optimizer_objective" | undefined;
@@ -100,61 +115,27 @@ function MetricHelpLabel({ label, tooltip }: { label: string; tooltip: string })
 }
 
 export function MicrocosmReleaseHeader({
-  country,
   release,
   releaseOptions,
   data,
   onReleaseChange,
   onHeightChange,
 }: {
-  country: Country;
   release: string;
   releaseOptions: { value: string; label: string }[];
   data?: MicrocosmResponse;
   onReleaseChange: (value: string) => void;
   onHeightChange?: (height: number) => void;
 }) {
-  const calibration = data?.calibration ?? null;
-  const sourceAttribution = data
-    ? microcosmSourceAttribution(
-        country,
-        data.source_repo,
-        calibration?.country?.repository_visibility,
-      )
-    : null;
   const publicationUrl = data
     ? microcosmPublicationUrl(data.source_repo, data.release_id, data.revision)
-    : null;
-  const overviewIntro = data
-    ? microcosmOverviewIntro(country, calibration?.presentation)
     : null;
 
   return (
     <PageHeader
       eyebrow="Microcosm · calibration fit"
       title="What the data is anchored to"
-      description={
-        data && sourceAttribution ? (
-          <>
-            {overviewIntro} Data is built live from{" "}
-            {sourceAttribution.href ? (
-              <a
-                className="underline decoration-dotted underline-offset-2"
-                href={sourceAttribution.href}
-                target="_blank"
-                rel="noreferrer"
-              >
-                {sourceAttribution.label}
-              </a>
-            ) : (
-              sourceAttribution.label
-            )}
-            .
-          </>
-        ) : (
-          "Select a published Microcosm release to review its calibration fit."
-        )
-      }
+      status={data ? <VerificationPill data={data} /> : null}
       actions={
         <>
           <ToolbarSelect
@@ -181,8 +162,19 @@ export function MicrocosmReleaseHeader({
   );
 }
 
-// The page body when the build route answers with an error.
+// The page body when the build route answers with an error. A release's
+// current build whose tree the collector doesn't hold yet is its own state,
+// named by its release and build.
 export function MicrocosmReleaseUnavailable({ error }: { error: unknown }) {
+  const notStored = currentBuildNotStoredError(error);
+  if (notStored) {
+    return (
+      <EmptyState
+        title="No stored calibration tree yet"
+        description={`${notStored.release} · ${notStored.build}`}
+      />
+    );
+  }
   return (
     <EmptyState
       title="Microcosm release data unavailable"
@@ -191,8 +183,88 @@ export function MicrocosmReleaseUnavailable({ error }: { error: unknown }) {
   );
 }
 
-export function MicrocosmVerificationCard(_props: { data: MicrocosmResponse }) {
-  return null;
+// The shown build's verdict, beside the page title.
+function VerificationPill({ data }: { data: MicrocosmResponse }) {
+  const verdict = data.verification?.verdict;
+  if (verdict === "passed") return <StatusPill tone="success">Passed</StatusPill>;
+  if (verdict === "failed") return <StatusPill tone="danger">Failed</StatusPill>;
+  if (data.verification_problem) {
+    return <StatusPill tone="warning">Unreadable report</StatusPill>;
+  }
+  return <StatusPill tone="neutral">No report</StatusPill>;
+}
+
+function verdictLabel(verdict: VerificationResult["verdict"]): string {
+  return verdict === "passed" ? "Passed" : "Failed";
+}
+
+function groupSummary(group: VerificationGroupResult): string {
+  return `${group.mode} · ${group.verdict}`;
+}
+
+function checkList(ids: readonly string[]): ReactNode {
+  return ids.length ? (
+    <span className="break-all font-mono">{ids.join(", ")}</span>
+  ) : (
+    "None"
+  );
+}
+
+/**
+ * The shown build's verification result and, when the collector holds one,
+ * how it last became its release's current build.
+ */
+export function MicrocosmVerificationCard({ data }: { data: MicrocosmResponse }) {
+  const verification = data.verification ?? null;
+  const promotion = data.promotion ?? null;
+  const rows: { label: string; value: ReactNode }[] = verification
+    ? [
+        { label: "Verdict", value: verdictLabel(verification.verdict) },
+        { label: "Verified", value: formatUtcDateTime(verification.verified_at) },
+        { label: "Release candidate", value: verification.release_candidate ? "Yes" : "No" },
+        { label: "Build checks", value: groupSummary(verification.groups.build) },
+        { label: "Promotion checks", value: groupSummary(verification.groups.promotion) },
+        {
+          label: "Failed checks",
+          value: checkList([
+            ...verification.groups.build.blocking,
+            ...verification.groups.promotion.blocking,
+          ]),
+        },
+        {
+          label: "Waived checks",
+          value: checkList([
+            ...verification.groups.build.waived,
+            ...verification.groups.promotion.waived,
+          ]),
+        },
+      ]
+    : data.verification_problem
+      ? [
+          { label: "Verdict", value: "Unreadable report" },
+          { label: "Problem", value: data.verification_problem },
+        ]
+      : [{ label: "Verdict", value: "No report" }];
+  if (promotion) {
+    rows.push(
+      { label: "Change", value: promotion.change },
+      { label: "Promoted", value: formatUtcDateTime(promotion.accepted_at) },
+      { label: "Previous current build", value: promotion.previous_current ?? "None" },
+      { label: "Forced reason", value: promotion.forced_reason ?? "None" },
+    );
+  }
+  return (
+    <SectionCard title="Verification">
+      <dl className="divide-y divide-border">
+        {rows.map((row) => (
+          <div key={row.label} className="grid gap-1 py-2 sm:grid-cols-[180px_1fr]">
+            <dt className="text-xs font-medium text-muted-foreground">{row.label}</dt>
+            <dd className="text-xs text-foreground">{row.value}</dd>
+          </div>
+        ))}
+      </dl>
+    </SectionCard>
+  );
 }
 
 export function MicrocosmOverviewView({
@@ -218,7 +290,6 @@ export function MicrocosmOverviewView({
   );
   const releaseHeader = (
     <MicrocosmReleaseHeader
-      country={country}
       release={release}
       releaseOptions={releaseOptions}
       data={data}
@@ -314,6 +385,8 @@ export function MicrocosmOverviewView({
           </p>
         </div>
       ) : null}
+
+      <MicrocosmVerificationCard data={data} />
 
       <SectionCard title="Calibration overview" padded={false}>
         <div className="mx-3 flex divide-x divide-border/70">

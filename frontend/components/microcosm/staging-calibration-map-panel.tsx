@@ -10,6 +10,7 @@ import { LoadingBlock } from "@/components/shared/LoadingBlock";
 import { SectionCard } from "@/components/shared/section-card";
 import {
   useMicrocosmCalibrationBuildManifest,
+  useMicrocosmReleases,
   type MicrocosmCalibrationBuild,
   type MicrocosmComparisonRow,
 } from "@/lib/api/hooks/use-microcosm";
@@ -18,9 +19,9 @@ import {
   calibrationBuildManifestState,
   comparisonMapBuilds,
   stagingComparisonBaseline,
+  type ComparedCurrentBuild,
   type ComparisonMapBuildPicks,
 } from "@/lib/microcosm/calibration-selection";
-import type { StagingComparisonRelease } from "@policyengine/calibration-tree/staging-artifact";
 import { targetChangeMapIdentity } from "@/lib/microcosm/target-change-visualization";
 
 type CalibrationMapView = "candidate" | "comparison";
@@ -120,7 +121,7 @@ export function StagingCalibrationMapPanel({
 }: {
   runId: string;
   comparisonReleaseId?: string;
-  comparisonRelease?: StagingComparisonRelease;
+  comparisonRelease?: ComparedCurrentBuild | null;
   comparisonRows?: MicrocosmComparisonRow[];
   weightedTargetErrorChange: number | null;
   pageIntroHeight: number;
@@ -137,6 +138,7 @@ export function StagingCalibrationMapPanel({
     error: buildManifestError,
     refetch: refetchBuildManifest,
   } = useMicrocosmCalibrationBuildManifest();
+  const { data: releases } = useMicrocosmReleases();
   const builds = useMemo(
     () => calibrationBuildsNewestFirst(buildManifest?.builds ?? []),
     [buildManifest?.builds],
@@ -161,7 +163,8 @@ export function StagingCalibrationMapPanel({
     to: candidateBuildArtifactId,
   } = comparisonMapBuilds(buildPicks, {
     builds,
-    latestReleaseBuildArtifactId: buildManifest?.latestReleaseBuildArtifactId,
+    defaultCurrentBuildArtifactId: releases?.current_builds?.find((build) => build.is_default)
+      ?.build_artifact_id,
     comparisonReleaseId,
     candidateBuildArtifactId: selectedRunBuild?.buildArtifactId,
   });
@@ -181,7 +184,6 @@ export function StagingCalibrationMapPanel({
   return (
     <SectionCard
       title="Calibration map"
-      description={view === "comparison" ? fromBaseline.note ?? undefined : undefined}
       actions={
         <CalibrationMapViewSelect
           value={view}
