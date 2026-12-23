@@ -181,6 +181,20 @@ export function MicrocosmReleaseHeader({
   );
 }
 
+// The page body when the build route answers with an error.
+export function MicrocosmReleaseUnavailable({ error }: { error: unknown }) {
+  return (
+    <EmptyState
+      title="Microcosm release data unavailable"
+      description={error instanceof Error ? error.message : "Unknown error."}
+    />
+  );
+}
+
+export function MicrocosmVerificationCard(_props: { data: MicrocosmResponse }) {
+  return null;
+}
+
 export function MicrocosmOverviewView({
   initialCountry = "us",
   initialRelease = "",
@@ -235,10 +249,7 @@ export function MicrocosmOverviewView({
     return (
       <div className="flex flex-col gap-5">
         {releaseHeader}
-        <EmptyState
-          title="Microcosm release data unavailable"
-          description={error instanceof Error ? error.message : "Unknown error."}
-        />
+        <MicrocosmReleaseUnavailable error={error} />
       </div>
     );
   }

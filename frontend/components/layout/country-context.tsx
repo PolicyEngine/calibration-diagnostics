@@ -100,7 +100,7 @@ interface CountryContextValue {
   setCountry: (country: Country) => void;
 }
 
-const CountryContext = createContext<CountryContextValue>({
+export const CountryContext = createContext<CountryContextValue>({
   country: DEFAULT_COUNTRY,
   unconfiguredCountry: null,
   setCountry: () => {},
