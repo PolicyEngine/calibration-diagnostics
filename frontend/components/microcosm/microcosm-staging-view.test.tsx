@@ -293,13 +293,12 @@ function renderStagedOverview(stagedBundle: typeof STAGED_BUILD | Record<string,
 }
 
 // Each overview row as [label, value], in order.
+// Each overview row is a label cell followed by a value cell with a title.
 function overviewRows(markup: string): [string, string][] {
-  const cells = [...markup.matchAll(/<div class="[^"]*"(?: title="[^"]*")?>([^<]*)<\/div>/g)].map((match) =>
-    match[1].replace(/&#x27;/g, "'"),
-  );
-  const rows: [string, string][] = [];
-  for (let index = 0; index + 1 < cells.length; index += 2) rows.push([cells[index], cells[index + 1]]);
-  return rows;
+  const unescape = (text: string) => text.replace(/&#x27;/g, "'");
+  return [
+    ...markup.matchAll(/<div class="[^"]*">([^<]*)<\/div><div class="[^"]*" title="[^"]*">([^<]*)<\/div>/g),
+  ].map((match) => [unescape(match[1]), unescape(match[2])]);
 }
 
 test("the overview shows the staged build", () => {

@@ -88,11 +88,40 @@ returns HTTP 404 with `{"error": "country_not_configured", "requested_country",
 | `GET /api/microcosm/compare?a=<id>&b=<id>` | Version-over-version diff |
 | `GET /api/microcosm/builds?country=<code>&source=local\|staging` | Every build run from one source as a stage timeline |
 | `GET /api/microcosm/builds/run?id=<run_id>&country=<code>&source=local\|staging` | One run's timeline and completion forecast, with stage-time and gate-failure statistics for its pipeline |
-| `GET /api/microcosm/staging/runs` | List staging build runs, each with the collector's state when it has a record of the run (`state_source`, Hugging Face values in `hugging_face_*`, and `collector_note` when the collector is unavailable) |
-| `GET /api/microcosm/staging/run?id=<run_id>` | One staging run's progress, its state as in the run list (`state`), and its candidate diagnostics: an uploaded `calibration_diagnostics` telemetry artifact, or the `calibration_diagnostics.json` of the dataset bundle the run staged under `staged/<run_id>/` in the country's release repository (read at the commit the run recorded, digest-verified) |
+| `GET /api/microcosm/staging/runs` | List staging build runs, each with the collector's state when it has a record of the run (`state_source`, Hugging Face values in `hugging_face_*`, and `collector_note` when the collector is unavailable), and the staged builds in `staged_bundles` (see below) |
+| `GET /api/microcosm/staging/run?id=<run_id>` | One staging run's progress, its state as in the run list (`state`), and its candidate diagnostics: an uploaded `calibration_diagnostics` telemetry artifact, or the `calibration_diagnostics.json` of the dataset bundle the run staged under `staged/<run_id>/` in the country's release repository (read at the commit the run recorded, digest-verified); and `staged_bundle`, the staged build of that ID (see below) |
 | `GET /api/microcosm/staging/target-diagnostics?id=<run_id>&...` | Faceted diagnostics for a staging candidate once diagnostics exist |
 | `GET /api/microcosm/staging/compare?run=<run_id>&release=latest` | Diff a staging candidate against a published release: by default the current release, or the newest published local-area build for a local-area candidate (see below) |
 | `GET /api/microcosm/staging/target-change-tree?run=<run_id>&release=<resolved_id>&mode=reported\|shared&...` | One hierarchy level of weighted target-error changes for a staging candidate and an explicit current release |
+
+A staged build is a finished build's files under `staged/<run_id>/` in the
+country's staging repository, with the staged manifest and the verification
+report the build wrote. The run list's `staged_bundles` holds each staged build
+that the collector's staging index records and has not marked removed, newest
+first:
+
+| Field | Meaning |
+|---|---|
+| `run_id` | The staged folder's ID; a run of the same ID in `runs` is the run that staged it |
+| `staged_at` | The date of the folder's last commit |
+| `expires_at` | When the folder may be deleted, from its staged manifest; null when it records none |
+| `verdict` | `passed` or `failed`, from its verification report; null without a usable report |
+| `release_candidate` | Whether the report marks the build as a release candidate |
+| `release`, `build` | The release and the build the report names |
+| `has_run` | The collector's staging index holds a copied run of the same ID |
+| `problem` | Why the collector couldn't read the folder's files; null when it could |
+
+The run answer's `staged_bundle` is null when no such staged build exists, and
+otherwise holds these fields and the report's `modes` (each check group's
+`enforce` or `report`), `blocking` (each group's failed checks), `waived` (each
+group's waived checks) and `verified_at`, with `report_problem` when the stored
+copy of the report can't be read. A staged build without a run has `state`
+null, and its candidate diagnostics are the `calibration_diagnostics.json` its
+staged manifest lists, read from its stored calibration tree.
+
+With `release=latest`, `/api/microcosm/staging/compare` compares a staged build
+whose report names a release with the current build that the stored release
+record gives that release. Any other candidate is compared as follows.
 
 `/api/microcosm/staging/compare` resolves `release=latest`, its default, for
 each candidate:

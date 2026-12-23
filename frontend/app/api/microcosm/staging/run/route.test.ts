@@ -9,6 +9,7 @@ import {
   usFailedCollectorDocuments,
 } from "@/lib/microcosm/test-support/collector-run-fixtures";
 import type { StagingRunDetail } from "@policyengine/calibration-tree/staging-artifact";
+import type { StagedBundleDetail } from "@/lib/microcosm/staging-candidates";
 import { createStagingRunHandler } from "./route";
 
 // The failed US run's Hugging Face copy: its last upload, mid-calibration.
@@ -497,7 +498,7 @@ test("a run the collector does not know keeps its Hugging Face state without a n
 
 test("a staged build without a run has no state", async () => {
   const stagedOnlyId = "populace-us-2024-b2-20261220T090000Z-v20261220T093000Z";
-  const stagedBundle = {
+  const stagedBundle: StagedBundleDetail = {
     run_id: stagedOnlyId,
     staged_at: "2026-12-20T10:00:00.000Z",
     expires_at: "2027-01-19T10:00:00Z",

@@ -36,6 +36,7 @@ type RunList = {
   truncated: boolean;
   runs: StagingRunSummary[];
   incompatible_runs: never[];
+  staged_bundles: never[];
 };
 
 function huggingFaceList(runs: StagingRunSummary[]): RunList {
@@ -46,6 +47,7 @@ function huggingFaceList(runs: StagingRunSummary[]): RunList {
     truncated: false,
     runs,
     incompatible_runs: [],
+    staged_bundles: [],
   };
 }
 

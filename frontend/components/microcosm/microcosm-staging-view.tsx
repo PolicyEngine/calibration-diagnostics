@@ -37,6 +37,8 @@ import {
   useMicrocosmStagingCompare,
   useMicrocosmStagingRun,
   useMicrocosmStagingRuns,
+  type MicrocosmStagedBundle,
+  type MicrocosmStagedBundleDetail,
   type MicrocosmStagingRunResponse,
   type MicrocosmStagingRunSummary,
 } from "@/lib/api/hooks/use-microcosm";
@@ -52,6 +54,11 @@ import {
 import { formatWeightedTargetError } from "@/lib/microcosm/target-change-visualization";
 import { stagingComparisonBaseline } from "@/lib/microcosm/calibration-selection";
 import { candidateRunSelection } from "@/lib/microcosm/build-run-selection";
+import {
+  stagingCandidateEntries,
+  type StagingCandidateEntry,
+  type VerificationGroupChecks,
+} from "@/lib/microcosm/staging-candidates";
 import { stagingRunForCountry, withStagingRun } from "@/lib/microcosm/staging-run-url";
 
 type LossKind = "normalized_target_loss" | "raw_optimizer_objective" | undefined;
@@ -134,12 +141,64 @@ export function runLabel(run: MicrocosmStagingRunSummary, zone: ViewerZone | nul
   )}`;
 }
 
-// A staged build without a run in the picker; named as a run is, for now.
+// A staged build without a run in the picker: when it was staged, in the
+// viewer's zone, and the build its report names, else its run ID.
 export function stagedBuildLabel(
-  stagedBundle: { run_id: string; staged_at: string; build: string | null },
+  stagedBundle: Pick<MicrocosmStagedBundle, "run_id" | "staged_at" | "build">,
   zone: ViewerZone | null,
 ): string {
-  return runLabel({ run_id: stagedBundle.run_id } as MicrocosmStagingRunSummary, zone);
+  return `${shortDateTime(stagedBundle.staged_at, zone, { zoneName: true })} · ${
+    stagedBundle.build ?? stagedBundle.run_id
+  }`;
+}
+
+function verdictTone(verdict: MicrocosmStagedBundle["verdict"]): StatusTone {
+  if (verdict === "passed") return "success";
+  if (verdict === "failed") return "danger";
+  return "neutral";
+}
+
+function verdictLabel(verdict: MicrocosmStagedBundle["verdict"]): string {
+  if (verdict === "passed") return "Passed";
+  if (verdict === "failed") return "Failed";
+  return "No report";
+}
+
+type CandidateEntry = StagingCandidateEntry<MicrocosmStagingRunSummary>;
+
+// A picker entry's label: a run's, else its staged build's.
+function entryLabel(entry: CandidateEntry, zone: ViewerZone | null): string {
+  return entry.run
+    ? runLabel(entry.run, zone)
+    : stagedBuildLabel(entry.staged_bundle!, zone);
+}
+
+// A picker entry's state: a run's status, else its staged build's verdict.
+function entryState(entry: CandidateEntry): { tone: StatusTone; label: string; title?: string } {
+  if (entry.run) {
+    return {
+      tone: statusTone(entry.run.status),
+      label: formatStagingStatus(entry.run.status),
+      title: stateSourceTitle(entry.run),
+    };
+  }
+  const verdict = entry.staged_bundle?.verdict ?? null;
+  return { tone: verdictTone(verdict), label: verdictLabel(verdict) };
+}
+
+// The staged build's verdict beside a picker entry: a diamond, where a run's
+// status is a dot.
+function VerdictMarker({ stagedBundle }: { stagedBundle: MicrocosmStagedBundle | null }) {
+  if (!stagedBundle) return null;
+  const label = `Verdict: ${verdictLabel(stagedBundle.verdict)}`;
+  return (
+    <span
+      title={label}
+      className={`h-2 w-2 shrink-0 rotate-45 ${STATUS_INDICATOR_CLASS[verdictTone(stagedBundle.verdict)]}`}
+    >
+      <span className="sr-only">{label}</span>
+    </span>
+  );
 }
 
 // Where the run picker's states come from; each option's tooltip names it.
@@ -156,13 +215,13 @@ const STATUS_INDICATOR_CLASS: Record<StatusTone, string> = {
 };
 
 function RunSelect({
-  runs,
+  entries,
   selected,
   placeholder,
   zone,
   onSelect,
 }: {
-  runs: MicrocosmStagingRunSummary[];
+  entries: CandidateEntry[];
   selected: string;
   placeholder: string;
   zone: ViewerZone | null;
@@ -170,10 +229,9 @@ function RunSelect({
 }) {
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
-  const selectedRun = runs.find((run) => run.run_id === selected);
-  const selectedStatus = selectedRun?.status ?? null;
-  const selectedTone = statusTone(selectedStatus);
-  const disabled = !runs.length;
+  const selectedEntry = entries.find((entry) => entry.run_id === selected);
+  const selectedState = selectedEntry ? entryState(selectedEntry) : null;
+  const disabled = !entries.length;
 
   useEffect(() => {
     if (!open) return;
@@ -202,27 +260,29 @@ function RunSelect({
         disabled={disabled}
         onClick={() => setOpen((current) => !current)}
         className={`flex h-9 w-full min-w-0 items-center gap-1.5 rounded-md border px-3 text-left text-sm transition-colors disabled:cursor-not-allowed disabled:opacity-50 ${
-          selectedRun
+          selectedEntry
             ? "border-primary bg-primary/5"
             : "border-border bg-background hover:bg-muted/40"
         }`}
       >
-        {selectedRun ? (
+        {selectedEntry && selectedState ? (
           <span
             aria-hidden="true"
-            className={`h-2 w-2 shrink-0 rounded-full ${STATUS_INDICATOR_CLASS[selectedTone]}`}
+            className={`h-2 w-2 shrink-0 rounded-full ${
+              selectedEntry.run ? STATUS_INDICATOR_CLASS[selectedState.tone] : ""
+            }`}
           />
         ) : null}
         <span className="min-w-0 flex-1 truncate font-medium">
-          {selectedRun ? runLabel(selectedRun, zone) : placeholder}
+          {selectedEntry ? entryLabel(selectedEntry, zone) : placeholder}
         </span>
-        {selectedRun ? (
-          <span
-            className="shrink-0 text-xs text-muted-foreground"
-            title={stateSourceTitle(selectedRun)}
-          >
-            {formatStagingStatus(selectedStatus)}
-          </span>
+        {selectedEntry && selectedState ? (
+          <>
+            <VerdictMarker stagedBundle={selectedEntry.staged_bundle} />
+            <span className="shrink-0 text-xs text-muted-foreground" title={selectedState.title}>
+              {selectedState.label}
+            </span>
+          </>
         ) : null}
         <svg
           width="10"
@@ -246,18 +306,17 @@ function RunSelect({
       {open ? (
         <div className="absolute right-0 top-10 z-50 w-full min-w-[22rem] overflow-hidden rounded-md border border-border bg-popover shadow-lg">
           <ul role="listbox" aria-label="Run" className="max-h-80 overflow-y-auto p-1 text-sm">
-            {runs.map((run) => {
-              const active = run.run_id === selected;
-              const shownStatus = run.status;
-              const tone = statusTone(shownStatus);
+            {entries.map((entry) => {
+              const active = entry.run_id === selected;
+              const state = entryState(entry);
               return (
-                <li key={run.run_id} role="presentation">
+                <li key={entry.run_id} role="presentation">
                   <button
                     type="button"
                     role="option"
                     aria-selected={active}
                     onClick={() => {
-                      onSelect(run.run_id);
+                      onSelect(entry.run_id);
                       setOpen(false);
                     }}
                     className={`flex w-full items-center gap-2 rounded px-2 py-2 text-left hover:bg-muted ${
@@ -266,14 +325,14 @@ function RunSelect({
                   >
                     <span
                       aria-hidden="true"
-                      className={`h-2 w-2 shrink-0 rounded-full ${STATUS_INDICATOR_CLASS[tone]}`}
+                      className={`h-2 w-2 shrink-0 rounded-full ${
+                        entry.run ? STATUS_INDICATOR_CLASS[state.tone] : ""
+                      }`}
                     />
-                    <span className="min-w-0 flex-1 truncate font-medium">{runLabel(run, zone)}</span>
-                    <span
-                      className="shrink-0 text-xs text-muted-foreground"
-                      title={stateSourceTitle(run)}
-                    >
-                      {formatStagingStatus(shownStatus)}
+                    <span className="min-w-0 flex-1 truncate font-medium">{entryLabel(entry, zone)}</span>
+                    <VerdictMarker stagedBundle={entry.staged_bundle} />
+                    <span className="shrink-0 text-xs text-muted-foreground" title={state.title}>
+                      {state.label}
                     </span>
                   </button>
                 </li>
@@ -304,6 +363,113 @@ function agoLabel(value: string | null | undefined): string {
 function timeWithAgo(value: string | null | undefined, zone: ViewerZone | null): string {
   const ago = agoLabel(value);
   return `${shortDateTime(value, zone, { zoneName: true })}${ago ? ` · ${ago}` : ""}`;
+}
+
+// How far a time is from now: "3d ago" before it, "in 27d" after it.
+function relativeLabel(value: string | null | undefined): string {
+  const t = value ? new Date(value).valueOf() : NaN;
+  if (!Number.isFinite(t)) return "";
+  const mins = Math.round((t - Date.now()) / 60000);
+  if (mins <= 0) return agoLabel(value);
+  if (mins < 60) return `in ${mins}m`;
+  if (mins < 60 * 48) return `in ${Math.round(mins / 60)}h`;
+  return `in ${Math.round(mins / 60 / 24)}d`;
+}
+
+// A future time, such as when a staged build may be deleted, in the viewer's
+// zone and named, with how long until it: "Jan 19, 05:00 AM EST · in 27d".
+function timeWithRelative(value: string | null | undefined, zone: ViewerZone | null): string {
+  const relative = relativeLabel(value);
+  return `${shortDateTime(value, zone, { zoneName: true })}${relative ? ` · ${relative}` : ""}`;
+}
+
+const GROUP_MODE_LABEL: Record<string, string> = {
+  enforce: "Enforce",
+  report: "Report",
+  skip: "Skip",
+};
+
+// Check names by group: "Build: a, b · Promotion: c", or "None".
+function groupChecksLabel(checks: VerificationGroupChecks): string {
+  const groups = [
+    ["Build", checks.build],
+    ["Promotion", checks.promotion],
+  ] as const;
+  const named = groups.filter(([, names]) => names.length > 0);
+  return named.length
+    ? named.map(([group, names]) => `${group}: ${names.join(", ")}`).join(" · ")
+    : "None";
+}
+
+// A staged build without a run: the selected entry has a staged build and no
+// copy of a run's documents.
+export function isStagedBuildWithoutRun(run: {
+  staged_bundle?: unknown;
+  progress?: unknown;
+  run_manifest?: unknown;
+}): boolean {
+  return run.staged_bundle != null && run.progress == null && run.run_manifest == null;
+}
+
+// The selected staged build's rows: its verdict, and its report's release,
+// build and groups when it has a report; when it was staged and may be
+// deleted; and any problem with its files.
+function StagedBundleRows({
+  stagedBundle,
+  zone,
+}: {
+  stagedBundle: MicrocosmStagedBundleDetail;
+  zone: ViewerZone | null;
+}) {
+  const problems = [stagedBundle.problem, stagedBundle.report_problem].filter(
+    (problem): problem is string => Boolean(problem),
+  );
+  return (
+    <>
+      <OverviewRow label="Verdict" value={verdictLabel(stagedBundle.verdict)} />
+      {stagedBundle.verdict != null && (
+        <>
+          {stagedBundle.release && <OverviewRow label="Release" value={stagedBundle.release} />}
+          {stagedBundle.build && <OverviewRow label="Build" value={stagedBundle.build} />}
+          {stagedBundle.release_candidate != null && (
+            <OverviewRow
+              label="Release candidate"
+              value={stagedBundle.release_candidate ? "Yes" : "No"}
+            />
+          )}
+          {stagedBundle.modes && (
+            <>
+              <OverviewRow
+                label="Build checks"
+                value={GROUP_MODE_LABEL[stagedBundle.modes.build] ?? stagedBundle.modes.build}
+              />
+              <OverviewRow
+                label="Promotion checks"
+                value={GROUP_MODE_LABEL[stagedBundle.modes.promotion] ?? stagedBundle.modes.promotion}
+              />
+            </>
+          )}
+          {stagedBundle.blocking && (
+            <OverviewRow label="Failed checks" value={groupChecksLabel(stagedBundle.blocking)} wrap />
+          )}
+          {stagedBundle.waived && (
+            <OverviewRow label="Waived checks" value={groupChecksLabel(stagedBundle.waived)} wrap />
+          )}
+          {stagedBundle.verified_at && (
+            <OverviewRow label="Verified" value={timeWithAgo(stagedBundle.verified_at, zone)} />
+          )}
+        </>
+      )}
+      <OverviewRow label="Staged" value={timeWithAgo(stagedBundle.staged_at, zone)} />
+      <OverviewRow
+        label="Expires"
+        value={stagedBundle.expires_at ? timeWithRelative(stagedBundle.expires_at, zone) : "—"}
+      />
+      {problems.length > 0 && (
+        <OverviewRow label="Staged build problem" value={problems.join("; ")} wrap />
+      )}
+    </>
+  );
 }
 
 // What the run's Hugging Face copy last recorded: "Running, Calibration,
@@ -388,10 +554,11 @@ function OverviewRow({
   );
 }
 
-// The selected candidate's identity and state. The state is the telemetry
-// collector's when it has a record of the run, else the Hugging Face copy's;
-// when the copy has fallen behind the collector, the card also says what the
-// copy still records.
+// The selected candidate's identity and state, and its staged build when it
+// has one. The state is the telemetry collector's when it has a record of
+// the run, else the Hugging Face copy's; when the copy has fallen behind the
+// collector, the card also says what the copy still records. A staged build
+// without a run has no run state to show.
 export function CandidateOverview({
   candidateReleaseId,
   state,
@@ -399,6 +566,7 @@ export function CandidateOverview({
   calibration,
   collectorNote,
   zone,
+  stagedBundle = null,
 }: {
   candidateReleaseId: string;
   state: CandidateRunState | null;
@@ -406,7 +574,10 @@ export function CandidateOverview({
   calibration: MicrocosmStagingRunResponse["calibration"];
   collectorNote: string | null;
   zone: ViewerZone | null;
+  stagedBundle?: MicrocosmStagedBundleDetail | null;
 }) {
+  // The route gives a staged build without a run no state.
+  const withoutRun = stagedBundle != null && !stagedBundle.has_run && state == null;
   const currentStatus = state
     ? formatCandidateCurrentStatus(state)
     : formatStagingCurrentStatus(progress);
@@ -419,19 +590,24 @@ export function CandidateOverview({
     <SectionCard title="Candidate overview" className="w-full" padded={false}>
       <div className="grid grid-cols-[min-content_minmax(0,1fr)] items-baseline gap-y-3 py-3.5">
         <OverviewRow label="Candidate" value={candidateReleaseId} />
-        <OverviewRow label="Status" value={formatStagingStatus(state?.status ?? null)} />
-        {state && <OverviewRow label="Status from" value={formatStateSource(state.state_source)} />}
-        <OverviewRow label="Last update" value={lastUpdate} />
-        {state?.heartbeat_at && lastHeartbeat && (
-          <OverviewRow label="Last heartbeat" value={lastHeartbeat} />
+        {!withoutRun && (
+          <>
+            <OverviewRow label="Status" value={formatStagingStatus(state?.status ?? null)} />
+            {state && <OverviewRow label="Status from" value={formatStateSource(state.state_source)} />}
+            <OverviewRow label="Last update" value={lastUpdate} />
+            {state?.heartbeat_at && lastHeartbeat && (
+              <OverviewRow label="Last heartbeat" value={lastHeartbeat} />
+            )}
+            <OverviewRow label="Current status" value={currentStatus} />
+            {state?.failure?.message && (
+              <OverviewRow label="Failure" value={state.failure.message} wrap />
+            )}
+            {huggingFaceCopy && (
+              <OverviewRow label="Hugging Face copy" value={huggingFaceCopy} />
+            )}
+          </>
         )}
-        <OverviewRow label="Current status" value={currentStatus} />
-        {state?.failure?.message && (
-          <OverviewRow label="Failure" value={state.failure.message} wrap />
-        )}
-        {huggingFaceCopy && (
-          <OverviewRow label="Hugging Face copy" value={huggingFaceCopy} />
-        )}
+        {stagedBundle && <StagedBundleRows stagedBundle={stagedBundle} zone={zone} />}
         {calibration && (
           <>
             <div
@@ -1002,7 +1178,12 @@ function MicrocosmStagingRunsView({
   onRunChange?: (runId: string) => void;
 }) {
   const { data: runsData, isLoading: runsLoading, error: runsError } = useMicrocosmStagingRuns();
-  const runs = runsData?.runs ?? [];
+  const runs = useMemo(() => runsData?.runs ?? [], [runsData]);
+  // The runs, each with its staged build, and the staged builds without a run.
+  const entries = useMemo(
+    () => stagingCandidateEntries(runs, runsData?.staged_bundles ?? []),
+    [runs, runsData],
+  );
   const [selectedRun, setSelectedRun] = useState("");
   const zone = useViewerZone();
   const [runInternalsOpen, setRunInternalsOpen] = useState(false);
@@ -1026,7 +1207,7 @@ function MicrocosmStagingRunsView({
   // is a staging candidate; else the run shown while the list holds it; else
   // the newest. The notice comes from the same answer, so the two agree after
   // every refresh. A choice made here has already written the page's run.
-  const candidateRunIds = useMemo(() => runs.map((run) => run.run_id), [runs]);
+  const candidateRunIds = useMemo(() => entries.map((entry) => entry.run_id), [entries]);
   const candidateRunIdsKey = candidateRunIds.join("\n");
   const candidateSelection = candidateRunSelection(candidateRunIds, selectedRun, preferredRunId);
   // The page's run the last time the rule ran, so a change of it (a link
@@ -1101,6 +1282,8 @@ function MicrocosmStagingRunsView({
   // when the run list's request failed, or the other way round.
   const collectorNote = runData?.collector_note ?? null;
   const candidateReleaseId = runData?.candidate_release_id ?? selectedRun;
+  // A staged build without a run has no run internals to show.
+  const stagedBuildAlone = runData ? isStagedBuildWithoutRun(runData) : false;
   const buildManifest = (runData?.build_manifest ?? null) as Record<string, unknown> | null;
   const artifacts = ((runData?.run_manifest as Record<string, unknown> | null)?.artifacts ??
     {}) as Record<string, { path?: string; staging_path?: string }>;
@@ -1124,7 +1307,7 @@ function MicrocosmStagingRunsView({
         status={tabs}
         actions={
           <RunSelect
-            runs={runs}
+            entries={entries}
             selected={selectedRun}
             placeholder={runSelectPlaceholder}
             zone={zone}
@@ -1141,7 +1324,7 @@ function MicrocosmStagingRunsView({
             The Build progress tab may still have it.
           </div>
         )}
-        {runsLoading && !runs.length ? (
+        {runsLoading && !entries.length ? (
             <LoadingBlock label="Loading staging runs…" />
           ) : runsError ? (
             <EmptyState
@@ -1153,11 +1336,8 @@ function MicrocosmStagingRunsView({
               title="Staging repository not reachable"
               description={runsData.detail || "The staging repository could not be read."}
             />
-          ) : !runs.length ? (
-            <EmptyState
-              title="No staging runs found"
-              description="Run Microcosm with staging telemetry enabled to publish progress here."
-            />
+          ) : !entries.length ? (
+            <EmptyState title="No staging runs found" />
           ) : !selectedRun ? (
             <div>
               <EmptyState title="Select a staging run." />
@@ -1186,6 +1366,7 @@ function MicrocosmStagingRunsView({
                 calibration={runData.calibration ?? null}
                 collectorNote={collectorNote}
                 zone={zone}
+                stagedBundle={runData.staged_bundle ?? null}
               />
 
               {candidateValidationPending && (
@@ -1326,7 +1507,7 @@ function MicrocosmStagingRunsView({
                 </SectionCard>
               )}
 
-              {!showsCandidateValidation && (
+              {!showsCandidateValidation && !stagedBuildAlone && (
                 <RunInternalsPanel
                   runData={runData}
                   lossValues={lossValues}
@@ -1360,7 +1541,7 @@ function MicrocosmStagingRunsView({
                   />
                 )}
 
-              {showsCandidateValidation && (
+              {showsCandidateValidation && !stagedBuildAlone && (
                 <RunInternalsPanel
                   runData={runData}
                   lossValues={lossValues}

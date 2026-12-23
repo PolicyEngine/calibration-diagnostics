@@ -19,6 +19,10 @@ import { withBasePath } from "@/lib/base-path";
 import type { BuildRunSource } from "@/lib/microcosm/build-monitor";
 import type { StagingComparisonRelease } from "@policyengine/calibration-tree/staging-artifact";
 import type { BuildRunResponse, BuildRunsResponse } from "@/lib/microcosm/build-runs";
+import type {
+  StagedBundleDetail,
+  StagedBundleListEntry,
+} from "@/lib/microcosm/staging-candidates";
 import type { CandidateRunState } from "@/lib/microcosm/staging-run-state";
 import type { ExplorerState } from "@policyengine/calibration-tree/calibration-explorer";
 import type { CalibrationTreeResponse } from "@policyengine/calibration-tree/calibration-tree";
@@ -620,12 +624,21 @@ export interface MicrocosmStagingRunSummary extends CandidateRunState {
   run_manifest_path?: string | null;
 }
 
+// A staged build in the staging index: a finished build's files under
+// `staged/<run ID>/` in the staging repository, with its verdict.
+export type MicrocosmStagedBundle = StagedBundleListEntry;
+
+// The selected staged build, with its report's groups.
+export type MicrocosmStagedBundleDetail = StagedBundleDetail;
+
 export interface MicrocosmStagingRunsResponse {
   available: boolean;
   source_repo: string | null;
   revision: string | null;
   detail?: string | null;
   runs: MicrocosmStagingRunSummary[];
+  // Absent from answers given before staged builds were listed.
+  staged_bundles?: MicrocosmStagedBundle[];
   incompatible_runs: {
     run_id: string;
     run_manifest_path: string;
@@ -675,6 +688,8 @@ export interface MicrocosmStagingRunResponse {
   // record for an unfinished run it has one of, else the copy of the run's
   // Hugging Face files.
   run_internals_source?: "collector" | "hugging_face";
+  // The staged build of the same ID; null without one.
+  staged_bundle?: MicrocosmStagedBundleDetail | null;
 }
 
 export interface MicrocosmVariableValue {
