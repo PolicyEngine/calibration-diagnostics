@@ -13,6 +13,7 @@ import {
   type FakeBuild,
 } from "@/lib/microcosm/test-support/fake-collector-store";
 import { loadStoredStagingTargetChangeDataset } from "@/lib/microcosm/stored-staging";
+import { storedPromotionRecordPath } from "@policyengine/calibration-tree/calibration-tree-promotion-records";
 import {
   stagingDiagnosticsFixture,
   stagingRunManifest,
@@ -996,4 +997,62 @@ test("a build without a promotion record shows none", async () => {
   const body = await (await overview(request("?country=us"))).json();
 
   expect(body.promotion).toBeNull();
+  expect(body.promotion_problem).toBeNull();
+});
+
+test("an unreadable promotion record is named, and the build still opens", async () => {
+  const store = usStore("passed", { verificationReport: US_VERIFICATION_REPORT });
+  // A record the package refuses, as one written by a newer collector may be.
+  store.objects.set(
+    storedPromotionRecordPath("us", US_RELEASE, US_BUILD),
+    new TextEncoder().encode(JSON.stringify({ schema_version: 1 })),
+  );
+  serve(store);
+
+  const response = await overview(request("?country=us"));
+
+  expect(response.status).toBe(200);
+  const body = await response.json();
+  expect(body.release_id).toBe(US_RELEASE_ID);
+  expect(body.verification.verdict).toBe("failed");
+  expect(body.promotion).toBeNull();
+  expect(body.promotion_problem).toStartWith("Promotion record could not be read: ");
+});
+
+test("the parent build of a release's current build is not kept at the CDN", async () => {
+  serve(usStore());
+
+  const byName = await parentBuild(request(`/parent-build?country=us&release=${US_RELEASE}`));
+  const byFolder = await parentBuild(
+    request(`/parent-build?country=us&release=${encodeURIComponent(US_RELEASE_ID)}`),
+  );
+
+  expect(byName.status).toBe(200);
+  expect((await byName.json()).release_id).toBe(US_RELEASE_ID);
+  // A release name follows its current build, which a promotion changes.
+  expect(byName.headers.get("Cache-Control")).toBe("no-store");
+  expect(byName.headers.get("Vercel-CDN-Cache-Control")).toBeNull();
+  // A build folder ID's answer never changes.
+  expect(byFolder.headers.get("Vercel-CDN-Cache-Control")).toContain("max-age=3600");
+});
+
+test("the parent build of a current build without a stored tree has its own answer", async () => {
+  const release = "microcosm-nz-2026-national-pending";
+  const stored = "microcosm-nz-2026-pending-a-20261020T000000Z";
+  const pending = "microcosm-nz-2026-pending-b-20261021T000000Z";
+  const store = new FakeCollectorStore();
+  addReleaseBuilds(store, "nz", [`${release}/${stored}`]);
+  store.addReleasesRecord(
+    "nz",
+    releasesRecordOf(release, [
+      { release, role: "national", current: pending, builds: [stored, pending] },
+    ]),
+  );
+  serve(store);
+
+  const response = await parentBuild(request(`/parent-build?country=nz&release=${release}`));
+
+  expect(response.status).toBe(409);
+  expect(response.headers.get("Cache-Control")).toBe("no-store");
+  expect((await response.json()).release_id).toBe(`${release}/${pending}`);
 });

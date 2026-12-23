@@ -134,3 +134,17 @@ test("a build without a report shows No report", () => {
 
   expect(markup).toContain("No report");
 });
+
+test("an unreadable promotion record is named on the card", () => {
+  const data = {
+    verification: null,
+    verification_problem: null,
+    promotion: null,
+    promotion_problem: "Promotion record could not be read: the record names another build.",
+  } as unknown as MicrocosmResponse;
+
+  const markup = renderToStaticMarkup(createElement(MicrocosmVerificationCard, { data }));
+
+  expect(markup).toContain("Unreadable promotion record");
+  expect(markup).toContain("Promotion record could not be read: the record names another build.");
+});

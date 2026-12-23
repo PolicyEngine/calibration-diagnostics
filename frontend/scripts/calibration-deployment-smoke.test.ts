@@ -232,6 +232,56 @@ test("accepts a default build whose tree isn't stored yet when the inventory lis
   });
 });
 
+test("checks the default build as stored when its tree is stored between the two requests", async () => {
+  const pending = pendingDefaultBuild();
+  let summaryRequests = 0;
+  const fetcher: Fetcher = async (input) => {
+    const url = new URL(input);
+    if (url.searchParams.get("country") !== pending.country) return healthyResponse(url);
+    if (url.pathname.endsWith("/releases")) {
+      // The collector has stored the tree since the first summary request.
+      return Response.json({
+        default_release_id: pending.releaseId,
+        latest_release_id: pending.releaseId,
+        current_builds: [
+          {
+            release: pending.release,
+            role: "national",
+            build: pending.build,
+            release_id: pending.releaseId,
+            is_default: true,
+            build_artifact_id: "a".repeat(64),
+          },
+        ],
+        releases: [{ release_id: pending.releaseId, has_calibration: true }],
+      });
+    }
+    if (url.pathname.endsWith("/microcosm")) {
+      summaryRequests += 1;
+      if (summaryRequests === 1) return notStoredAnswer(pending);
+      return Response.json({
+        release_id: pending.releaseId,
+        calibration: { available: true, country: { code: pending.country }, total_targets: 2 },
+      });
+    }
+    return healthyResponse(url);
+  };
+
+  const receipts = await verifyCalibrationDeployment({
+    url: "https://candidate.vercel.app/calibration/dashboard",
+    fetcher,
+    sleep: noSleep,
+  }).catch((error: unknown) => error);
+
+  expect(summaryRequests).toBe(2);
+  expect(receipts).toContainEqual({
+    country: pending.country,
+    releaseId: pending.releaseId,
+    stagingChecked: hasCapability(pending.country, "staging"),
+    treeStored: true,
+  });
+});
+
 test("rejects that answer for a build the inventory doesn't list as current", async () => {
   const pending = pendingDefaultBuild();
   const otherBuild = `${pending.release}/microcosm-${pending.country}-older-20261220T000000Z`;

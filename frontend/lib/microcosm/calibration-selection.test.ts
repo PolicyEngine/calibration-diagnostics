@@ -150,6 +150,17 @@ test("without a published build of the compared build, From starts at the defaul
   }).from).toBe("national-build");
 });
 
+test("when the comparison fails, From starts at no build, never the default release's current build", () => {
+  // A local-area candidate whose local-area release's current build has no
+  // stored tree: the comparison answers 409, and the national build must not
+  // stand in for the local-area one.
+  const failed = { ...MANIFEST_LOADED, comparisonFailed: true };
+  expect(comparisonMapBuilds(NO_PICKS, failed).from).toBe("");
+  // A build the user picks still holds.
+  expect(comparisonMapBuilds({ from: "national-build", to: null }, failed).from)
+    .toBe("national-build");
+});
+
 test("the Staging page names the current build a candidate is compared with", () => {
   const unnamed = {
     releaseLabel: "Current release",
