@@ -36,6 +36,7 @@ import {
   useMicrocosmReleases,
   type MicrocosmResponse,
 } from "@/lib/api/hooks/use-microcosm";
+import { releaseCorrection } from "@/lib/microcosm/release-corrections";
 import { microcosmPublicationUrl } from "@/lib/microcosm/source-attribution";
 import type {
   VerificationGroupResult,
@@ -348,7 +349,10 @@ export function MicrocosmOverviewView({
       <CalibrationExplorerDataPrefetch release={release || undefined} />
       {releaseHeader}
 
-      <ArtifactDescriptionBanner description={cal.description} />
+      <ArtifactDescriptionBanner
+        description={cal.description}
+        correction={releaseCorrection(cal.release_id)}
+      />
 
       {labelVariantCount > 0 ? (
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2 rounded-lg border border-border/80 bg-card px-4 py-3 shadow-[var(--elev-1)]">
