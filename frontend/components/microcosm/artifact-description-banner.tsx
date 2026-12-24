@@ -1,11 +1,16 @@
 // Provenance note: render the release's own description verbatim whenever the
-// artifact carries one. Releases without a description render nothing.
+// artifact carries one, after any correction published for that release.
+// Releases with neither render nothing.
 export function ArtifactDescriptionBanner({
   description,
+  correction,
 }: {
   description?: string | null;
+  correction?: string | null;
 }) {
-  if (!description?.trim()) return null;
+  const hasDescription = Boolean(description?.trim());
+  const hasCorrection = Boolean(correction?.trim());
+  if (!hasDescription && !hasCorrection) return null;
 
   return (
     <div
@@ -15,7 +20,12 @@ export function ArtifactDescriptionBanner({
       <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
         Provenance
       </p>
-      <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+      {hasCorrection ? (
+        <p className="mt-1 text-sm text-foreground">{correction}</p>
+      ) : null}
+      {hasDescription ? (
+        <p className="mt-1 text-sm text-muted-foreground">{description}</p>
+      ) : null}
     </div>
   );
 }

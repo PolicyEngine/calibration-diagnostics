@@ -25,3 +25,25 @@ test("renders nothing when the artifact has no description", () => {
     ),
   ).toBe("");
 });
+
+test("renders a correction before the description", () => {
+  const markup = renderToStaticMarkup(
+    createElement(ArtifactDescriptionBanner, {
+      description: "Producer-authored provenance.",
+      correction: "Published correction.",
+    }),
+  );
+
+  expect(markup.indexOf("Provenance")).toBeLessThan(markup.indexOf("Published correction."));
+  expect(markup.indexOf("Published correction.")).toBeLessThan(
+    markup.indexOf("Producer-authored provenance."),
+  );
+});
+
+test("renders a correction when the artifact has no description", () => {
+  const markup = renderToStaticMarkup(
+    createElement(ArtifactDescriptionBanner, { correction: "Published correction." }),
+  );
+
+  expect(markup).toContain("Published correction.");
+});

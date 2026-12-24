@@ -44,6 +44,10 @@ Target decomposition retains a generic filter-pattern table plus legacy US name
 grammar (FIPS/state, filing status, return type, income band, and
 qualifying-child rules) for rows without structured dimensions.
 
+`frontend/lib/microcosm/release-corrections.ts` holds corrections found after a
+build was published. Each is keyed by its exact release and build, never by
+country, and the Provenance box shows it before the build's own description.
+
 These tables are presentation or parsing metadata, not calibration logic. They
 should not grow another country branch.
 
