@@ -13,6 +13,7 @@
 // - version 3 (UK): version 2 plus a `blocked` run status with the gate phase
 //   and gates that refused the candidate, and a class on every failure.
 
+import { gateStatusIsClear } from "@/lib/microcosm/gate-status";
 import {
   downsampleReadings,
   type MachineReading,
@@ -707,7 +708,7 @@ function spansFromLifecycle(events: JsonObject[]): {
       const statuses = obj(details?.gate_statuses);
       const refused = statuses
         ? Object.entries(statuses)
-            .filter(([, value]) => typeof value === "string" && !/^(pass|passed|ok|skipped|not_applicable)$/.test(value))
+            .filter(([, value]) => typeof value === "string" && !gateStatusIsClear(value))
             .map(([gate, value]) => `${gate}: ${value}`)
         : [];
       span.failures.push(...(refused.length ? refused : [`${blocking} blocking failures`]));
