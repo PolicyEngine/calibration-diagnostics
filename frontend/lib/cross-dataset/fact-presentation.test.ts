@@ -2,14 +2,17 @@ import { expect, test } from "bun:test";
 
 import type {
   CrossDatasetFact,
+  FactSourceCell,
   SourceSummary,
 } from "./artifact";
 import {
   buildFactDetailView,
   buildFactRowView,
+  CAPABILITY_FILTER_STATUSES,
   factCatalogHref,
   factDetailHref,
   parseFactCatalogParams,
+  statusLabel,
 } from "./fact-presentation";
 
 const sources: SourceSummary[] = [
@@ -225,5 +228,177 @@ test("fact detail separates original observation, aligned benchmark, and estimat
     benchmarkLabel: "Not available",
     mappingLabel: "Not mapped",
     reasonLabel: "Only national facts can be evaluated.",
+  });
+});
+
+function withMicrocosmCell(patch: Partial<FactSourceCell>): CrossDatasetFact {
+  return {
+    ...fact,
+    sources: { ...fact.sources, microcosm: { ...fact.sources.microcosm, ...patch } },
+  };
+}
+
+test("approximate mappings have an explicit label and a capability filter option", () => {
+  expect(statusLabel("approximate_mapping")).toBe("Approximate mapping");
+  expect(CAPABILITY_FILTER_STATUSES.map((status) => [status, statusLabel(status)])).toEqual([
+    ["evaluable_direct", "Evaluable · direct"],
+    ["evaluable_via_model", "Evaluable · via model"],
+    ["evaluable_in_sample", "Evaluable · in-sample"],
+    ["evaluable_projected", "Evaluable · projected"],
+    ["approximate_mapping", "Approximate mapping"],
+    ["unsupported_concept", "Unsupported · concept"],
+    ["unsupported_constraint", "Unsupported · constraint"],
+    ["unsupported_entity", "Unsupported · entity"],
+    ["unsupported_geography", "Unsupported · geography"],
+    ["unsupported_period", "Unsupported · period"],
+    ["private_input", "Unsupported · private input"],
+    ["not_applicable", "Not applicable"],
+  ]);
+});
+
+test("approximate mappings with a period alignment name both in the pill", () => {
+  const projected = withMicrocosmCell({
+    status: "evaluable_projected",
+    mapping_quality: "approximate",
+    score_eligible: false,
+  });
+  expect(buildFactRowView(projected, sources).sourceCells.microcosm).toMatchObject({
+    statusLabel: "Approximate mapping · projected",
+    scoreNoteLabel: "Not scored",
+    ariaLabel:
+      "Microcosm + PolicyEngine-US: Approximate mapping, projected; estimate $1.08B; 2.9% error; Not scored",
+  });
+  // Exact projected cells keep the plain projected label.
+  expect(buildFactRowView(fact, sources).sourceCells.microcosm.statusLabel).toBe(
+    "Evaluable · projected",
+  );
+});
+
+test("unadjusted period comparisons are flagged for the detail banner", () => {
+  expect(buildFactDetailView(fact, sources).sourceCells.microcosm.unadjustedAlignment).toBe(false);
+
+  const byModel = withMicrocosmCell({
+    alignment: { alignment_model: "unadjusted_period_comparison", target_period: "month:2026-03" },
+  });
+  expect(buildFactDetailView(byModel, sources).sourceCells.microcosm.unadjustedAlignment).toBe(
+    true,
+  );
+
+  // Equal values without the declared model are not an unadjusted comparison.
+  const byValue = withMicrocosmCell({
+    alignment: { observed_value: "1000000000", aligned_value: "1000000000" },
+  });
+  expect(buildFactDetailView(byValue, sources).sourceCells.microcosm.unadjustedAlignment).toBe(
+    false,
+  );
+
+  const transformed = withMicrocosmCell({
+    alignment: { observed_value: "1000000000", aligned_value: "1050000000" },
+  });
+  expect(
+    buildFactDetailView(transformed, sources).sourceCells.microcosm.unadjustedAlignment,
+  ).toBe(false);
+});
+
+test("a calendar-year aggregation equal to its month's value keeps the transformation banner", () => {
+  // A calendar-year average combines twelve months; equalling January's value
+  // does not make it the unadjusted January observation.
+  const calendarYear = withMicrocosmCell({
+    benchmark_value: "1000000000",
+    benchmark_period: "calendar_year:2025",
+    alignment: {
+      alignment_model: "fns_monthly_calendar_year",
+      observed_period: "month:2025-01",
+      target_period: "calendar_year:2025",
+      observed_value: "1000000000",
+      aligned_value: "1000000000",
+    },
+  });
+  const detail = buildFactDetailView(calendarYear, sources).sourceCells.microcosm;
+  expect(detail.unadjustedAlignment).toBe(false);
+  expect(detail.alignment).toContainEqual({
+    label: "Alignment Model",
+    value: "fns_monthly_calendar_year",
+  });
+});
+
+test("approximate cells show their error and say they are not scored", () => {
+  const approximate = withMicrocosmCell({
+    status: "approximate_mapping",
+    mapping_quality: "approximate",
+    score_eligible: false,
+  });
+  expect(buildFactRowView(approximate, sources).sourceCells.microcosm).toMatchObject({
+    statusLabel: "Approximate mapping",
+    estimateLabel: "$1.08B",
+    errorLabel: "2.9% error",
+    scoreNoteLabel: "Not scored",
+    supported: true,
+    scored: false,
+    ariaLabel:
+      "Microcosm + PolicyEngine-US: Approximate mapping; estimate $1.08B; 2.9% error; Not scored",
+  });
+  expect(buildFactDetailView(approximate, sources).sourceCells.microcosm).toMatchObject({
+    executionLabel: "Model · approximate",
+    errorLabel: "2.9% error",
+    scoreNoteLabel: "Not scored",
+    scored: false,
+  });
+});
+
+test("score eligibility sets the scored flag and bundles without it stay scored", () => {
+  const eligible = buildFactRowView(fact, sources).sourceCells.microcosm;
+  expect(eligible).toMatchObject({ scored: true, scoreNoteLabel: "" });
+  expect(eligible.ariaLabel).not.toContain("Not scored");
+
+  // An evaluable status does not imply a score: unadjusted period alignments and
+  // non-anchor months execute with score_eligible false.
+  expect(
+    buildFactRowView(withMicrocosmCell({ score_eligible: false }), sources).sourceCells.microcosm,
+  ).toMatchObject({
+    statusLabel: "Evaluable · projected",
+    errorLabel: "2.9% error",
+    scoreNoteLabel: "Not scored",
+    scored: false,
+    ariaLabel:
+      "Microcosm + PolicyEngine-US: Evaluable, projected; estimate $1.08B; 2.9% error; Not scored",
+  });
+
+  const { score_eligible: _omitted, ...legacyCell } = fact.sources.microcosm;
+  const legacyFact: CrossDatasetFact = {
+    ...fact,
+    sources: { ...fact.sources, microcosm: legacyCell },
+  };
+  expect("score_eligible" in legacyCell).toBe(false);
+  expect(buildFactRowView(legacyFact, sources).sourceCells.microcosm).toEqual(eligible);
+});
+
+test("only supported cells carry the not-scored marker", () => {
+  const unsupported = buildFactRowView(fact, sources).sourceCells.cps;
+  expect(unsupported).toMatchObject({ supported: false, scored: false, scoreNoteLabel: "" });
+  expect(unsupported.ariaLabel).toBe(
+    "Public CPS + Tax-Calculator: Unsupported, geography; Geography not supported",
+  );
+
+  const missing = buildFactRowView(
+    { ...fact, sources: { microcosm: fact.sources.microcosm } },
+    sources,
+  ).sourceCells.cps;
+  expect(missing).toMatchObject({
+    statusLabel: "Missing capability cell",
+    supported: false,
+    scored: false,
+    scoreNoteLabel: "",
+  });
+
+  expect(
+    buildFactRowView(
+      withMicrocosmCell({ score_eligible: false, absolute_relative_error: null }),
+      sources,
+    ).sourceCells.microcosm,
+  ).toMatchObject({
+    errorLabel: "",
+    scoreNoteLabel: "Not scored",
+    ariaLabel: "Microcosm + PolicyEngine-US: Evaluable, projected; estimate $1.08B; Not scored",
   });
 });
