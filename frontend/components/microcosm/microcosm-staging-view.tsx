@@ -502,7 +502,7 @@ function LossSparkline({ values }: { values: number[] }) {
   );
 }
 
-function RunInternalsPanel({
+export function RunInternalsPanel({
   runData,
   lossValues,
   status,
