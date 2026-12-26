@@ -16,9 +16,9 @@ Hugging Face commits. The
 calibration explorer instead downloads a precomputed tree bundle from private
 Vercel Blob storage through a public, same-origin Next.js API route. It renders
 the roots first and then loads deeper hierarchy levels in increasing depth
-order. A dashboard-owned manifest maps `latest` to an immutable release and
-commit. There is no committed data snapshot; the Next.js route handlers are the
-dashboard API layer.
+order. Each release's current build is the one the collector's copy of the
+country's `releases.json` names, read on every request. There is no committed
+data snapshot; the Next.js route handlers are the dashboard API layer.
 
 ## What it shows
 
@@ -77,11 +77,11 @@ returns HTTP 404 with `{"error": "country_not_configured", "requested_country",
 
 | Endpoint | Purpose |
 |---|---|
-| `GET /api/microcosm/releases` | List published releases (newest first) |
-| `GET /api/microcosm?release=<id>` | Published-release summary (default: latest) |
+| `GET /api/microcosm/releases` | List published releases (newest first) and each release's current build (`current_builds`, the default release's first) |
+| `GET /api/microcosm?release=<id>` | Published-release summary, with the build's verification result (`verification`) and how it last became current (`promotion`); a stored report or promotion record that can't be read is named in `verification_problem` or `promotion_problem` instead. `release` is a release name (that release's current build), a build ID, or empty (the default release's current build) |
 | `GET /api/microcosm/tree?country=<code>&release=<id>&part=<part>` | Redirect to an exact build artifact ID and stream one immutable tree-bundle part |
-| `GET /api/microcosm/tree-manifest?country=<code>` | List selectable release and finalized-staging builds and the current release build |
-| `GET /api/microcosm/parent-build?country=<code>&release=<id>` | For one release build (`release_id`; a missing release or `latest` is refused with 400): the build whose calibration it inherits (`parent_build_id`) and that build's staging run (`staging_run_id`), from the `parent_build_manifest.json` in its folder at its pinned commit; both null when the folder has none |
+| `GET /api/microcosm/tree-manifest?country=<code>` | List the country's stored release and finalized-staging builds |
+| `GET /api/microcosm/parent-build?country=<code>&release=<id>` | For one release build (`release_id`; a missing release or `latest` is refused with 400): the build whose calibration it inherits (`parent_build_id`) and that build's staging run (`staging_run_id`), from the `parent_build_manifest.json` in its folder at its pinned commit; both null when the folder has none. A release name is its current build, whose answer is not cached |
 | `GET /api/microcosm/comparison-tree?country=<code>&a=<build>&b=<build>&mode=reported\|shared&part=<part>` | Build an ordered pair once when absent, then stream its immutable comparison-tree parts |
 | `GET /api/microcosm/target-diagnostics?release=<id>&...` | Faceted per-target diagnostics for a published release |
 | `GET /api/microcosm/target-investigation?target=<id>&release=<id>` | Copyable investigation packet for one published target: fit evidence, chronicle metadata, artifact paths, repo searches, and next checks |
@@ -91,7 +91,7 @@ returns HTTP 404 with `{"error": "country_not_configured", "requested_country",
 | `GET /api/microcosm/staging/runs` | List staging build runs, each with the collector's state when it has a record of the run (`state_source`, Hugging Face values in `hugging_face_*`, and `collector_note` when the collector is unavailable), and the staged builds in `staged_bundles` (see below) |
 | `GET /api/microcosm/staging/run?id=<run_id>` | One staging run's progress, its state as in the run list (`state`), and its candidate diagnostics: an uploaded `calibration_diagnostics` telemetry artifact, or the `calibration_diagnostics.json` of the dataset bundle the run staged under `staged/<run_id>/` in the country's release or staging repository (read at the commit the run recorded, digest-verified); and `staged_bundle`, the staged build of that ID (see below) |
 | `GET /api/microcosm/staging/target-diagnostics?id=<run_id>&...` | Faceted diagnostics for a staging candidate once diagnostics exist |
-| `GET /api/microcosm/staging/compare?run=<run_id>&release=latest` | Diff a staging candidate against a published release: by default the current release, or the newest published local-area build for a local-area candidate (see below) |
+| `GET /api/microcosm/staging/compare?run=<run_id>&release=<id>` | Diff a staging candidate against a release build: without `release`, a current build (see below) |
 | `GET /api/microcosm/staging/target-change-tree?run=<run_id>&release=<resolved_id>&mode=reported\|shared&...` | One hierarchy level of weighted target-error changes for a staging candidate and an explicit current release |
 
 A staged build is a finished build's files under `staged/<run_id>/` in the
@@ -119,40 +119,39 @@ copy of the report can't be read. A staged build without a run has `state`
 null, and its candidate diagnostics are the `calibration_diagnostics.json` its
 staged manifest lists, read from its stored calibration tree.
 
-With `release=latest`, `/api/microcosm/staging/compare` compares a staged build
-whose report names a release with the current build that the stored release
-record gives that release. Any other candidate is compared as follows.
+Each release's current build is the build the country's `releases.json` names
+as that release's `current`, read from the collector's stored copy on every
+request. An empty `release` is the default release's current build and a
+release name is that release's; `release=latest` is not found (HTTP 404). A
+current build whose calibration tree the collector has not stored yet answers
+HTTP 409 with `{"error": "current_build_not_stored", "country", "release",
+"build", "release_id", "detail"}`, never another build.
 
-`/api/microcosm/staging/compare` resolves `release=latest`, its default, for
-each candidate:
+Without `release`, `/api/microcosm/staging/compare` compares a staged build
+whose report names a release with that release's current build. It compares
+any other candidate with a current build:
 
 - **Local-area candidates.** A run is a local-area candidate when the
   `pipeline.id` its `run_manifest.json` records is one of the country's
   `staging.local_area_pipelines` in the country registry. The UK lists
   `uk-local-candidate`; no other country lists any, so their run manifests are
-  not read for this. A local-area candidate is compared with the most recently
-  published local-area build: among release builds in the tree manifest whose
-  release manifest's `dataset_role` names a local area (such as
-  `non_default_local_area`), the one with the latest recorded `createdAt`, else
-  `updatedAt`. The local-area release has no pointer file and is never
-  promoted, so it has no current build.
-- **Every other candidate,** and a local-area candidate when the tree manifest
-  lists no local-area release build, is compared with the country's current
-  release. That includes a local-area release published on Hugging Face whose
-  calibration tree the dashboard has not built yet.
+  not read for this. A local-area candidate is compared with the current build
+  of the release whose role is `local_area`. Without one, the request is not
+  found (HTTP 404); it is never compared with the national build instead.
+- **Every other candidate** is compared with the default release's current
+  build.
 
-Only a local-area candidate's response adds `comparison_release`, which names
-the release it was compared with:
+The response's `comparison_release` names the build compared with:
 
 | Field | Meaning |
 |---|---|
-| `release_id` | The release compared with, the same as `a.release_id` |
-| `basis` | `newest_local_area_release`, or `current_release` when the tree manifest lists no local-area release build |
-| `local_area_candidate` | Always `true` when the field is present |
+| `release_id` | The build compared with (`<release>/<build>`), the same as `a.release_id` |
+| `release` | Its release |
+| `build` | Its build |
+| `local_area_candidate` | Whether the run is a local-area candidate; for a staged build whose report names a release, whether that release's role is `local_area` |
 
-An explicit `release=<id>` is compared as requested and adds no
-`comparison_release`. Responses for US, Belgian and UK national candidates are
-unchanged.
+An explicit `release=<id>` is compared as requested, and `comparison_release`
+is null.
 
 The staging target-change route supports two comparison modes. `reported` uses
 each release's actual target weights and complete target surface, including
@@ -280,9 +279,10 @@ copies. Never use a `NEXT_PUBLIC_` variable for a private-repository credential.
 A staging registration may also list `local_area_pipelines`: the
 `pipeline.id` values, as run manifests record them, of pipelines whose
 candidates are local-area builds. The Staging page and
-`/api/microcosm/staging/compare` compare those candidates with the newest
-published local-area build instead of the current release, and the page names
-that release in its validation table and calibration map. The UK lists
+`/api/microcosm/staging/compare` compare those candidates with the current
+build of the release whose role is `local_area` instead of the default
+release's, and the page names that release in its validation table and
+calibration map. The UK lists
 `uk-local-candidate`, Microcosm's local-area candidate pipeline; its national
 attempts run `uk-frs-calibration`. A country that lists none is unaffected.
 

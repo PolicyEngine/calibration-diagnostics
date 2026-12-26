@@ -31,6 +31,7 @@ import {
   type MicrocosmTargetRow,
   type MicrocosmVariableRow,
 } from "@/lib/api/hooks/use-microcosm";
+import { releaseCorrection } from "@/lib/microcosm/release-corrections";
 import { statisticGroupKey } from "@/lib/microcosm/statistic-groups";
 
 const PAGE_SIZE = 50;
@@ -958,7 +959,10 @@ export function MicrocosmTargetsView({
         }
       />
 
-      <ArtifactDescriptionBanner description={data?.description} />
+      <ArtifactDescriptionBanner
+        description={data?.description}
+        correction={releaseCorrection(data?.release_id)}
+      />
 
       {step === "pick" && (
         <div className="flex flex-col gap-4">

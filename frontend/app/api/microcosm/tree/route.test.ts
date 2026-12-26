@@ -29,7 +29,7 @@ test("release aliases redirect to an exact immutable artifact on the browser ori
     }) as CalibrationTreeRouteDependencies["getBlob"],
   });
   const response = await handler(
-    new Request("https://dashboard.example/api/microcosm/tree?country=us&release=latest&part=index"),
+    new Request("https://dashboard.example/api/microcosm/tree?country=us&release=microcosm-us-release&part=index"),
   );
   expect(response.status).toBe(307);
   expect(response.headers.get("location")).toBe(
@@ -178,10 +178,10 @@ test("tree API requires an allowlisted part name", async () => {
     }) as CalibrationTreeRouteDependencies["getBlob"],
   });
   const missing = await handler(new Request(
-    "https://dashboard.example/api/microcosm/tree?country=us&release=latest",
+    "https://dashboard.example/api/microcosm/tree?country=us",
   ));
   const unsafe = await handler(new Request(
-    "https://dashboard.example/api/microcosm/tree?country=us&release=latest&part=../secret",
+    "https://dashboard.example/api/microcosm/tree?country=us&part=../secret",
   ));
   const monolith = await handler(new Request(
     `https://dashboard.example/api/microcosm/tree?country=us&build=${BUILD}&part=target-details`,

@@ -23,6 +23,11 @@ import {
   type CalibrationTreeManifestEntry,
 } from "@policyengine/calibration-tree/calibration-tree-manifest";
 import {
+  storedPromotionRecordDocument,
+  storedPromotionRecordPath,
+  type Promotion,
+} from "@policyengine/calibration-tree/calibration-tree-promotion-records";
+import {
   storedReleasesRecordDocument,
   storedReleasesRecordPath,
 } from "@policyengine/calibration-tree/calibration-tree-releases-record";
@@ -92,7 +97,6 @@ export interface FakeBuild {
   label?: string;
   hfRepo?: string;
   updatedAt?: string | null;
-  latest?: boolean;
   /** A staging build that takes the place of the run's earlier tree. */
   replaceStagingRun?: boolean;
   /** Names the build apart from another of the same run. */
@@ -162,7 +166,9 @@ export class FakeCollectorStore {
       this.manifest,
       build.country,
       entry,
-      build.latest === true,
+      // The dashboard reads each release's current build from releases.json,
+      // never the manifest's latest build.
+      false,
       { replaceStagingRun: build.replaceStagingRun === true },
     );
     for (const [file, document] of Object.entries(build.files)) {
@@ -189,6 +195,31 @@ export class FakeCollectorStore {
           hfCommitSha: fakeCommit(`releases-${country}`),
           copiedAt: "2026-10-20T00:00:00.000Z",
           recordBytes: record == null ? null : bytesOf(record),
+        }),
+      ),
+    );
+  }
+
+  /** Stores the collector's promotion record of a release build. */
+  addPromotionRecord(record: {
+    country: MicrocosmCountry;
+    release: string;
+    build: string;
+    acceptedAt?: string;
+    promotion: Promotion;
+  }): void {
+    this.objects.set(
+      storedPromotionRecordPath(record.country, record.release, record.build),
+      bytesOf(
+        storedPromotionRecordDocument({
+          country: record.country,
+          release: record.release,
+          build: record.build,
+          submissionId: `sub-${sha256(`${record.release}/${record.build}`).slice(0, 32)}`,
+          acceptedAt: record.acceptedAt ?? "2026-10-20T12:05:00Z",
+          hfRepo: `policyengine/fake-${record.country}`,
+          hfCommitSha: fakeCommit(`promotion-${record.release}-${record.build}`),
+          promotion: record.promotion,
         }),
       ),
     );

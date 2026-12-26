@@ -9,6 +9,7 @@ import { LoadingBlock } from "@/components/shared/LoadingBlock";
 import { PageHeader } from "@/components/shared/page-header";
 import { SectionCard } from "@/components/shared/section-card";
 import {
+  useMicrocosmReleases,
   useMicrocosmVariableValue,
   useVariableCatalog,
   type CatalogVariable,
@@ -109,6 +110,15 @@ export function MicrocosmVariableLookupView() {
   const [submitted, setSubmitted] = useState<string[]>([]);
   const period = String(HOSTED_US_RELEASE.data_year);
   const release = HOSTED_US_RELEASE.release_id;
+  // Whether the pinned build is the US national release's current build, by
+  // the US releases.json, whichever country the browser has stored.
+  const { data: usReleases } = useMicrocosmReleases("us");
+  const usCurrentBuild = usReleases?.current_builds?.find((build) => build.is_default)?.build;
+  const pinnedBuildIsCurrent = usCurrentBuild == null
+    ? "—"
+    : usCurrentBuild === release
+      ? "Yes"
+      : `No · ${usCurrentBuild}`;
   const [search, setSearch] = useState("");
 
   const { data: catalog = [], isLoading: catalogLoading } = useVariableCatalog();
@@ -166,7 +176,6 @@ export function MicrocosmVariableLookupView() {
       <PageHeader
         eyebrow="Microcosm · variable lookup"
         title="Variable lookup"
-        description="Check the calibrated dataset's baseline total for any PolicyEngine variable — including measures that aren't calibration targets."
       />
 
       <SectionCard
@@ -285,6 +294,10 @@ export function MicrocosmVariableLookupView() {
             <div className="flex min-w-0 flex-1 flex-col gap-1 text-xs font-medium text-muted-foreground">
               Production release (pinned)
               <span className="break-all font-mono text-foreground">{release}</span>
+            </div>
+            <div className="flex min-w-0 flex-col gap-1 text-xs font-medium text-muted-foreground">
+              US national current build
+              <span className="break-all font-mono text-foreground">{pinnedBuildIsCurrent}</span>
             </div>
             <button
               type="button"

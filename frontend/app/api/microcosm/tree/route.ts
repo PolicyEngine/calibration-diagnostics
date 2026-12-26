@@ -12,8 +12,13 @@ import {
   isSha256,
   type CalibrationTreePart,
 } from "@policyengine/calibration-tree/calibration-tree-artifact";
-import { resolveCalibrationRelease } from "@policyengine/calibration-tree/calibration-release-locator";
 import { CountryNotConfiguredError } from "@policyengine/calibration-tree/countries";
+import {
+  classifyStoredReleaseError,
+  CurrentBuildNotStoredError,
+  resolveStoredRelease,
+  StoredReleaseNotFoundError,
+} from "@/lib/microcosm/collector-store";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -37,13 +42,13 @@ function partParameter(url: URL): CalibrationTreePart | null {
 
 export interface CalibrationTreeRouteDependencies {
   getBlob: typeof getCalibrationTreeBlob;
-  resolveRelease: typeof resolveCalibrationRelease;
+  resolveRelease: typeof resolveStoredRelease;
 }
 
 export function createCalibrationTreeHandler(
   dependencies: CalibrationTreeRouteDependencies = {
     getBlob: getCalibrationTreeBlob,
-    resolveRelease: resolveCalibrationRelease,
+    resolveRelease: resolveStoredRelease,
   },
 ) {
   return async function GET(request: Request) {
@@ -68,11 +73,9 @@ export function createCalibrationTreeHandler(
 
     if (!build) {
       try {
-        const location = await dependencies.resolveRelease(
-          country,
-          release || "latest",
-          3600,
-        );
+        // Empty: the default release's current build. A release name is its
+        // current build, from the stored releases.json.
+        const location = await dependencies.resolveRelease(country, release ?? "");
         const destination = new URL(
           withBasePath("/api/microcosm/tree"),
           url.origin,
@@ -94,12 +97,19 @@ export function createCalibrationTreeHandler(
         if (error instanceof CountryNotConfiguredError) {
           return countryNotConfiguredResponse(error);
         }
+        if (error instanceof CurrentBuildNotStoredError) {
+          const { status, body } = classifyStoredReleaseError(error);
+          return NextResponse.json(body, {
+            status,
+            headers: { "Cache-Control": "no-store" },
+          });
+        }
         console.error("Calibration release resolution failed:", error);
         const missing =
-          release &&
-          release !== "latest" &&
-          error instanceof Error &&
-          error.message.includes("was not found");
+          error instanceof StoredReleaseNotFoundError ||
+          (release &&
+            error instanceof Error &&
+            error.message.includes("was not found"));
         return NextResponse.json(
           {
             detail: missing
