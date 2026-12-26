@@ -13,6 +13,7 @@ import {
   type HuggingFaceRunState,
   recordInternals,
 } from "@/lib/microcosm/staging-run-state";
+import type { StagedBundleDetail } from "@/lib/microcosm/staging-candidates";
 import { loadStoredStagingRun } from "@/lib/microcosm/stored-staging";
 import {
   hasCapability,
@@ -26,12 +27,15 @@ export const revalidate = 0;
 export const runtime = "nodejs";
 export const maxDuration = 300;
 
+// One Candidate tab entry: its run and the staged build of the same ID.
+export type StagingRunAnswer = StagingRunDetail & { staged_bundle?: StagedBundleDetail | null };
+
 export interface StagingRunRouteDependencies {
   loadRun(
     runId: string,
     revalidate: number,
     country: MicrocosmCountry,
-  ): Promise<StagingRunDetail>;
+  ): Promise<StagingRunAnswer>;
   loadCollectorTimelines(
     country: MicrocosmCountry,
     runIds: readonly string[],
@@ -58,6 +62,12 @@ function calibrationEpoch(value: unknown): CalibrationEpoch | null {
   };
 }
 
+// A staged build the Candidate list shows without a run: its answer holds
+// no run documents, so there is no run state to ask the collector for.
+function stagedBuildWithoutRun(detail: StagingRunAnswer): boolean {
+  return detail.staged_bundle?.has_run === false;
+}
+
 // The state the run's Hugging Face copy records: its progress document, or
 // its run manifest where the progress document says nothing.
 function huggingFaceRunState(detail: StagingRunDetail): HuggingFaceRunState {
@@ -81,6 +91,8 @@ function huggingFaceRunState(detail: StagingRunDetail): HuggingFaceRunState {
 // calibration events, without the heartbeats and progress reports a run's
 // events file never holds); `run_internals_source` says which. The progress
 // document and the run manifest, with its uploaded files, stay the copy's.
+// A staged build without a run has no state: the collector's state is a
+// run's.
 export function createStagingRunHandler(
   dependencies: StagingRunRouteDependencies = {
     loadRun: loadStoredStagingRun,
@@ -98,7 +110,7 @@ export function createStagingRunHandler(
     }
     try {
       const detail = await dependencies.loadRun(runId ?? "", revalidate, country);
-      if (!detail.available || !runId) {
+      if (!detail.available || !runId || stagedBuildWithoutRun(detail)) {
         return NextResponse.json(
           scrub({
             ...detail,

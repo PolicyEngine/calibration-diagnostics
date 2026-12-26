@@ -16,9 +16,11 @@ import type {
   IncompatibleStagingRun,
   StagingRunSummary,
 } from "@policyengine/calibration-tree/staging-artifact";
+import type { StagedBundleListEntry } from "@/lib/microcosm/staging-candidates";
 import { loadStoredStagingRuns } from "@/lib/microcosm/stored-staging";
 
-// The run list `loadStoredStagingRuns` gives, as `loadStagingRuns` gave it.
+// The run list `loadStoredStagingRuns` gives, as `loadStagingRuns` gave it,
+// with the staging index's staged builds.
 export interface StagingRunList {
   available: boolean;
   source_repo: string | null;
@@ -27,6 +29,7 @@ export interface StagingRunList {
   truncated: boolean;
   runs: StagingRunSummary[];
   incompatible_runs: IncompatibleStagingRun[];
+  staged_bundles: StagedBundleListEntry[];
 }
 
 export const dynamic = "force-dynamic";
@@ -52,9 +55,10 @@ export interface StagingRunsRouteDependencies {
 
 // The Candidate tab's run list: the runs in the country's Hugging Face staging
 // repository, from the collector's copies of their files, each with the
-// collector's state when the collector has a record of it. Runs only the
-// collector knows have no candidate files there and are listed on the Build
-// progress tab instead.
+// collector's state when the collector has a record of it, and the staged
+// builds the collector's staging index records, which have no such state.
+// Runs only the collector knows have no candidate files there and are listed
+// on the Build progress tab instead.
 export function createStagingRunsHandler(
   dependencies: StagingRunsRouteDependencies = {
     loadRuns: loadStoredStagingRuns,

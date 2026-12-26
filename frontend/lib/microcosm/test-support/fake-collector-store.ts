@@ -38,8 +38,12 @@ import {
 import type { MicrocosmCountry } from "@policyengine/calibration-tree/countries";
 import {
   STAGING_RUN_FILES_SCHEMA_VERSION,
+  stagedBundleFilePath,
+  stagedBundleSummary,
   stagingRunFilePath,
   stagingRunFilesIndexPath,
+  type StagedBundleFileName,
+  type StagedBundleSummary,
   type StagingRunFileName,
   type StagingRunFileRecord,
   type StagingRunFilesIndex,
@@ -109,6 +113,21 @@ export interface FakeStagingRun {
   problem?: string | null;
   /** Fields of the index's summary of the run that differ from its documents'. */
   summary?: Partial<StagingRunSummary>;
+}
+
+export interface FakeStagedBundle {
+  country: MicrocosmCountry;
+  runId: string;
+  /** The bundle's `staged_manifest.json`; null for a bundle without one. */
+  stagedManifest: Document | null;
+  /** The bundle's `verification_report.json`; null for a bundle without one. */
+  report: Document | null;
+  /** The index's summary, when it differs from the one the two files give. */
+  summary?: StagedBundleSummary;
+  /** The record's problem, when it differs from the one the two files give. */
+  problem?: string | null;
+  removed?: boolean;
+  stagedAt?: string;
 }
 
 export class FakeCollectorStore {
@@ -263,6 +282,54 @@ export class FakeCollectorStore {
       ...(run.removed ? { removedAt: "2026-10-21T00:00:00.000Z" } : {}),
     };
     this.stagingIndexes.set(run.country, index);
+  }
+
+  /**
+   * Copies a staged bundle's two files into its country's index, with the
+   * summary and problem the collector's `stagedBundleSummary` computes from
+   * them unless the bundle gives its own.
+   */
+  addStagedBundle(bundle: FakeStagedBundle): void {
+    const index = this.stagingIndex(bundle.country);
+    const documents: [StagedBundleFileName, Document | null][] = [
+      ["staged_manifest.json", bundle.stagedManifest],
+      ["verification_report.json", bundle.report],
+    ];
+    const files: Partial<Record<StagedBundleFileName, StagingRunFileRecord>> = {};
+    const bytesByName = new Map<string, Uint8Array>();
+    for (const [name, document] of documents) {
+      if (document == null) continue;
+      const bytes = bytesOf(document);
+      const digest = sha256(bytes);
+      const compressed = gzipSync(bytes);
+      const path = stagedBundleFilePath(bundle.country, bundle.runId, digest);
+      this.objects.set(path, compressed);
+      bytesByName.set(name, bytes);
+      files[name] = {
+        path,
+        sha256: digest,
+        rawBytes: bytes.byteLength,
+        gzipBytes: compressed.byteLength,
+        hfBlobId: digest.slice(0, 40),
+      };
+    }
+    const computed = stagedBundleSummary(bundle.runId, bytesByName);
+    index.stagedBundles = {
+      ...index.stagedBundles,
+      [bundle.runId]: {
+        runId: bundle.runId,
+        hfCommitSha: fakeCommit(`staged:${bundle.runId}`),
+        stagedAt: bundle.stagedAt ?? "2026-12-20T10:00:00.000Z",
+        copiedAt: "2026-12-20T10:05:00.000Z",
+        folderFingerprint: sha256(`staged-folder:${bundle.runId}`),
+        summary: bundle.summary ?? computed.summary,
+        problem: bundle.problem === undefined ? computed.problem : bundle.problem,
+        files,
+        treeCheck: null,
+        ...(bundle.removed ? { removedAt: "2026-12-21T00:00:00.000Z" } : {}),
+      },
+    };
+    this.stagingIndexes.set(bundle.country, index);
   }
 
   private object(path: string): Uint8Array | null {
