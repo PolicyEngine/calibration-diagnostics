@@ -11,7 +11,11 @@ import { getCalibrationTreeBlob } from "@policyengine/calibration-tree/calibrati
 import { buildTargetChangeDatasetFromSummaryAndCalibration } from "@policyengine/calibration-tree/calibration-build-comparison";
 import { loadCalibrationComparisonSource } from "@policyengine/calibration-tree/calibration-comparison-blob";
 import type { CalibrationTreeManifest } from "@policyengine/calibration-tree/calibration-tree-manifest";
-import type { MicrocosmCountry } from "@policyengine/calibration-tree/countries";
+import {
+  CountryNotConfiguredError,
+  stagingLocalAreaPipelines,
+  type MicrocosmCountry,
+} from "@policyengine/calibration-tree/countries";
 import {
   assertSafeReleaseId,
   assertSafeReleaseOrBuildFolderId,
@@ -21,21 +25,16 @@ import {
   latestMicrocosmTargetDiagnosticsPage,
   microcosmCountryGeography,
   microcosmRepo,
-  recordedReleaseInventory,
   type Calibration,
-  type ReleaseEntry,
 } from "@policyengine/calibration-tree/latest-artifact";
 import { buildReformValidation } from "@policyengine/calibration-tree/reforms";
 import {
-  newestPublishedLocalAreaRelease,
-  resolveStagingComparisonRelease,
   sortRuns,
   stagedBundleDiagnosticsFile,
   stagingRepository,
   stagingTargetChangeCacheTtlSeconds,
   stagingUnavailableReason,
   type IncompatibleStagingRun,
-  type StagingComparisonRelease,
   type StagingRunDetail,
   type StagingRunSummary,
 } from "@policyengine/calibration-tree/staging-artifact";
@@ -60,15 +59,14 @@ import { buildTargetChangeDataset } from "@policyengine/calibration-tree/target-
 
 import {
   collectorStoreBlob,
-  loadStoredPointerReleaseId,
+  loadStoredCurrentBuilds,
   loadStoredRelease,
-  loadStoredReleaseFolders,
-  loadStoredTaggedReleases,
-  loadStoredReleasesRecord,
   readBuildCopy,
   readStoreManifest,
+  requestedBuildFolderId,
   stagingTreeEntry,
   StoredCopyMissingError,
+  StoredReleaseNotFoundError,
 } from "@/lib/microcosm/collector-store";
 
 type JsonObject = Record<string, unknown>;
@@ -687,7 +685,8 @@ export async function loadStoredStagingComparison(
   const unavailable = unavailableStaging(country);
   if (unavailable) return { ...unavailable, run_id: runId };
   const [release, staging] = await Promise.all([
-    loadStoredRelease(releaseId || "latest", revalidate, country),
+    // Empty: the default release's current build.
+    loadStoredRelease(releaseId, revalidate, country),
     loadStoredStagingCalibration(runId, revalidate, country),
   ]);
   if (!staging) return { available: false, run_id: runId, detail: NOT_UPLOADED };
@@ -708,18 +707,6 @@ export async function loadStoredComparison(
   return buildComparison(first, second);
 }
 
-/** The releases a local-area candidate may be compared with, as `stagingBaselineReleases` lists them. */
-async function storedBaselineReleases(
-  country: MicrocosmCountry,
-  manifest: CalibrationTreeManifest,
-): Promise<ReleaseEntry[]> {
-  const record = await loadStoredReleasesRecord(0, country);
-  if (record) return recordedReleaseInventory(record, country, manifest);
-  const folders = await loadStoredReleaseFolders(0, country);
-  const tagged = await loadStoredTaggedReleases(0, country, manifest, folders);
-  return [...folders, ...tagged];
-}
-
 /** The `pipeline.id` a copied run manifest records, as `stagingRunPipelineId` reads it. */
 async function storedRunPipelineId(
   runId: string,
@@ -734,21 +721,48 @@ async function storedRunPipelineId(
   return typeof pipelineId === "string" && pipelineId.trim() ? pipelineId.trim() : null;
 }
 
-/** Which release a candidate is compared with, as `resolveStagingComparisonRelease` decides. */
-export function resolveStoredStagingComparisonRelease(
+/** The current build a staging run is compared with. */
+export interface StoredStagingComparisonRelease {
+  /** The build folder ID (`<release>/<build>`). */
+  release_id: string;
+  release: string;
+  build: string;
+  /** The run's pipeline builds local-area candidates. */
+  local_area_candidate: boolean;
+}
+
+/**
+ * Which current build a staging run is compared with, from the stored
+ * releases.json: a run of one of the country's local-area pipelines with the
+ * current build of its release whose role is `local_area`, any other run with
+ * the default release's current build. A local-area candidate is never
+ * compared with the national build in place of a missing local-area one.
+ */
+export async function resolveStoredStagingComparisonRelease(
   runId: string,
   country: MicrocosmCountry,
-): Promise<StagingComparisonRelease> {
-  return resolveStagingComparisonRelease(runId, country, {
-    runPipelineId: storedRunPipelineId,
-    currentReleaseId: async (target) =>
-      (await loadStoredPointerReleaseId(300, target)).release_id,
-    newestLocalAreaReleaseId: async (target) => {
-      const { manifest } = await readStoreManifest();
-      const releases = await storedBaselineReleases(target, manifest);
-      return newestPublishedLocalAreaRelease(manifest, target, releases)?.releaseId ?? null;
-    },
-  });
+): Promise<StoredStagingComparisonRelease> {
+  const localAreaPipelines = stagingLocalAreaPipelines(country);
+  const [pipelineId, currentBuilds] = await Promise.all([
+    localAreaPipelines.length ? storedRunPipelineId(runId, country) : null,
+    loadStoredCurrentBuilds(country),
+  ]);
+  const localAreaCandidate = pipelineId != null && localAreaPipelines.includes(pipelineId);
+  const compared = localAreaCandidate
+    ? currentBuilds.find((build) => build.role === "local_area")
+    : currentBuilds.find((build) => build.is_default);
+  if (!compared) {
+    if (!localAreaCandidate) throw new CountryNotConfiguredError(country, "no_published_release");
+    throw new StoredReleaseNotFoundError(
+      `${country} has no local-area release with a current build to compare run ${runId} with.`,
+    );
+  }
+  return {
+    release_id: compared.release_id,
+    release: compared.release,
+    build: compared.build,
+    local_area_candidate: localAreaCandidate,
+  };
 }
 
 const targetChangeCache = new Map<
@@ -785,20 +799,26 @@ export async function loadStoredStagingTargetChangeDataset(
   if (stagingUnavailableReason(country)) return null;
   assertSafeReleaseId(runId, "run");
   assertSafeReleaseOrBuildFolderId(releaseId, "release");
-  const candidate = await targetChangeCandidate(country, runId);
+  // A release name is its current build, resolved before the cache lookup,
+  // so nothing is cached under a release name.
+  const [candidate, requested] = await Promise.all([
+    targetChangeCandidate(country, runId),
+    requestedBuildFolderId(country, releaseId),
+  ]);
+  const cacheKey = `${country}:${runId}:${candidate.tree}:${requested.id}`;
   const dataset = await remember(
     targetChangeCache,
-    `${country}:${runId}:${candidate.tree}:${releaseId}`,
+    cacheKey,
     candidate.ttlSeconds,
     async () => {
       const [release, staging] = await Promise.all([
-        loadStoredRelease(releaseId, TARGET_CHANGE_FINAL_CACHE_SECONDS, country),
+        loadStoredRelease(requested.id, TARGET_CHANGE_FINAL_CACHE_SECONDS, country),
         candidate.calibration(),
       ]);
       return staging ? buildTargetChangeDataset(release, staging) : null;
     },
   );
-  if (!dataset) targetChangeCache.delete(`${country}:${runId}:${candidate.tree}:${releaseId}`);
+  if (!dataset) targetChangeCache.delete(cacheKey);
   return dataset;
 }
 

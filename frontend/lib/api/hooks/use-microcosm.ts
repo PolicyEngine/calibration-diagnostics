@@ -17,7 +17,9 @@ import {
 } from "@/lib/api/cache-policy";
 import { withBasePath } from "@/lib/base-path";
 import type { BuildRunSource } from "@/lib/microcosm/build-monitor";
-import type { StagingComparisonRelease } from "@policyengine/calibration-tree/staging-artifact";
+import type { ComparedCurrentBuild } from "@/lib/microcosm/calibration-selection";
+import type { VerificationResult } from "@/lib/microcosm/verification-result";
+import { isBuildFolderId } from "@policyengine/calibration-tree/release-record";
 import type { BuildRunResponse, BuildRunsResponse } from "@/lib/microcosm/build-runs";
 import type { CandidateRunState } from "@/lib/microcosm/staging-run-state";
 import type { ExplorerState } from "@policyengine/calibration-tree/calibration-explorer";
@@ -378,12 +380,27 @@ export interface MicrocosmReleaseEntry {
   withdrawn?: boolean;
 }
 
+/** A release's current build, as releases.json names it. */
+export interface MicrocosmCurrentBuild {
+  release: string;
+  role: string;
+  build: string;
+  /** The build folder ID: `<release>/<build>`. */
+  release_id: string;
+  is_default: boolean;
+  /** The build's stored tree; null while the collector holds none. */
+  build_artifact_id: string | null;
+}
+
 export interface MicrocosmReleasesResponse {
+  /** The default release's current build; the same as `default_release_id`. */
   latest_release_id: string | null;
-  default_release_id?: string;
-  selection_mode?: "dashboard_manifest";
+  default_release_id?: string | null;
+  selection_mode?: "release_record";
   revision?: string;
   updated_at: string | null;
+  /** Each release's current build, the default release's first. */
+  current_builds?: MicrocosmCurrentBuild[];
   releases: MicrocosmReleaseEntry[];
   all_releases: MicrocosmReleaseEntry[];
 }
@@ -409,8 +426,15 @@ export interface MicrocosmCalibrationBuild {
 export interface MicrocosmCalibrationBuildManifest {
   schemaVersion: 6;
   country: Country;
-  latestReleaseBuildArtifactId: string | null;
   builds: MicrocosmCalibrationBuild[];
+}
+
+/** How the shown build last became its release's current build. */
+export interface MicrocosmPromotion {
+  change: "promote" | "publish" | "withdraw";
+  accepted_at: string;
+  previous_current: string | null;
+  forced_reason: string | null;
 }
 
 export interface MicrocosmResponse {
@@ -418,8 +442,10 @@ export interface MicrocosmResponse {
   repo_type: string;
   revision: string;
   source: "huggingface_live" | string;
-  selection_mode?: "dashboard_manifest" | "historical_release_tag";
+  selection_mode?: "release_record" | "historical_release_tag";
   release_id: string;
+  /** The release whose current build this is; null for any other build. */
+  current_release?: string | null;
   updated_at: string | null;
   source_artifacts: { name: string; path: string; url: string }[];
   limitations: string[];
@@ -445,6 +471,13 @@ export interface MicrocosmResponse {
     [key: string]: unknown;
   };
   gates: MicrocosmGates;
+  /** The build's verification result; null when the collector holds none. */
+  verification?: VerificationResult | null;
+  /** Why the stored verification report can't be shown; null when it can. */
+  verification_problem?: string | null;
+  promotion?: MicrocosmPromotion | null;
+  /** Why the stored promotion record can't be shown. */
+  promotion_problem?: string | null;
   calibration: MicrocosmCalibration;
   highlights: {
     worst_fit: MicrocosmTargetRow[];
@@ -850,19 +883,21 @@ export function useMicrocosmStagingRun(runId?: string) {
   });
 }
 
-export function useMicrocosmStagingCompare(runId?: string, release = "latest") {
+// Without a release, the run is compared with a current build: the local-area
+// release's for a local-area candidate, the default release's for any other.
+export function useMicrocosmStagingCompare(runId?: string, release?: string) {
   const { country } = useCountry();
   return useQuery({
-    queryKey: ["microcosm", "staging", "compare", country, runId, release],
+    queryKey: ["microcosm", "staging", "compare", country, runId, release || "current"],
     queryFn: () =>
       apiGet<MicrocosmComparison & {
         available?: boolean;
         detail?: string;
-        // Present for a local-area candidate: which release it is compared with.
-        comparison_release?: StagingComparisonRelease;
+        // The current build compared with; null when the request named the release.
+        comparison_release?: ComparedCurrentBuild | null;
       }>(
         "/microcosm/staging/compare",
-        { run: runId, release, country },
+        { run: runId, release: release || undefined, country },
       ),
     enabled: hasCapability(country, "staging") && Boolean(runId),
     staleTime: 30 * 1000,
@@ -938,8 +973,7 @@ export function useMicrocosmStagingTargetChangeTree({
       enabled &&
       hasCapability(country, "staging") &&
       Boolean(
-        runId &&
-          (currentBuildArtifactId || (releaseId && releaseId !== "latest")),
+        runId && (currentBuildArtifactId || releaseId),
       ),
     staleTime: 30 * 1000,
   });
@@ -954,13 +988,28 @@ export function microcosmStagingTargetChangeSourceParameters(
     : { release: releaseId };
 }
 
-export function useMicrocosmReleases() {
-  const { country } = useCountry();
+/** The country's releases; `country` overrides the one the browser stores. */
+export function useMicrocosmReleases(country?: Country) {
+  const { country: storedCountry } = useCountry();
+  const requestedCountry = country ?? storedCountry;
   return useQuery({
-    queryKey: ["microcosm", "releases", country],
-    queryFn: () => apiGet<MicrocosmReleasesResponse>("/microcosm/releases", { country }),
+    queryKey: ["microcosm", "releases", requestedCountry],
+    queryFn: () =>
+      apiGet<MicrocosmReleasesResponse>("/microcosm/releases", { country: requestedCountry }),
     staleTime: LATEST_RELEASE_STALE_TIME_MS,
   });
+}
+
+/**
+ * How long a release request's answer is kept: a build folder ID names one
+ * build, which never changes; an empty request or a release name follows the
+ * release's current build. An older single-folder release ID can't be told
+ * from a release name, so it is kept as briefly.
+ */
+export function releaseRequestStaleTime(release?: string): number {
+  return release && isBuildFolderId(release)
+    ? PUBLISHED_RELEASE_STALE_TIME_MS
+    : LATEST_RELEASE_STALE_TIME_MS;
 }
 
 export function useMicrocosmCalibrationBuildManifest() {
@@ -990,15 +1039,18 @@ export function releaseWithdrawnSuffix(entry: MicrocosmReleaseEntry): string {
   return entry.withdrawn ? " · Withdrawn" : "";
 }
 
-// The empty selection follows the dashboard manifest; explicit ids remain
-// historical release selections.
+// The empty selection is the default release's current build and a release
+// name is that release's current build, each resolved through releases.json
+// on every request; a build ID is that build.
 export function releaseSelectOptions(
   data?: MicrocosmReleasesResponse,
 ): { value: string; label: string }[] {
   const releases = data?.releases ?? [];
+  const currentBuilds = data?.current_builds ?? [];
+  const currentIds = new Set(currentBuilds.map((build) => build.release_id));
   const defaultId = data?.default_release_id ?? data?.latest_release_id;
   const selectedDefault = releases.find((r) => r.release_id === defaultId);
-  const defaultLabel = data ? "Latest" : "Default release";
+  const defaultLabel = data ? "Current" : "Default release";
   return [
     {
       value: "",
@@ -1007,9 +1059,15 @@ export function releaseSelectOptions(
           releaseWithdrawnSuffix(selectedDefault)
         : defaultLabel,
     },
+    ...currentBuilds.map((build) => ({
+      value: build.release,
+      label: `${build.release} · current`,
+    })),
     ...releases.map((r) => ({
       value: r.release_id,
-      label: `${releaseLabel(r.release_id, r.date)}${releaseRoleSuffix(r)}${releaseWithdrawnSuffix(r)}`,
+      label:
+        `${releaseLabel(r.release_id, r.date)}${releaseRoleSuffix(r)}${releaseWithdrawnSuffix(r)}` +
+        (currentIds.has(r.release_id) ? " · current" : ""),
     })),
   ];
 }
@@ -1017,12 +1075,10 @@ export function releaseSelectOptions(
 export function useMicrocosm(release?: string) {
   const { country } = useCountry();
   return useQuery({
-    queryKey: ["microcosm", country, release ?? "latest"],
+    queryKey: ["microcosm", country, release || "current"],
     queryFn: () =>
       apiGet<MicrocosmResponse>("/microcosm", { release: release || undefined, country }),
-    staleTime: release
-      ? PUBLISHED_RELEASE_STALE_TIME_MS
-      : LATEST_RELEASE_STALE_TIME_MS,
+    staleTime: releaseRequestStaleTime(release),
   });
 }
 
@@ -1070,16 +1126,14 @@ export interface MicrocosmTreemapResponse {
 export function useMicrocosmTargetTreemap(release?: string, breakdown?: "program" | "geography") {
   const { country } = useCountry();
   return useQuery({
-    queryKey: ["microcosm", "target-treemap", country, release ?? "latest", breakdown ?? "program"],
+    queryKey: ["microcosm", "target-treemap", country, release || "current", breakdown ?? "program"],
     queryFn: () =>
       apiGet<MicrocosmTreemapResponse>("/microcosm/target-treemap", {
         release: release || undefined,
         breakdown: breakdown || undefined,
         country,
       }),
-    staleTime: release
-      ? PUBLISHED_RELEASE_STALE_TIME_MS
-      : LATEST_RELEASE_STALE_TIME_MS,
+    staleTime: releaseRequestStaleTime(release),
   });
 }
 
@@ -1134,7 +1188,7 @@ export function microcosmCalibrationTreeIndexQueryOptions(
       "microcosm",
       "calibration-tree-part",
       country,
-      release ?? "latest",
+      release || "current",
       "index",
     ],
     queryFn: async (): Promise<CalibrationTreeIndexArtifact> => {
@@ -1148,9 +1202,7 @@ export function microcosmCalibrationTreeIndexQueryOptions(
       }
       return index;
     },
-    staleTime: release
-      ? PUBLISHED_RELEASE_STALE_TIME_MS
-      : LATEST_RELEASE_STALE_TIME_MS,
+    staleTime: releaseRequestStaleTime(release),
   };
 }
 

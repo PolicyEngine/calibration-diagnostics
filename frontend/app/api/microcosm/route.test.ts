@@ -51,8 +51,14 @@ function handler(calls: MicrocosmCountry[] = []) {
       // The production lookup: a country the dashboard manifest has no entry
       // for raises the not-configured error.
       if (!calibration) calibrationTreeCountryManifest(emptyCalibrationTreeManifest(), country);
-      return calibration as Calibration;
+      return { calibration: calibration as Calibration, requested: null, location: null };
     },
+    loadBuildResult: async () => ({
+      verification: null,
+      verification_problem: null,
+      promotion: null,
+      promotion_problem: null,
+    }),
   });
 }
 

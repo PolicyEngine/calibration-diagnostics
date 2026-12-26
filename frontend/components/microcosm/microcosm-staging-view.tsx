@@ -1039,12 +1039,9 @@ function MicrocosmStagingRunsView({
     data: compareData,
     isLoading: compareLoading,
     error: compareError,
-  } = useMicrocosmStagingCompare(
-    runData?.has_calibration ? selectedRun : undefined,
-    "latest",
-  );
-  // A local-area candidate is compared with the local-area release, not the
-  // current (national) release; the page names which.
+  } = useMicrocosmStagingCompare(runData?.has_calibration ? selectedRun : undefined);
+  // A local-area candidate is compared with the local-area release's current
+  // build, any other with the default release's; the page names which.
   const comparisonBaseline = stagingComparisonBaseline(compareData?.comparison_release);
   // Fit stats on the targets both sides share — the honest better-or-worse basis.
   const commonStats = useMemo(() => {
@@ -1194,7 +1191,6 @@ function MicrocosmStagingRunsView({
               {hasCandidateValidation && (
                 <SectionCard
                   title="Candidate validation"
-                  description={comparisonBaseline.note ?? undefined}
                   padded={false}
                 >
                   <div className="overflow-x-auto px-5">

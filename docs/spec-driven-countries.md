@@ -7,7 +7,9 @@ Vercel-backed build manifest, whose entries pin the corresponding Hugging
 Face commit, and reads `releases/<folder>/calibration_diagnostics.json`: the
 release's own folder, or its line's folder for a Microcosm cut tag (see
 [the release lines note](calibration-tree-artifacts.md#microcosm-release-lines)).
-The country's current release is the latest release the manifest records for it.
+The country's current release is the current build of its `releases.json`'s
+default release, which the dashboard reads from the collector's copy on every
+request; a repository without `releases.json` has none.
 In a dataset repository with a root `releases.json`, each build is in
 `releases/<release>/<build>/`, and `releases.json` alone names the builds and the
 current one (see
@@ -156,8 +158,8 @@ it before validating other parameters or reading any artifact
 }
 ```
 
-A registered country that the dashboard manifest names no current release for
-gets the same response with `reason: "no_published_release"`. That is a newly
+A registered country whose `releases.json` copy names no default release's
+current build gets the same response with `reason: "no_published_release"`. That is a newly
 registered country before its first publication. Routes addressed by build
 artifact (`tree`, `tree-manifest`, `comparison-tree`) also require the
 parameter, and a request without it is a 400.
@@ -185,7 +187,7 @@ break the manifest-backed routes for every country.
    what its Hugging Face read token may read. Then have the collector build the
    release. The release repository needs a `releases.json`: without the file a
    run reports `no_releases_record` and builds nothing. Its default release needs
-   a current build, or the country gets no latest release. Microcosm's build-folder
+   a current build, or the country has no current release. Microcosm's build-folder
    publisher accepts only the releases it names, so the country's release must be
    added there first. A new build submission, a Hugging Face webhook delivery or the
    collector's `reconcile-calibration-trees` command run by hand can start the

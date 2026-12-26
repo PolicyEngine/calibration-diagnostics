@@ -37,10 +37,6 @@ function handler(options: { manifestFails?: boolean } = {}) {
   return createMicrocosmReleasesHandler({
     loadReleasesRecord: async () => null,
     loadReleases: async () => FOLDERS,
-    loadPointerReleaseId: async () => ({
-      release_id: CUT,
-      updated_at: "2026-10-19T10:21:22.000Z",
-    }),
     readManifest: async () => {
       if (options.manifestFails) throw new Error("Blob unavailable");
       return { manifest: emptyCalibrationTreeManifest(), etag: '"manifest"' };
@@ -57,15 +53,16 @@ function handler(options: { manifestFails?: boolean } = {}) {
   });
 }
 
-test("the release inventory lists published cuts and defaults to the latest cut", async () => {
+test("without releases.json the inventory lists published tagged builds and names no current build", async () => {
   const response = await handler()(
     new Request("https://dashboard.example/api/microcosm/releases?country=uk"),
   );
   expect(response.status).toBe(200);
   const body = await response.json();
-  // The deployment smoke check requires the default to be listed.
-  expect(body.default_release_id).toBe(CUT);
-  expect(body.latest_release_id).toBe(CUT);
+  // Only releases.json names a release's current build.
+  expect(body.default_release_id).toBeNull();
+  expect(body.latest_release_id).toBeNull();
+  expect(body.current_builds).toEqual([]);
   expect(body.releases.map((entry: ReleaseEntry) => entry.release_id)).toEqual([
     CUT,
     DENSE_CUT,
@@ -149,10 +146,6 @@ function buildFolderHandler(options: { manifestFails?: boolean } = {}) {
       },
       loadReleases: refuse("loadReleases"),
       loadPublishedCutReleases: refuse("loadPublishedCutReleases"),
-      loadPointerReleaseId: async () => ({
-        release_id: CURRENT_BUILD,
-        updated_at: "2026-10-19T08:33:23.000Z",
-      }),
       readManifest: async () => {
         if (options.manifestFails) throw new Error("Blob unavailable");
         return { manifest: publishedTrees(), etag: '"manifest"' };
@@ -170,6 +163,25 @@ test("for a repository with releases.json, the inventory is the builds it lists"
   const body = await response.json();
   expect(body.default_release_id).toBe(CURRENT_BUILD);
   expect(body.latest_release_id).toBe(CURRENT_BUILD);
+  expect(body.selection_mode).toBe("release_record");
+  expect(body.current_builds).toEqual([
+    {
+      release: LINE,
+      role: "national",
+      build: CURRENT_BUILD.split("/")[1],
+      release_id: CURRENT_BUILD,
+      is_default: true,
+      build_artifact_id: "1".repeat(64),
+    },
+    {
+      release: "microcosm-uk-2024-25-dense",
+      role: "local_area",
+      build: DENSE_BUILD.split("/")[1],
+      release_id: DENSE_BUILD,
+      is_default: false,
+      build_artifact_id: "2".repeat(64),
+    },
+  ]);
   expect(body.all_releases.map((entry: ReleaseEntry) => entry.release_id)).toEqual([
     UNPUBLISHED_BUILD,
     CURRENT_BUILD,
@@ -207,7 +219,6 @@ test("a releases.json that cannot be read or is refused fails the inventory, wit
       calls.push("loadPublishedCutReleases");
       return [];
     },
-    loadPointerReleaseId: async () => ({ release_id: CUT, updated_at: null }),
     readManifest: async () => ({ manifest: emptyCalibrationTreeManifest(), etag: '"manifest"' }),
   })(new Request("https://dashboard.example/api/microcosm/releases?country=uk"));
   expect(response.status).toBe(502);
@@ -225,10 +236,6 @@ test("the manifest reader receives the folder listing, so releases published onl
   const response = await createMicrocosmReleasesHandler({
     loadReleasesRecord: async () => null,
     loadReleases: async () => [folderRelease],
-    loadPointerReleaseId: async () => ({
-      release_id: folderRelease.release_id,
-      updated_at: "2026-09-15T00:00:00.000Z",
-    }),
     readManifest: async () => ({
       manifest: emptyCalibrationTreeManifest(),
       etag: '"manifest"',
@@ -241,7 +248,7 @@ test("the manifest reader receives the folder listing, so releases published onl
   expect(response.status).toBe(200);
   const body = await response.json();
   expect(foldersSeenByManifestReader).toEqual([[folderRelease]]);
-  expect(body.default_release_id).toBe(folderRelease.release_id);
+  expect(body.default_release_id).toBeNull();
   expect(body.releases.map((entry: ReleaseEntry) => entry.release_id)).toEqual([
     tagOnlyRelease.release_id,
     folderRelease.release_id,

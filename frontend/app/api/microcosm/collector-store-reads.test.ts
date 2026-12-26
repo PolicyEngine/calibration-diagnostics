@@ -10,8 +10,10 @@ import { clearBuildRunCaches, loadBuildRun, loadBuildRuns } from "@/lib/microcos
 import {
   FakeCollectorStore,
   fakeDocumentSha256,
+  type FakeBuild,
 } from "@/lib/microcosm/test-support/fake-collector-store";
 import { loadStoredStagingTargetChangeDataset } from "@/lib/microcosm/stored-staging";
+import { storedPromotionRecordPath } from "@policyengine/calibration-tree/calibration-tree-promotion-records";
 import {
   stagingDiagnosticsFixture,
   stagingRunManifest,
@@ -108,19 +110,22 @@ const US_CALIBRATION_PROGRESS = {
   ],
 };
 
-function usStore(runStatus = "passed"): FakeCollectorStore {
+function usStore(
+  runStatus = "passed",
+  releaseFiles: FakeBuild["files"] = {},
+): FakeCollectorStore {
   const store = new FakeCollectorStore();
   store.addBuild({
     country: "us",
     kind: "release",
     releaseId: US_RELEASE_ID,
-    latest: true,
     files: {
       calibrationDiagnostics: diagnosticsFixture,
       buildManifest: US_BUILD_MANIFEST,
       releaseManifest: releaseManifestFixture,
       demographics: { households: 2500 },
       parentBuildManifest: PARENT_BUILD_MANIFEST,
+      ...releaseFiles,
     },
   });
   store.addReleasesRecord("us", US_RELEASES_RECORD);
@@ -173,7 +178,7 @@ function request(path: string): Request {
   return new Request(`https://dashboard.example/calibration/dashboard/api/microcosm${path}`);
 }
 
-test("the Overview page reads the latest release's original files from the store", async () => {
+test("the Overview page reads the default release's current build from the store", async () => {
   const store = serve(usStore());
 
   const response = await overview(request("?country=us"));
@@ -205,15 +210,30 @@ test("the Targets page and the target investigation read the store", async () =>
   expect(store.huggingFaceRequests).toEqual([]);
 });
 
+// A UK record whose default release's current build is `build`.
+function ukRecord(release: string, build: string) {
+  return {
+    schema_version: 1,
+    default: release,
+    releases: {
+      [release]: {
+        role: "national",
+        current: build,
+        builds: { [build]: { published_at: "2026-10-20T00:00:00Z", withdrawn: false } },
+      },
+    },
+  };
+}
+
 test("a release whose diagnostics the store has no copy of is unavailable, without asking Hugging Face", async () => {
   const store = new FakeCollectorStore();
   store.addBuild({
     country: "uk",
     kind: "release",
-    releaseId: "microcosm-uk-2026-uncopied-20261020T000000Z",
-    latest: true,
+    releaseId: "microcosm-uk-2026-uncopied/uncopied-20261020T000000Z",
     files: { buildManifest: { schema_version: 1 } },
   });
+  store.addReleasesRecord("uk", ukRecord("microcosm-uk-2026-uncopied", "uncopied-20261020T000000Z"));
   serve(store);
 
   const response = await overview(request("?country=uk"));
@@ -228,11 +248,11 @@ test("a build without an update time has none, rather than one read from Hugging
   store.addBuild({
     country: "uk",
     kind: "release",
-    releaseId: "microcosm-uk-2024-25-undated",
-    latest: true,
+    releaseId: "microcosm-uk-2024-25-undated/undated-20261020T000000Z",
     updatedAt: null,
     files: { calibrationDiagnostics: diagnosticsFixture },
   });
+  store.addReleasesRecord("uk", ukRecord("microcosm-uk-2024-25-undated", "undated-20261020T000000Z"));
   serve(store);
 
   const response = await overview(request("?country=uk"));
@@ -279,7 +299,6 @@ test("a country whose stored copy says it has no releases.json lists the manifes
     country: "be",
     kind: "release",
     releaseId: newer,
-    latest: true,
     files: { calibrationDiagnostics: diagnosticsFixture, releaseManifest: releaseManifestFixture },
   });
   store.addReleasesRecord("be", null);
@@ -289,7 +308,10 @@ test("a country whose stored copy says it has no releases.json lists the manifes
 
   expect(response.status).toBe(200);
   const body = await response.json();
-  expect(body.latest_release_id).toBe(newer);
+  // Without releases.json no build is current.
+  expect(body.latest_release_id).toBeNull();
+  expect(body.default_release_id).toBeNull();
+  expect(body.current_builds).toEqual([]);
   expect(body.all_releases).toEqual([
     expect.objectContaining({
       release_id: newer,
@@ -316,7 +338,6 @@ test("a country the store has no releases.json copy for yet fails the release li
     country: "uk",
     kind: "release",
     releaseId: "microcosm-uk-2026-norecord-20261020T000000Z",
-    latest: true,
     files: { calibrationDiagnostics: diagnosticsFixture },
   });
   serve(store);
@@ -586,9 +607,9 @@ test("a run's target changes follow a changed declaration under the same tree", 
     country: "uk",
     kind: "release",
     releaseId: "microcosm-uk-2026-redeclared-20261020T000000Z",
-    latest: true,
     files: { calibrationDiagnostics: stagingDiagnosticsFixture() },
   });
+  store.addReleasesRecord("uk", null);
   serve(store);
   const release = "microcosm-uk-2026-redeclared-20261020T000000Z";
   const before = await loadStoredStagingTargetChangeDataset(runId, release, "uk");
@@ -690,4 +711,348 @@ test("the Build progress tab reads the copied run files when Hugging Face run fi
   expect(list.runs.map((run) => run.run_id)).toEqual([US_RUN]);
   expect(detail).toMatchObject({ run: { run_id: US_RUN } });
   expect(store.huggingFaceRequests).toEqual([]);
+});
+
+// --- each release's current build ------------------------------------------
+
+interface RecordedRelease {
+  release: string;
+  role: string;
+  current: string | null;
+  builds: string[];
+}
+
+// A releases.json whose default release is `defaultRelease`.
+function releasesRecordOf(defaultRelease: string, recorded: RecordedRelease[]) {
+  return {
+    schema_version: 1,
+    default: defaultRelease,
+    releases: Object.fromEntries(
+      recorded.map((entry) => [
+        entry.release,
+        {
+          role: entry.role,
+          current: entry.current,
+          builds: Object.fromEntries(
+            entry.builds.map((build) => [
+              build,
+              { published_at: "2026-10-20T00:00:00Z", withdrawn: false },
+            ]),
+          ),
+        },
+      ]),
+    ),
+  };
+}
+
+function addReleaseBuilds(
+  store: FakeCollectorStore,
+  country: "us" | "uk" | "nz",
+  buildFolderIds: string[],
+  files: FakeBuild["files"] = { calibrationDiagnostics: diagnosticsFixture },
+) {
+  for (const releaseId of buildFolderIds) {
+    store.addBuild({ country, kind: "release", releaseId, files });
+  }
+}
+
+function storedBuildArtifactId(store: FakeCollectorStore, country: "us" | "uk", releaseId: string) {
+  return store.manifest.countries[country]!.builds.find((build) => build.releaseId === releaseId)!
+    .buildArtifactId;
+}
+
+test("each release's current build is listed and opens by its name", async () => {
+  const national = "microcosm-us-2024-national-named";
+  const nationalCurrent = "populace-us-2024-named-n2-20261021T000000Z";
+  const nationalOlder = "populace-us-2024-named-n1-20261020T000000Z";
+  const local = "microcosm-us-2024-local-named";
+  const localCurrent = "populace-us-2024-named-l1-20261017T030317Z";
+  // Published after the local-area release's current build, but not made current.
+  const localNewer = "populace-us-2024-named-l2-20261019T042828Z";
+  const store = new FakeCollectorStore();
+  addReleaseBuilds(store, "us", [
+    `${national}/${nationalOlder}`,
+    `${national}/${nationalCurrent}`,
+    `${local}/${localCurrent}`,
+    `${local}/${localNewer}`,
+  ]);
+  store.addReleasesRecord(
+    "us",
+    releasesRecordOf(national, [
+      { release: national, role: "national", current: nationalCurrent, builds: [nationalOlder, nationalCurrent] },
+      { release: local, role: "local_area", current: localCurrent, builds: [localCurrent, localNewer] },
+    ]),
+  );
+  serve(store);
+
+  const inventory = await releases(request("/releases?country=us"));
+
+  expect(inventory.status).toBe(200);
+  const listed = await inventory.json();
+  expect(listed.default_release_id).toBe(`${national}/${nationalCurrent}`);
+  expect(listed.current_builds).toEqual([
+    {
+      release: national,
+      role: "national",
+      build: nationalCurrent,
+      release_id: `${national}/${nationalCurrent}`,
+      is_default: true,
+      build_artifact_id: storedBuildArtifactId(store, "us", `${national}/${nationalCurrent}`),
+    },
+    {
+      release: local,
+      role: "local_area",
+      build: localCurrent,
+      release_id: `${local}/${localCurrent}`,
+      is_default: false,
+      build_artifact_id: storedBuildArtifactId(store, "us", `${local}/${localCurrent}`),
+    },
+  ]);
+  for (const [release, build] of [[national, nationalCurrent], [local, localCurrent]]) {
+    const response = await overview(request(`?country=us&release=${release}`));
+    expect(response.status).toBe(200);
+    expect(await response.json()).toMatchObject({
+      release_id: `${release}/${build}`,
+      current_release: release,
+      selection_mode: "release_record",
+    });
+  }
+  expect(store.huggingFaceRequests).toEqual([]);
+});
+
+test("a release name opens its new current build once releases.json changes", async () => {
+  const release = "microcosm-uk-2024-25-national-moving";
+  const first = "uk-frs-moving-a-20261020T000000Z";
+  const second = "uk-frs-moving-b-20261021T000000Z";
+  const store = new FakeCollectorStore();
+  addReleaseBuilds(store, "uk", [`${release}/${first}`, `${release}/${second}`]);
+  const recordWithCurrent = (current: string) =>
+    releasesRecordOf(release, [
+      { release, role: "national", current, builds: [first, second] },
+    ]);
+  store.addReleasesRecord("uk", recordWithCurrent(first));
+  serve(store);
+
+  const before = await overview(request(`?country=uk&release=${release}`));
+  store.addReleasesRecord("uk", recordWithCurrent(second));
+  const after = await overview(request(`?country=uk&release=${release}`));
+
+  expect([before.status, after.status]).toEqual([200, 200]);
+  expect((await before.json()).release_id).toBe(`${release}/${first}`);
+  expect((await after.json()).release_id).toBe(`${release}/${second}`);
+});
+
+test("a current build without a stored tree has its own answer", async () => {
+  const release = "microcosm-nz-2026-national-pending";
+  const stored = "microcosm-nz-2026-pending-a-20261020T000000Z";
+  const pending = "microcosm-nz-2026-pending-b-20261021T000000Z";
+  const store = new FakeCollectorStore();
+  addReleaseBuilds(store, "nz", [`${release}/${stored}`]);
+  store.addReleasesRecord(
+    "nz",
+    releasesRecordOf(release, [
+      { release, role: "national", current: pending, builds: [stored, pending] },
+    ]),
+  );
+  serve(store);
+
+  const answers = await Promise.all([
+    overview(request("?country=nz")),
+    overview(request(`?country=nz&release=${release}`)),
+    targetDiagnostics(request("/target-diagnostics?country=nz")),
+  ]);
+
+  for (const response of answers) {
+    expect(response.status).toBe(409);
+    expect(await response.json()).toEqual({
+      error: "current_build_not_stored",
+      country: "nz",
+      release,
+      build: pending,
+      release_id: `${release}/${pending}`,
+      detail: `No stored calibration tree yet: ${release} · ${pending}`,
+    });
+  }
+  expect(store.huggingFaceRequests).toEqual([]);
+});
+
+test("the release \"latest\" is no longer a request and is not found", async () => {
+  const store = usStore();
+  // The collector still names a latest build in the tree manifest (until
+  // 4.2 · 1 deletes the field); the dashboard no longer reads it.
+  const countryManifest = store.manifest.countries.us!;
+  countryManifest.latestReleaseBuildArtifactId = countryManifest.builds.find(
+    (build) => build.releaseId === US_RELEASE_ID,
+  )!.buildArtifactId;
+  serve(store);
+
+  const response = await overview(request("?country=us&release=latest"));
+
+  expect(response.status).toBe(404);
+});
+
+// --- the shown build's verification report and promotion record -------------
+
+const US_VERIFICATION_REPORT = {
+  schema_version: 1,
+  kind: "microcosm_verification_report",
+  verdict: "failed",
+  release_candidate: true,
+  release: US_RELEASE,
+  build: US_BUILD,
+  build_commit: "a".repeat(40),
+  verification_commit: "b".repeat(40),
+  verified_at: "2026-10-20T03:00:00Z",
+  check_results_sha256: "c".repeat(64),
+  files: [],
+  groups: {
+    build: {
+      mode: "enforce",
+      verdict: "passed",
+      entries: 4,
+      blocking: [],
+      waived: ["target_compilation.dropped_targets"],
+    },
+    promotion: {
+      mode: "enforce",
+      verdict: "failed",
+      entries: 2,
+      blocking: ["release_comparison.national_loss"],
+      waived: [],
+    },
+  },
+};
+
+test("the shown build's verification report is read from its copy", async () => {
+  const store = serve(usStore("passed", { verificationReport: US_VERIFICATION_REPORT }));
+
+  const response = await overview(request("?country=us"));
+
+  expect(response.status).toBe(200);
+  const body = await response.json();
+  expect(body.verification).toEqual({
+    verdict: "failed",
+    release_candidate: true,
+    release: US_RELEASE,
+    build: US_BUILD,
+    verified_at: "2026-10-20T03:00:00Z",
+    groups: {
+      build: {
+        mode: "enforce",
+        verdict: "passed",
+        blocking: [],
+        waived: ["target_compilation.dropped_targets"],
+      },
+      promotion: {
+        mode: "enforce",
+        verdict: "failed",
+        blocking: ["release_comparison.national_loss"],
+        waived: [],
+      },
+    },
+  });
+  expect(body.verification_problem).toBeNull();
+  expect(store.huggingFaceRequests).toEqual([]);
+});
+
+test("a build without a stored report shows none", async () => {
+  serve(usStore());
+
+  const body = await (await overview(request("?country=us"))).json();
+
+  expect(body.verification).toBeNull();
+  expect(body.verification_problem).toBeNull();
+});
+
+test("a current build's promotion record is shown", async () => {
+  const store = usStore();
+  store.addPromotionRecord({
+    country: "us",
+    release: US_RELEASE,
+    build: US_BUILD,
+    acceptedAt: "2026-10-20T12:05:00Z",
+    promotion: {
+      change: "promote",
+      previous_current: "populace-us-2026-store-b0-20261019T000000Z",
+      withdrawn_build: null,
+      verification_report_sha256: "d".repeat(64),
+      forced_reason: "The release owner accepted the national loss change.",
+    },
+  });
+  serve(store);
+
+  const body = await (await overview(request("?country=us"))).json();
+
+  expect(body.promotion).toEqual({
+    change: "promote",
+    accepted_at: "2026-10-20T12:05:00Z",
+    previous_current: "populace-us-2026-store-b0-20261019T000000Z",
+    forced_reason: "The release owner accepted the national loss change.",
+  });
+});
+
+test("a build without a promotion record shows none", async () => {
+  serve(usStore());
+
+  const body = await (await overview(request("?country=us"))).json();
+
+  expect(body.promotion).toBeNull();
+  expect(body.promotion_problem).toBeNull();
+});
+
+test("an unreadable promotion record is named, and the build still opens", async () => {
+  const store = usStore("passed", { verificationReport: US_VERIFICATION_REPORT });
+  // A record the package refuses, as one written by a newer collector may be.
+  store.objects.set(
+    storedPromotionRecordPath("us", US_RELEASE, US_BUILD),
+    new TextEncoder().encode(JSON.stringify({ schema_version: 1 })),
+  );
+  serve(store);
+
+  const response = await overview(request("?country=us"));
+
+  expect(response.status).toBe(200);
+  const body = await response.json();
+  expect(body.release_id).toBe(US_RELEASE_ID);
+  expect(body.verification.verdict).toBe("failed");
+  expect(body.promotion).toBeNull();
+  expect(body.promotion_problem).toStartWith("Promotion record could not be read: ");
+});
+
+test("the parent build of a release's current build is not kept at the CDN", async () => {
+  serve(usStore());
+
+  const byName = await parentBuild(request(`/parent-build?country=us&release=${US_RELEASE}`));
+  const byFolder = await parentBuild(
+    request(`/parent-build?country=us&release=${encodeURIComponent(US_RELEASE_ID)}`),
+  );
+
+  expect(byName.status).toBe(200);
+  expect((await byName.json()).release_id).toBe(US_RELEASE_ID);
+  // A release name follows its current build, which a promotion changes.
+  expect(byName.headers.get("Cache-Control")).toBe("no-store");
+  expect(byName.headers.get("Vercel-CDN-Cache-Control")).toBeNull();
+  // A build folder ID's answer never changes.
+  expect(byFolder.headers.get("Vercel-CDN-Cache-Control")).toContain("max-age=3600");
+});
+
+test("the parent build of a current build without a stored tree has its own answer", async () => {
+  const release = "microcosm-nz-2026-national-pending";
+  const stored = "microcosm-nz-2026-pending-a-20261020T000000Z";
+  const pending = "microcosm-nz-2026-pending-b-20261021T000000Z";
+  const store = new FakeCollectorStore();
+  addReleaseBuilds(store, "nz", [`${release}/${stored}`]);
+  store.addReleasesRecord(
+    "nz",
+    releasesRecordOf(release, [
+      { release, role: "national", current: pending, builds: [stored, pending] },
+    ]),
+  );
+  serve(store);
+
+  const response = await parentBuild(request(`/parent-build?country=nz&release=${release}`));
+
+  expect(response.status).toBe(409);
+  expect(response.headers.get("Cache-Control")).toBe("no-store");
+  expect((await response.json()).release_id).toBe(`${release}/${pending}`);
 });

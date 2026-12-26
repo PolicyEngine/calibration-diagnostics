@@ -3,6 +3,10 @@ import {
   isCountryNotConfiguredBody,
   type CountryNotConfiguredBody,
 } from "@policyengine/calibration-tree/countries";
+import {
+  isCurrentBuildNotStoredBody,
+  type CurrentBuildNotStoredBody,
+} from "@/lib/microcosm/current-build-state";
 
 const EXPLICIT_API_BASE = process.env.NEXT_PUBLIC_API_URL?.trim();
 
@@ -37,16 +41,25 @@ function appendParams(url: URL, params: Record<string, ParamValue>): void {
 
 // A non-OK API response. `notConfigured` is the route's explicit
 // not-configured body when the requested country has no configured release,
-// so views can show that state instead of a generic failure.
+// and `currentBuildNotStored` its body for a release's current build whose
+// tree the collector doesn't hold yet, so views can show either state
+// instead of a generic failure.
 export class ApiError extends Error {
   readonly status: number;
   readonly notConfigured: CountryNotConfiguredBody | null;
+  readonly currentBuildNotStored: CurrentBuildNotStoredBody | null;
 
-  constructor(message: string, status: number, notConfigured: CountryNotConfiguredBody | null) {
+  constructor(
+    message: string,
+    status: number,
+    notConfigured: CountryNotConfiguredBody | null,
+    currentBuildNotStored: CurrentBuildNotStoredBody | null = null,
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.notConfigured = notConfigured;
+    this.currentBuildNotStored = currentBuildNotStored;
   }
 }
 
@@ -54,10 +67,19 @@ export function countryNotConfiguredError(error: unknown): CountryNotConfiguredB
   return error instanceof ApiError ? error.notConfigured : null;
 }
 
-// Every query's retry rule: a country without a configured release stays that
-// way on a retry; any other failure is retried twice.
+export function currentBuildNotStoredError(error: unknown): CurrentBuildNotStoredBody | null {
+  return error instanceof ApiError ? error.currentBuildNotStored : null;
+}
+
+// Every query's retry rule: a country without a configured release, or a
+// current build whose tree isn't stored yet, is an answer, not a failure, so
+// it isn't retried; any other failure is retried twice.
 export function retryFailedQuery(failureCount: number, error: unknown): boolean {
-  return countryNotConfiguredError(error) == null && failureCount < 2;
+  return (
+    countryNotConfiguredError(error) == null &&
+    currentBuildNotStoredError(error) == null &&
+    failureCount < 2
+  );
 }
 
 export async function apiGet<T>(
@@ -71,10 +93,12 @@ export async function apiGet<T>(
     const body = await res.text();
     let detail = body;
     let notConfigured: CountryNotConfiguredBody | null = null;
+    let currentBuildNotStored: CurrentBuildNotStoredBody | null = null;
     try {
       const parsed = JSON.parse(body);
       if (typeof parsed.detail === "string") detail = parsed.detail;
       if (isCountryNotConfiguredBody(parsed)) notConfigured = parsed;
+      if (isCurrentBuildNotStoredBody(parsed)) currentBuildNotStored = parsed;
     } catch {
       // Keep the raw response text.
     }
@@ -86,7 +110,12 @@ export async function apiGet<T>(
       detail = `API error ${res.status}: the server returned an HTML error page instead of JSON.`;
     }
     if (detail.length > 600) detail = `${detail.slice(0, 600)}...`;
-    throw new ApiError(detail || `API error ${res.status}`, res.status, notConfigured);
+    throw new ApiError(
+      detail || `API error ${res.status}`,
+      res.status,
+      notConfigured,
+      currentBuildNotStored,
+    );
   }
   return res.json();
 }

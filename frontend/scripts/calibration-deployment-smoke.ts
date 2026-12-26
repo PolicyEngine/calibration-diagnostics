@@ -8,6 +8,9 @@ import {
   type MicrocosmCountry,
 } from "@policyengine/calibration-tree/countries";
 
+// Relative: the deploy job runs this script from the repository root.
+import { isCurrentBuildNotStoredBody } from "../lib/microcosm/current-build-state";
+
 type JsonObject = Record<string, unknown>;
 type Fetcher = (url: string | URL, init?: RequestInit) => Promise<Response>;
 const RETRY_BACKOFF_MS = [1000, 2000];
@@ -24,6 +27,8 @@ interface CalibrationDeploymentReceipt {
   country: MicrocosmCountry;
   releaseId: string;
   stagingChecked: boolean;
+  /** False when the default release's current build has no stored tree yet. */
+  treeStored: boolean;
 }
 
 function record(value: unknown, label: string): JsonObject {
@@ -72,8 +77,11 @@ async function requestJson(
   path: string,
   country: string,
   label: string,
-  expectedStatus = 200,
+  expectedStatus: number | readonly number[] = 200,
 ): Promise<JsonObject> {
+  const expectedStatuses = typeof expectedStatus === "number"
+    ? [expectedStatus]
+    : expectedStatus;
   const url = new URL(options.url);
   if (url.username || url.password || url.search || url.hash) {
     throw new Error(
@@ -117,7 +125,7 @@ async function requestJson(
       await sleep(RETRY_BACKOFF_MS[attempt]);
       continue;
     }
-    if (response.status !== expectedStatus) {
+    if (!expectedStatuses.includes(response.status)) {
       const detail = await errorDetail(response, options);
       throw new Error(
         `${country} ${label} returned HTTP ${response.status}${detail ? `: ${detail}` : "."}`,
@@ -154,12 +162,49 @@ export async function verifyCalibrationDeployment(
   // adding a country automatically extends deployment qualification.
   for (const country of selectableCountries()) {
     if (!hasCapability(country, "calibration")) continue;
-    const summary = await requestJson(
+    // 409: the default release's current build has no stored tree yet, which
+    // passes only when the inventory names that build as that current build.
+    let summary = await requestJson(
       options,
       "",
       country,
       "calibration summary",
+      [200, 409],
     );
+    if (isCurrentBuildNotStoredBody(summary)) {
+      const releaseId = summary.release_id;
+      const inventory = await requestJson(
+        options,
+        "/releases",
+        country,
+        "release inventory",
+      );
+      const currentBuilds = inventory.current_builds;
+      const current = Array.isArray(currentBuilds)
+        ? currentBuilds
+            .map((entry: unknown) => record(entry, `${country} release inventory current build`))
+            .find((entry) => entry.release_id === releaseId && entry.is_default === true)
+        : undefined;
+      if (
+        summary.country !== country ||
+        inventory.default_release_id !== releaseId ||
+        inventory.latest_release_id !== releaseId ||
+        !current
+      ) {
+        throw new Error(
+          `${country} release inventory does not name ${releaseId}, whose tree isn't stored yet, ` +
+            "as its default release's current build.",
+        );
+      }
+      if (current.build_artifact_id === null) {
+        const stagingChecked = await verifyStaging(options, country);
+        receipts.push({ country, releaseId, stagingChecked, treeStored: false });
+        continue;
+      }
+      // The collector stored the tree between the two requests: check the
+      // build as a stored one.
+      summary = await requestJson(options, "", country, "calibration summary");
+    }
     const calibration = record(
       summary.calibration,
       `${country} calibration summary`,
@@ -206,22 +251,29 @@ export async function verifyCalibrationDeployment(
       );
     }
 
-    const stagingChecked = hasCapability(country, "staging");
-    if (stagingChecked) {
-      const staging = await requestJson(
-        options,
-        "/staging/runs",
-        country,
-        "staging inventory",
-      );
-      // The staging route returns 200 for unavailable private repositories.
-      if (staging.available !== true || !Array.isArray(staging.runs)) {
-        throw new Error(`${country} staging is unavailable.`);
-      }
-    }
-    receipts.push({ country, releaseId, stagingChecked });
+    const stagingChecked = await verifyStaging(options, country);
+    receipts.push({ country, releaseId, stagingChecked, treeStored: true });
   }
   return receipts;
+}
+
+// A country with staging must list its staging runs. Whether it was checked.
+async function verifyStaging(
+  options: CalibrationDeploymentOptions,
+  country: MicrocosmCountry,
+): Promise<boolean> {
+  if (!hasCapability(country, "staging")) return false;
+  const staging = await requestJson(
+    options,
+    "/staging/runs",
+    country,
+    "staging inventory",
+  );
+  // The staging route returns 200 for unavailable private repositories.
+  if (staging.available !== true || !Array.isArray(staging.runs)) {
+    throw new Error(`${country} staging is unavailable.`);
+  }
+  return true;
 }
 
 // The first two-letter code no registration uses.
@@ -274,7 +326,9 @@ if (import.meta.main) {
     });
     for (const receipt of receipts) {
       console.log(
-        `Validated ${receipt.country} calibration release ${receipt.releaseId}`,
+        receipt.treeStored
+          ? `Validated ${receipt.country} calibration release ${receipt.releaseId}`
+          : `Validated ${receipt.country} calibration release ${receipt.releaseId} (no stored calibration tree yet)`,
       );
     }
     const refused = await verifyUnconfiguredCountryRefused({
