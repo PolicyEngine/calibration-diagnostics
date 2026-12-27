@@ -15,9 +15,12 @@ export function BuildManifestGates({ gates }: { gates: Record<string, unknown> }
           <div key={name} className={`rounded-md border px-2 py-1 text-xs ${tone}`}>
             <span className="font-medium">{name}</span> {label}
             {failures.length > 0 && (
-              <span className="ml-1 font-mono text-[10px]">
-                {failures.map((failure) => String(failure)).join("; ")}
-              </span>
+              <>
+                {" "}
+                <span className="font-mono text-[10px]">
+                  {failures.map((failure) => String(failure)).join("; ")}
+                </span>
+              </>
             )}
           </div>
         );

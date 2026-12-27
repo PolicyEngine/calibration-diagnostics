@@ -35,7 +35,8 @@ function shownGates(buildManifest: Record<string, unknown>): [tone: string, text
     ...markup.matchAll(/<div class="rounded-md border px-2 py-1 text-xs (pill-\w+)">(.*?)<\/div>/g),
   ].map(([, tone, content]) => [
     tone,
-    content.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim(),
+    // Tags go without a space in their place, so two words that run together show.
+    content.replace(/<[^>]*>/g, "").replace(/\s+/g, " ").trim(),
   ]);
 }
 
