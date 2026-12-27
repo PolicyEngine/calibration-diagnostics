@@ -82,10 +82,12 @@ export interface StageSpan {
   // Batches done of the stage's total, with the time they took, from the
   // run's progress document while the stage runs.
   work: StageWork | null;
-  // Process resources when the stage started and ended (or the latest
-  // heartbeat while it runs).
+  // Resource snapshots at the stage's boundaries. While it runs, the latest
+  // heartbeat can supply the end snapshot.
   resources_start: ResourceSnapshot | null;
   resources_end: ResourceSnapshot | null;
+  // Largest resident memory sampled while the stage was open.
+  rss_max_bytes?: number;
 }
 
 // CPU seconds the process has used so far (user and system, finished child
@@ -535,6 +537,14 @@ const PROGRESS_KEYS: [string, string][] = [
 ];
 const PROGRESS_SAMPLE_LIMIT = 60;
 
+function recordStageMemory(spans: StageSpan[], event: JsonObject, time: number) {
+  const rss = resourceSnapshot(event.resources, time)?.rss_bytes;
+  if (rss == null) return;
+  for (const span of spans) {
+    span.rss_max_bytes = Math.max(span.rss_max_bytes ?? rss, rss);
+  }
+}
+
 function recordProgress(span: StageSpan, event: JsonObject, time: number) {
   const details = obj(event.details);
   if (!details) return;
@@ -568,8 +578,9 @@ function spansFromTransitions(events: JsonObject[]): {
   for (const event of events) {
     const stage = eventStage(event);
     const time = eventTime(event);
-    if (!stage || time == null) continue;
-    if (stage === "created") continue;
+    if (time == null) continue;
+    if (current) recordStageMemory([current], event, time);
+    if (!stage || stage === "created") continue;
     if (stage === "complete" || stage === "failed") {
       if (current) {
         current.end_ms = time;
@@ -636,11 +647,14 @@ function spansFromLifecycle(events: JsonObject[]): {
   };
   let terminal: { stage: string; event: JsonObject; time: number } | null = null;
   for (const event of events) {
+    const time = eventTime(event);
+    if (time == null) continue;
+    // Each process sample applies to every stage open at that event.
+    recordStageMemory(open, event, time);
     if (str(event.event_type) === "calibration") continue;
     const status = str(event.status);
     const stage = eventStage(event);
-    const time = eventTime(event);
-    if (!stage || time == null) continue;
+    if (!stage) continue;
     if (status === "progress") {
       const span = [...open].reverse().find((candidate) => candidate.stage === stage);
       if (span) recordProgress(span, event, time);
@@ -1077,11 +1091,13 @@ export function stageCores(span: StageSpan): number | null {
   return Math.max(0, end.cpu_seconds - start.cpu_seconds) / wall;
 }
 
-// Largest resident memory seen at the stage's start or end.
+// Largest resident memory sampled in the stage's window, including its start and end.
 export function stageMemoryBytes(span: StageSpan): number | null {
-  const values = [span.resources_start?.rss_bytes, span.resources_end?.rss_bytes].filter(
-    (value): value is number => value != null,
-  );
+  const values = [
+    span.resources_start?.rss_bytes,
+    span.rss_max_bytes,
+    span.resources_end?.rss_bytes,
+  ].filter((value): value is number => value != null);
   return values.length ? Math.max(...values) : null;
 }
 
