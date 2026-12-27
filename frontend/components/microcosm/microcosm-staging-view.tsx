@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 
 import { useCountry } from "@/components/layout/country-context";
 import { CalibrationExplorerDataPrefetch } from "@/components/microcosm/calibration-explorer-map";
+import { BuildManifestGates } from "@/components/microcosm/build-manifest-gates";
 import { BuildMonitorView } from "@/components/microcosm/build-monitor-view";
 import { useViewerZone, ViewerTime } from "@/components/microcosm/viewer-time";
 import { StagingCalibrationMapPanel } from "@/components/microcosm/staging-calibration-map-panel";
@@ -687,7 +688,7 @@ function LossSparkline({ values }: { values: number[] }) {
   );
 }
 
-function RunInternalsPanel({
+export function RunInternalsPanel({
   runData,
   lossValues,
   status,
@@ -949,31 +950,7 @@ function RunInternalsPanel({
                         <div className="mb-1 text-xs font-semibold uppercase tracking-wider text-muted-foreground">
                           Validation results
                         </div>
-                        <div className="flex flex-wrap gap-2">
-                          {Object.entries(gates).map(([name, result]) => {
-                            const validation = (result ?? {}) as Record<string, unknown>;
-                            const passed = validation.passed === true;
-                            const failures = Array.isArray(validation.failures)
-                              ? validation.failures
-                              : [];
-                            return (
-                              <div
-                                key={name}
-                                className={`rounded-md border px-2 py-1 text-xs ${
-                                  passed ? "pill-pos" : "pill-neg"
-                                }`}
-                              >
-                                <span className="font-medium">{name}</span>{" "}
-                                {passed ? "passed" : "failed"}
-                                {failures.length > 0 && (
-                                  <span className="ml-1 font-mono text-[10px]">
-                                    {failures.map((failure) => String(failure)).join("; ")}
-                                  </span>
-                                )}
-                              </div>
-                            );
-                          })}
-                        </div>
+                        <BuildManifestGates gates={gates} />
                       </div>
                     )}
                   </>
