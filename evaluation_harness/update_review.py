@@ -12,7 +12,12 @@ from .adapters.microcosm import (
     MICROCOSM_RELEASE,
     verify_release_calibration_diagnostics,
 )
-from .contracts import CapabilityResult, ExecutionMethod, FactContract
+from .contracts import CapabilityResult, ExecutionMethod, FactContract, MappingQuality
+from .cps_asec_alignments import (
+    CPS_ASEC_ALIGNMENT_COMPILER,
+    cps_asec_source_plan,
+    require_cps_asec_snap_anchors,
+)
 from .full_run import SourcePlan, build_full_capability_matrix, load_snapshot_facts
 from .integration import IntegrationOverview
 from .integration import load_integration_overview
@@ -441,6 +446,14 @@ def verification_gate(
     failures: list[dict[str, str | None]] = []
     testable = 0
     matched = 0
+    # Only an integration whose overview declares the CPS ASEC alignment compiler
+    # (today only Raw CPS ASEC, for its SNAP anchors after the 2026-11-30
+    # definitional audit) may verify against approximately mapped facts. Every other
+    # integration's verification facts must still be score-eligible, so one
+    # whose mapping drifts to approximate still blocks its review.
+    approximate_testable = (
+        overview.alignment_policy.get("compiler") == CPS_ASEC_ALIGNMENT_COMPILER
+    )
     for original in expected:
         identity = original.semantic_fact_key or original.fact_key
         fact = candidates.get(original.fact_key)
@@ -459,7 +472,17 @@ def verification_gate(
             continue
         matched += 1
         capability = capabilities[fact.fact_key]
-        if _result_capable(capability) and capability.score_eligible:
+        # Testable: the fact executes and is score-eligible. For the Raw CPS
+        # ASEC source an approximately mapped fact is executed and shown with
+        # its error but never scored, so score eligibility is not asked of it
+        # there; an exact fact that loses eligibility still fails.
+        if _result_capable(capability) and (
+            capability.score_eligible
+            or (
+                approximate_testable
+                and capability.mapping_quality is MappingQuality.APPROXIMATE
+            )
+        ):
             testable += 1
         else:
             failures.append(
@@ -601,8 +624,24 @@ def _plan_for_facts(
     *,
     microcosm_calibration_diagnostics: Path | None = None,
     yale_checkpoint: YaleReconstructionCheckpoint | None = None,
+    candidate: bool = False,
 ) -> SourcePlan:
     policy = overview.alignment_policy
+    if policy.get("compiler") == CPS_ASEC_ALIGNMENT_COMPILER:
+        # The run builds the same plan, so the review sees its alignments and
+        # refuses, as the run does, an executable age bound that splits an
+        # A_AGE top code. The candidate snapshot must also pass the run's SNAP
+        # anchor gate, or the review could approve a re-pin the run refuses;
+        # the baseline snapshot may predate the monthly FNS facts.
+        compiled = cps_asec_source_plan(overview, mappings, facts)
+        if candidate:
+            require_cps_asec_snap_anchors(
+                facts,
+                compiled.plan,
+                compiled.aligned_facts,
+                income_year=compiled.income_year,
+            )
+        return compiled.plan
     if not policy.get("evaluate_transformed_facts"):
         return SourcePlan(overview.source, mappings)
     source_years = policy.get("source_years")
@@ -777,6 +816,7 @@ def compile_update_review(
             new_facts,
             microcosm_calibration_diagnostics=diagnostics_path,
             yale_checkpoint=yale_checkpoint,
+            candidate=True,
         )
         reviews.append(
             review_source_update(
