@@ -272,9 +272,12 @@ defaults to `policyengine/populace-us-staging`; override it with the
 backward-compatible `POPULACE_STAGING_HF_REPO` and
 `POPULACE_STAGING_HF_REVISION` variables. UK staging defaults to the private dataset
 `policyengine/populace-uk-staging`; override the dataset or revision with
-`POPULACE_UK_STAGING_HF_REPO` or `POPULACE_UK_STAGING_HF_REVISION`. These settings
-name the repository the pages link to; the run files are read from the collector's
-copies. Never use a `NEXT_PUBLIC_` variable for a private-repository credential.
+`POPULACE_UK_STAGING_HF_REPO` or `POPULACE_UK_STAGING_HF_REVISION`. Belgium staging
+uses the private dataset that its registry entry names
+(`COUNTRY_REGISTRY.be.staging.repo` in `@policyengine/calibration-tree/countries`), and
+has no override variables. The US and UK settings name the repository the pages link to;
+the run files are read from the collector's copies. Never use a `NEXT_PUBLIC_` variable
+for a private-repository credential.
 
 A staging registration may also list `local_area_pipelines`: the
 `pipeline.id` values, as run manifests record them, of pipelines whose

@@ -212,10 +212,10 @@ describe("the Build progress tab with Hugging Face run files off", () => {
 describe("the Build progress tab with the setting off", () => {
   test("a run id the collector refuses is not found in a country without a staging repository", async () => {
     process.env[SETTING] = "0";
-    const collector = fakeTelemetryCollector({ countryCode: "BE", runCount: 2 });
+    const collector = fakeTelemetryCollector({ countryCode: "NZ", runCount: 2 });
     globalThis.fetch = collector.fetch;
 
-    const detail = await loadBuildRun("staging", "be", "not/a-run").catch(
+    const detail = await loadBuildRun("staging", "nz", "not/a-run").catch(
       (error: unknown) => error,
     );
 

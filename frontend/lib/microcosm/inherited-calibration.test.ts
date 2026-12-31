@@ -111,7 +111,7 @@ test("the parent build is asked about only for an inherited calibration where th
   expect(parentBuildRelease(RECERTIFIED_PROVENANCE, "us", RECERTIFIED_BUILD)).toBe(
     RECERTIFIED_BUILD,
   );
-  expect(parentBuildRelease(RECERTIFIED_PROVENANCE, "be", RECERTIFIED_BUILD)).toBeUndefined();
+  expect(parentBuildRelease(RECERTIFIED_PROVENANCE, "nz", RECERTIFIED_BUILD)).toBeUndefined();
   expect(parentBuildRelease(provenance(), "us", RECERTIFIED_BUILD)).toBeUndefined();
   expect(parentBuildRelease(RECERTIFIED_PROVENANCE, "us", undefined)).toBeUndefined();
 });
@@ -155,7 +155,7 @@ test("without a staging run for the declared parent, the parent is named with no
     ),
   ).toEqual(unlinked);
   // A country without staging runs links to none.
-  expect(inheritedCalibrationSource(RECERTIFIED_PROVENANCE, "be", parentBuild())).toEqual(unlinked);
+  expect(inheritedCalibrationSource(RECERTIFIED_PROVENANCE, "nz", parentBuild())).toEqual(unlinked);
 });
 
 test("a build calibrated on its own shows no parent", () => {

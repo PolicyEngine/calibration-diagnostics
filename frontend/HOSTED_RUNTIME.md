@@ -565,7 +565,7 @@ current build with no stored tree (`build_artifact_id` null). If the inventory i
 lists that build with a stored tree, because the collector stored it between the two
 requests, the check requests the summary again and applies the stored build's
 conditions. For each country with the `staging` capability
-(the US and the UK), it requires the staging inventory to report `available: true` with
+(the US, the UK and Belgium), it requires the staging inventory to report `available: true` with
 a list of runs; an HTTP 200 alone does not qualify staging. It then requires an
 unregistered two-letter country code to be refused as not configured (HTTP 404), never
 answered with another country's release. Public US calculations alone do not qualify
