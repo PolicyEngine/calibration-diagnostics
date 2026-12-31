@@ -210,9 +210,9 @@ release repository main update
   country has a channel.
 - A new tag gets no alert of its own: `releases.json` records every build.
 - A staging repository's update asks for no alerts.
-- One Hugging Face webhook serves all five watched datasets. If a long run of
-  503 answers makes Hugging Face suspend it, deliveries stop for every
-  repository, release and staging alike. To recover, see "Hugging Face webhook"
+- One Hugging Face webhook serves every watched dataset. If a long run of 503
+  answers makes Hugging Face suspend it, deliveries stop for every repository,
+  release and staging alike. To recover, see "Hugging Face webhook"
   below.
 
 #### Microcosm release lines
@@ -476,6 +476,10 @@ policyengine/populace-uk-private
 policyengine/populace-uk-staging
 policyengine/populace-be-private
 ```
+
+Watch Belgium's staging repository too: the private dataset that its registry
+entry names (`COUNTRY_REGISTRY.be.staging.repo` in
+`@policyengine/calibration-tree/countries`).
 
 Update this watched list whenever a non-fixture release or staging repository
 is added to the country registry.

@@ -256,7 +256,7 @@ describe("refreshHostedRun", () => {
   test("a run the collector has no record of is not found in a country without staging history", async () => {
     const run = await refreshHostedRun(
       null,
-      "be",
+      "nz",
       "run-1",
       NOW,
       loaders({
@@ -293,7 +293,7 @@ describe("refreshHostedRun", () => {
     await expect(
       refreshHostedRun(
         null,
-        "be",
+        "nz",
         "run-1",
         NOW,
         loaders({
@@ -744,17 +744,17 @@ describe("uploads to Hugging Face for runs the collector records", () => {
 
 describe("one collector run list for every Staging route", () => {
   test("the Build progress list and both Candidate routes share one list request", async () => {
-    // The be country has no staging repository, so Build progress reads only
+    // The nz country has no staging repository, so Build progress reads only
     // the collector.
     clearBuildRunCaches();
-    const collector = fakeTelemetryCollector({ countryCode: "BE", runCount: 3 });
+    const collector = fakeTelemetryCollector({ countryCode: "NZ", runCount: 3 });
     const runningRunId = collector.runs[0].run_id;
 
     await withCollector(collector.fetch, async () => {
-      await loadBuildRuns("staging", "be");
+      await loadBuildRuns("staging", "nz");
       // The Candidate tab's run list and its selected run.
-      await loadCollectorTimelines("be", [runningRunId], NOW);
-      await loadCollectorTimelines("be", [runningRunId], NOW);
+      await loadCollectorTimelines("nz", [runningRunId], NOW);
+      await loadCollectorTimelines("nz", [runningRunId], NOW);
     });
 
     expect(collector.listRequests).toHaveLength(1);
@@ -1044,15 +1044,15 @@ describe("how much the build list reads", () => {
 
   test("a collector run whose list row is unchanged is read once, even while it runs", async () => {
     clearBuildRunCaches();
-    const collector = fakeTelemetryCollector({ countryCode: "BE", runCount: 3 });
+    const collector = fakeTelemetryCollector({ countryCode: "NZ", runCount: 3 });
     const runningRunId = collector.runs[0].run_id;
     expect(collector.runs[0].status).toBe("running");
 
     await withFakeTimers(() =>
       withCollector(collector.fetch, async () => {
-        await loadBuildRuns("staging", "be");
+        await loadBuildRuns("staging", "nz");
         jest.advanceTimersByTime(PAST_THE_LIST_CACHES_MS);
-        await loadBuildRuns("staging", "be");
+        await loadBuildRuns("staging", "nz");
       }),
     );
 
@@ -1062,17 +1062,17 @@ describe("how much the build list reads", () => {
 
   test("a collector run whose list row changed is read again", async () => {
     clearBuildRunCaches();
-    const collector = fakeTelemetryCollector({ countryCode: "BE", runCount: 3 });
+    const collector = fakeTelemetryCollector({ countryCode: "NZ", runCount: 3 });
     const running = collector.runs[0];
 
     const second = await withFakeTimers(() =>
       withCollector(collector.fetch, async () => {
-        await loadBuildRuns("staging", "be");
+        await loadBuildRuns("staging", "nz");
         jest.advanceTimersByTime(PAST_THE_LIST_CACHES_MS);
         // A heartbeat moves both times on.
         running.updated_at = "2026-10-05T10:01:00.000Z";
         running.heartbeat_at = "2026-10-05T10:01:00.000Z";
-        return loadBuildRuns("staging", "be");
+        return loadBuildRuns("staging", "nz");
       }),
     );
 
@@ -1084,15 +1084,15 @@ describe("how much the build list reads", () => {
 
   test("a restarted producer that moves only the run's start is read again", async () => {
     clearBuildRunCaches();
-    const collector = fakeTelemetryCollector({ countryCode: "BE", runCount: 3 });
+    const collector = fakeTelemetryCollector({ countryCode: "NZ", runCount: 3 });
     const running = collector.runs[0];
 
     await withFakeTimers(() =>
       withCollector(collector.fetch, async () => {
-        await loadBuildRuns("staging", "be");
+        await loadBuildRuns("staging", "nz");
         jest.advanceTimersByTime(PAST_THE_LIST_CACHES_MS);
         running.started_at = "2026-10-05T09:59:00.000Z";
-        await loadBuildRuns("staging", "be");
+        await loadBuildRuns("staging", "nz");
       }),
     );
 
@@ -1103,7 +1103,7 @@ describe("how much the build list reads", () => {
     // Events delivered late, with times older than the run's latest, add to
     // the record without changing its row in the collector's list.
     clearBuildRunCaches();
-    const collector = fakeTelemetryCollector({ countryCode: "BE", runCount: 3 });
+    const collector = fakeTelemetryCollector({ countryCode: "NZ", runCount: 3 });
     const runningRunId = collector.runs[0].run_id;
     const finishedRunId = collector.runs[1].run_id;
     const readsOf = (runId: string) =>
@@ -1112,12 +1112,12 @@ describe("how much the build list reads", () => {
 
     await withFakeTimers(() =>
       withCollector(collector.fetch, async () => {
-        await loadBuildRuns("staging", "be");
+        await loadBuildRuns("staging", "nz");
         jest.advanceTimersByTime(4 * 60_000);
-        await loadBuildRuns("staging", "be");
+        await loadBuildRuns("staging", "nz");
         reads.push(readsOf(runningRunId));
         jest.advanceTimersByTime(60_000 + 1);
-        await loadBuildRuns("staging", "be");
+        await loadBuildRuns("staging", "nz");
         reads.push(readsOf(runningRunId));
       }),
     );
@@ -1162,7 +1162,7 @@ describe("how much the build list reads", () => {
 
   test("the run detail reads its run on its own when the collector's list cannot be read", async () => {
     clearBuildRunCaches();
-    const collector = fakeTelemetryCollector({ countryCode: "BE", runCount: 3 });
+    const collector = fakeTelemetryCollector({ countryCode: "NZ", runCount: 3 });
     const runningRunId = collector.runs[0].run_id;
     const listDown = (async (input: RequestInfo | URL) => {
       if (new URL(String(input)).pathname === "/v1/runs") {
@@ -1171,7 +1171,7 @@ describe("how much the build list reads", () => {
       return collector.fetch(input);
     }) as typeof fetch;
 
-    const detail = await withCollector(listDown, () => loadBuildRun("staging", "be", runningRunId));
+    const detail = await withCollector(listDown, () => loadBuildRun("staging", "nz", runningRunId));
 
     expect(detail?.run.run_id).toBe(runningRunId);
     expect(collector.documentRequests).toEqual([runningRunId]);
@@ -1179,12 +1179,12 @@ describe("how much the build list reads", () => {
 
   test("the selected run's detail reuses the collector copy the list read", async () => {
     clearBuildRunCaches();
-    const collector = fakeTelemetryCollector({ countryCode: "BE", runCount: 3 });
+    const collector = fakeTelemetryCollector({ countryCode: "NZ", runCount: 3 });
     const runningRunId = collector.runs[0].run_id;
 
     const detail = await withCollector(collector.fetch, async () => {
-      await loadBuildRuns("staging", "be");
-      return loadBuildRun("staging", "be", runningRunId);
+      await loadBuildRuns("staging", "nz");
+      return loadBuildRun("staging", "nz", runningRunId);
     });
 
     expect(detail?.run.run_id).toBe(runningRunId);
@@ -1193,13 +1193,13 @@ describe("how much the build list reads", () => {
 
   test("the detail of a run older than the list still reads that run's record", async () => {
     clearBuildRunCaches();
-    const collector = fakeTelemetryCollector({ countryCode: "BE", runCount: 70 });
+    const collector = fakeTelemetryCollector({ countryCode: "NZ", runCount: 70 });
     // The list holds the 60 most recent runs; this one is the 66th.
     const olderRunId = collector.runs[65].run_id;
 
     const detail = await withCollector(collector.fetch, async () => {
-      await loadBuildRuns("staging", "be");
-      return loadBuildRun("staging", "be", olderRunId);
+      await loadBuildRuns("staging", "nz");
+      return loadBuildRun("staging", "nz", olderRunId);
     });
 
     expect(detail?.run.run_id).toBe(olderRunId);

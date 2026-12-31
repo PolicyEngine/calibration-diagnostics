@@ -101,11 +101,13 @@ test("Belgium navigation keeps country-ready pages and hides pages it lacks capa
   expect(items.map((item) => item.href)).toEqual([
     "/microcosm",
     "/microcosm/datasets",
+    "/microcosm/staging",
   ]);
   expect(items.every((item) => hasCapability("be", item.capability!))).toBe(true);
   expect(items.map((item) => navItemHref(item, "be"))).toEqual([
     "/microcosm?country=be",
     "/microcosm/datasets?country=be",
+    "/microcosm/staging?country=be",
   ]);
 });
 
@@ -143,7 +145,10 @@ test("names the page the reader is on for the phone-width nav bar", () => {
   expect(activeNavItem("/microcosm/staging", uk)?.label).toBe("Staging candidates");
   expect(activeNavItem("/microcosm", uk)?.label).toBe("Calibration fit");
   expect(activeNavItem("/microcosm/datasets", uk)?.label).toBe("Cross-dataset");
+  expect(activeNavItem("/microcosm/staging", navGroupsForCountry("be"))?.label).toBe(
+    "Staging candidates",
+  );
   // Drill-downs no item claims, and pages the country does not serve, have no label.
   expect(activeNavItem("/microcosm/targets", uk)).toBeUndefined();
-  expect(activeNavItem("/microcosm/staging", navGroupsForCountry("be"))).toBeUndefined();
+  expect(activeNavItem("/microcosm/staging", navGroupsForCountry("nz"))).toBeUndefined();
 });
