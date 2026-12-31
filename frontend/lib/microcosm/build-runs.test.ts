@@ -256,7 +256,7 @@ describe("refreshHostedRun", () => {
   test("a run the collector has no record of is not found in a country without staging history", async () => {
     const run = await refreshHostedRun(
       null,
-      "be",
+      "nz",
       "run-1",
       NOW,
       loaders({
@@ -293,7 +293,7 @@ describe("refreshHostedRun", () => {
     await expect(
       refreshHostedRun(
         null,
-        "be",
+        "nz",
         "run-1",
         NOW,
         loaders({

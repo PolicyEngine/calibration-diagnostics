@@ -420,7 +420,8 @@ release-history workflow that #304 adds reads it.
 Each registered country's release and staging repositories can be overridden on the
 dashboard server by the settings its registration names (`repo_env` and `revision_env`
 in the calibration tree package's `src/countries.ts`, such as `POPULACE_HF_REPO`
-for the US). None of these overrides was set in the Vercel project on 2026-10-26.
+for the US). Belgium's staging registration names none, so its staging repository can't
+be overridden. None of these overrides was set in the Vercel project on 2026-10-26.
 
 ## Preview deployment
 
